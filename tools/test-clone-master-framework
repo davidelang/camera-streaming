@@ -64,6 +64,26 @@ got=$(canon_dir "$D/a/b/../b")
 [ "$got" = "$(cd "$D/a/b" && pwd)" ] && ok "canon_dir collapses .." || bad "canon_dir left .. in $got"
 rm -rf "$D"
 
+M=$(mktemp -d)
+mkdir -p "$M/build-examples/makefile"
+cp "$canon/build-examples/makefile/Makefile" "$M/build-examples/makefile/Makefile"
+git -C "$M" init -q -b orchestration
+git -C "$M" add -- build-examples/makefile/Makefile
+(
+  SOURCE=$M
+  BUILD_TYPE=makefile
+  list_build_types | grep -qx makefile && ok "makefile is a build type" || bad "makefile missing from build types: $(list_build_types | tr '\n' ' ')"
+  facts=$(facts_build_lines)
+  printf '%s\n' "$facts" | grep -q 'Build: `make`' && ok "makefile build line is make" || bad "makefile facts: $facts"
+  printf '%s\n' "$facts" | grep -q 'build_app' && bad "makefile facts name build_app" || ok "makefile commit is not build_app"
+)
+grep -q 'has no Makefile for build type' "$canon/clone-orchestration-project" && ok "clone checks the skeleton Makefile" || bad "clone does not check the Makefile"
+# A recipe line is a tab. A space there is not a recipe.
+tab=$(printf '\t')
+grep -q "^${tab}"'$(error fill in the test recipe)$' "$canon/build-examples/makefile/Makefile" \
+  && ok "skeleton test recipe is a make error" || bad "skeleton Makefile recipe is not a tabbed error"
+rm -rf "$M"
+
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 git init -q -b orchestration "$T/src"

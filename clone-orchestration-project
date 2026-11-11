@@ -9,9 +9,9 @@
 #   ./clone-orchestration-project [-n|--dry-run] [-r|--repair DIR]
 #
 # Build type: asked on a terminal when --build-type is omitted. android-gradle
-# copies that build-examples directory (except README.md) into master/. none
-# (also accepted as "other") copies no build tools. The choice is recorded in
-# project-facts.md.
+# and makefile each copy that build-examples directory (except README.md) into
+# master/. none (also accepted as "other") copies no build tools. The choice
+# is recorded in project-facts.md.
 #
 # Dest root is the managing tree, branch orchestration: a clone of this
 # template with project.config filled in for this machine. master/ is not that
@@ -83,7 +83,7 @@ options:
   -n, --dry-run          print resolved paths and planned steps; change nothing
   -s, --source DIR       the orchestration-example to clone (default: this script's dir)
   -g, --git-home DIR     git_home to clone into (default: the source's git_home)
-  -t, --build-type TYPE  android-gradle, none, or other (other means none)
+  -t, --build-type TYPE  a build-examples directory, none, or other (other means none)
   -r, --repair DIR       bring an existing clone DIR up to date instead of cloning
 
 Details: the comment at the top of ./clone-orchestration-project.
@@ -596,6 +596,11 @@ facts_build_lines() {
       "- **Build type:** ${BUILD_TYPE}" \
       '- Build: `./build_app --standard --test`. Never `--play`: it needs David at a terminal.' \
       '- Commit: `./build_app --standard --test "<message>"|@<msg_file> <paths...>` (commits exactly the named paths, builds, and tags builds). Do not push.'
+  elif git -C "$SOURCE" ls-files -- "build-examples/$BUILD_TYPE/Makefile" | grep -q .; then
+    printf '%s\n' \
+      "- **Build type:** ${BUILD_TYPE}" \
+      '- Build: `make`' \
+      '- Commit: `git add` the files of that change, then `git commit` as David Lang <david@lang.hm>. Do not push.'
   else
     printf '%s\n' \
       "- **Build type:** ${BUILD_TYPE}" \
@@ -624,7 +629,8 @@ choose_build_type() {
   while IFS= read -r t; do
     case "$t" in
       android-gradle) echo "  android-gradle  Android app. Installs build_app, deploy, and screenshot capture." ;;
-      none) echo "  none            Not Android. Does not install those tools. (other means this)" ;;
+      makefile) echo "  makefile        Make project. Installs a skeleton Makefile." ;;
+      none) echo "  none            No build files. (other means this)" ;;
       *) echo "  $t" ;;
     esac
   done < <(list_build_types)
@@ -951,9 +957,13 @@ EOF
       || die "master worktree was not populated (missing TODO.md)"
     as_primary test ! -e "$DEST/master/setup_agent.sh" \
       || die "master worktree contains setup_agent.sh; that stays on the orchestration root"
-    if [ "$BUILD_TYPE" != none ]; then
+    if git -C "$SOURCE" ls-files -- "build-examples/$BUILD_TYPE/build_app" | grep -q .; then
       as_primary test -f "$DEST/master/build_app" \
         || die "master worktree has no build_app for build type $BUILD_TYPE"
+    fi
+    if git -C "$SOURCE" ls-files -- "build-examples/$BUILD_TYPE/Makefile" | grep -q .; then
+      as_primary test -f "$DEST/master/Makefile" \
+        || die "master worktree has no Makefile for build type $BUILD_TYPE"
     fi
   fi
   smudge_and_verify "$DEST/master"
@@ -1038,7 +1048,7 @@ if ! _cl_err=$(getopt -o hns:g:r:t: -l help,dry-run,source:,git-home:,repair:,bu
       --source|-s) die "--source requires a directory" ;;
       --git-home|-g) die "--git-home requires a directory" ;;
       --repair|-r) die "--repair requires a directory" ;;
-      --build-type|-t) die "--build-type requires a type (android-gradle, none, or other)" ;;
+      --build-type|-t) die "--build-type requires a type (a build-examples directory, none, or other)" ;;
       *) die "${_cl_opt:-option} requires an argument" ;;
     esac
   fi
@@ -1063,7 +1073,7 @@ while true; do
       [ -n "${2:-}" ] || die "--repair requires a directory"
       REPAIR_ARG="$2"; shift 2 ;;
     -t|--build-type)
-      [ -n "${2:-}" ] || die "--build-type requires a type (android-gradle, none, or other)"
+      [ -n "${2:-}" ] || die "--build-type requires a type (a build-examples directory, none, or other)"
       BUILD_TYPE_ARG="$2"; shift 2 ;;
     --) shift; break ;;
     *) echo "$USAGE_LINE" >&2; echo "clone-orchestration-project: error: unrecognized option: $1" >&2; exit 2 ;;
