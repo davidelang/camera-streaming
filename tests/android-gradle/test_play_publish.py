@@ -495,6 +495,107 @@ def test_no_auth_before_notes_and_tag_move(pp):
         os.chdir(old_cwd)
 
 
+
+def test_max_version_code_math(pp):
+    check("empty Play is 0", pp.max_version_code([], []) == 0)
+    tracks = [
+        {"track": "internal", "releases": [{"versionCodes": ["10", "12"], "name": "a"}]},
+        {"track": "alpha", "releases": [{"versionCodes": ["11"], "name": "b"}]},
+    ]
+    check("max from tracks", pp.max_version_code(tracks, []) == 12)
+    bundles = [{"versionCode": 15}, {"versionCode": "9"}]
+    check("bundle higher than tracks wins", pp.max_version_code(tracks, bundles) == 15)
+    check("tracks higher than bundles wins", pp.max_version_code(tracks, [{"versionCode": 8}]) == 12)
+    check("bundles only", pp.max_version_code([], [{"versionCode": 3}]) == 3)
+    check("non-integer track versionCode dies",
+          die_caught(pp.max_version_code, [{"track": "alpha", "releases": [{"versionCodes": ["nope"]}]}], []) == 1)
+    check("missing bundle versionCode dies",
+          die_caught(pp.max_version_code, [], [{}]) == 1)
+    check("negative versionCode dies",
+          die_caught(pp.max_version_code, [], [{"versionCode": -1}]) == 1)
+
+
+def test_max_version_code_query_main(pp):
+    """--max-version-code uses a short-lived edit and prints only 'max-version-code N' on stdout."""
+    work = SCRATCH / "max-vc-work"
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir()
+    key = work / "sa.json"
+    key.write_text('{"client_email":"bot@example.com","private_key":"x","token_uri":"https://example/token"}')
+    calls = []
+
+    def fake_token(key_path):
+        calls.append("token")
+        return "ACCESS", "bot@example.com"
+
+    def fake_http(method, url, body=None, ctype="application/json", auth=True, length=None, timeout=120):
+        short = url.split("?")[0]
+        calls.append("%s %s" % (method, short))
+        if method == "POST" and short.endswith("/edits"):
+            return {"id": "editQ"}
+        if method == "GET" and short.endswith("/tracks"):
+            return {"tracks": [{
+                "track": "alpha",
+                "releases": [{"name": "20 (v1 @deadbeefdead)", "versionCodes": ["20"], "status": "completed"}],
+            }]}
+        if method == "GET" and short.endswith("/bundles"):
+            return {"bundles": [{"versionCode": 22}]}
+        if method == "DELETE":
+            return {}
+        raise AssertionError("unexpected HTTP %s %s" % (method, short))
+
+    old_argv = sys.argv
+    saved = (pp.token, pp.http)
+    # capture stdout
+    import io, contextlib
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        pp.token = fake_token
+        pp.http = fake_http
+        sys.argv = [
+            "play-publish", "--max-version-code",
+            "--key", str(key), "--package", "com.example.app",
+        ]
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = die_caught(pp.main)
+        check("query main returns 0", rc is None)
+        check("query stdout is only max-version-code 22 (bundles win)",
+              out.getvalue() == "max-version-code 22\n",
+              detail="stdout=%r" % out.getvalue())
+        check("query created then deleted an edit, no upload",
+              any(c.startswith("POST ") and c.endswith("/edits") for c in calls)
+              and any(c.startswith("DELETE ") for c in calls)
+              and "commit" not in calls
+              and not any("/bundles" in c and c.startswith("POST ") for c in calls),
+              detail="calls=%r" % calls)
+        check("query used token then HTTP",
+              "token" in calls and calls.index("token") < next(i for i, c in enumerate(calls) if c.startswith(("GET ", "POST "))),
+              detail="calls=%r" % calls)
+        check("query named the service account on stderr",
+              "bot@example.com" in err.getvalue())
+    finally:
+        sys.argv = old_argv
+        pp.token, pp.http = saved
+
+    # Missing package and aab: die, no token
+    calls.clear()
+    out, err = io.StringIO(), io.StringIO()
+    sys.argv = ["play-publish", "--max-version-code", "--key", str(key)]
+    try:
+        pp.token = fake_token
+        pp.http = fake_http
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = die_caught(pp.main)
+        check("query without package or aab exits 1", rc == 1)
+        check("query without package or aab does not call token", "token" not in calls)
+        check("query without package or aab says so",
+              "needs --package or --aab" in err.getvalue())
+    finally:
+        sys.argv = old_argv
+        pp.token, pp.http = saved
+
+
 def test_select_play_print_commit():
     """android-build-info select play prints the stamped commit (unit-level via source)."""
     text = (ROOT / "build-examples/android-gradle/android-build-info").read_text()
@@ -518,6 +619,8 @@ def main():
     test_no_auth_before_notes_and_tag_move(pp)
     # reload again after main() stubs
     pp = load_pp()
+    test_max_version_code_math(pp)
+    test_max_version_code_query_main(pp)
     test_select_play_print_commit()
     dep = (ROOT / "build-examples/android-gradle/deploy").read_text()
     check("deploy execs play-publish (tag move must live in play-publish)",
@@ -525,6 +628,15 @@ def main():
     pp_src = (ROOT / "build-examples/android-gradle/play-publish").read_text()
     check("play-publish never pushes the play tag",
           "git push" not in pp_src and "move_play_tag(build_commit)" in pp_src)
+    ba = (ROOT / "build-examples/android-gradle/build_app").read_text()
+    check("build_app queries Play via play-publish --max-version-code",
+          "--max-version-code" in ba and 'play-publish' in ba)
+    check("build_app uses Play as versionCode truth (upstream + 1)",
+          "UPSTREAM_VERSION_CODE" in ba and "NEW_VERSION_CODE=$((UPSTREAM_VERSION_CODE + 1))" in ba)
+    check("build_app does not bump from the local file alone",
+          "NEW_VERSION_CODE=$((OLD_VERSION_CODE + 1))" not in ba)
+    check("build_app queries Play before the password prompts",
+          ba.find("Querying Play for the highest versionCode") < ba.find("Upload keystore password"))
     print("----")
     print("%d passed, %d failed" % (PASS, FAIL))
     return 1 if FAIL else 0

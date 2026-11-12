@@ -74,20 +74,31 @@ line each:
    commit, including the Play build. Committing and building Play in one run is allowed.
 4. **Play preflight, before any gradle work:**
    - `app/versionCode.txt` must exist, be tracked and hold one integer. A merge
-     keeps the larger integer of the branches (`merge=ve-versioncode`). That
-     number is what `deploy --play` ships.
+     keeps the larger integer of the branches (`merge=ve-versioncode`). The next
+     number shipped by `deploy --play` comes from Play, not from this file (the
+     file is updated to match, below).
    - **Testing-version check:** a y/N question, default No. It is asked only on a branch
      with a `<branch>-start` tag, whose versionName is always `<branch>-start-<n>-g<hash>`.
      Answering No stops before anything is committed.
-   - **Passwords:** `read -s`, checked with `keytool`.
+   - **Play versionCode query:** `play-publish --max-version-code` (same
+     `play_service_account_json` as `deploy --play`) reads the highest versionCode on any
+     track or uploaded bundle. The applicationId is `play_application_id` in
+     project.config when set, otherwise the existing Play bundle at `play-bundle.aab`.
+     If the query fails, nothing is built or committed (no fallback to the local file).
+     This runs before the password prompts, so a missing credential or API failure fails
+     fast.
+   - **Passwords:** `read -s`, checked with `jshell` (and `keytool` for the cert).
    - So a long unattended stretch never stops part-way to ask.
-5. **versionCode bump (Play only, before any build):** right after the checks above,
-   `app/versionCode.txt` goes from N to N+1 and is committed alone as
-   `versionCode N+1 (play build)`, by `coder_user` with the invoker's git identity.
+5. **versionCode from Play (Play only, before any build):** right after the checks above,
+   `app/versionCode.txt` is set to Play's highest versionCode plus one (Play is the
+   source of truth, even if the local file is higher) and, if the file changed,
+   committed alone as `versionCode N (play build)`, by `coder_user` with the invoker's
+   git identity. If the file is already that number, there is no bump commit.
    - A missing file or a non-integer value stops the run loudly. Without `--play` nothing
-     is bumped.
-   - If a later build fails, the bump commit stays (history is never rewritten or undone);
-     the next `--play` bumps again. Gaps in versionCode are fine for Play. The run says so.
+     is changed.
+   - If a later build fails, a bump commit stays (history is never rewritten or undone);
+     the next `--play` queries Play again. Gaps in versionCode are fine for Play. The run
+     says so.
 6. **Release tag (`--release-tag NAME` only, before any build):** an annotated tag of that
    name is created on the commit these builds will use. With `--play` that is the bump
    commit. Without `--play` nothing is bumped, and the tag is on the commit the selected

@@ -7,6 +7,9 @@ library plus the openssl binary (RS256 signing of the service-account JWT); noth
   play-publish --aab FILE --version-code N --aapt2 PATH --key SA.json
                [--notes-file FILE | --notes-base REV] [--dry-run]
 
+  play-publish --max-version-code --key SA.json
+               (--package ID | --aab FILE --aapt2 PATH --work-dir DIR)
+
 Every failure prints one ERROR line and exits 1. --dry-run finalizes the notes first, then
 opens a short-lived edit to read the tracks and check the notes base, then deletes the edit
 (no upload, no commit).
@@ -34,6 +37,11 @@ would then pick play as versionName.
 After a successful Play edit commit, the tag is force-moved to this bundle's build commit
 (git tag -f, never pushed), the same way deploy moves deployed / <branch>/deployed after
 a successful device install.
+
+--max-version-code prints Play's highest versionCode across every track and every uploaded
+bundle (0 if there are none) as the line "max-version-code N" and exits. Used by
+build_app --play. It needs --key and either --package or a readable --aab (to read the
+applicationId). No upload.
 
 Release names look like "25 (v0.9.3 @a36abf76ad08)": readable versionName plus the stamped
 build commit (not a blind HEAD read at upload time). Bundle versionName is unchanged.
@@ -198,6 +206,34 @@ def releases(tracks):
             for vc in r.get("versionCodes", []):
                 yield t["track"], int(vc), r.get("name", "")
 
+
+def max_version_code(tracks, bundles):
+    """Highest versionCode on any track or uploaded bundle. 0 if Play has none."""
+    codes = []
+    for tr in tracks:
+        for r in tr.get("releases", []):
+            for vc in r.get("versionCodes", []):
+                try:
+                    n = int(vc)
+                except (TypeError, ValueError):
+                    die("Play track %s has a non-integer versionCode: %r" % (tr.get("track"), vc))
+                if n < 0:
+                    die("Play track %s has a negative versionCode: %d" % (tr.get("track"), n))
+                codes.append(n)
+    for b in bundles:
+        raw = b.get("versionCode", None)
+        if raw is None:
+            die("Play bundle listing is missing versionCode")
+        try:
+            n = int(raw)
+        except (TypeError, ValueError):
+            die("Play bundle listing has a non-integer versionCode: %r" % (raw,))
+        if n < 0:
+            die("Play bundle listing has a negative versionCode: %d" % n)
+        codes.append(n)
+    return max(codes) if codes else 0
+
+
 def play_tag_name():
     """Moving Play-upload tag: play on master, <branch>/play on any other branch.
 
@@ -334,9 +370,69 @@ def verify(pkg, track, vc):
         die("after commit, the %s track does not list versionCode %d" % (track, vc))
     print("verified: %s track has versionCode %d (status %s)" % (track, vc, ",".join(st)))
 
+def main_max_version_code():
+    """Query Play for the highest versionCode. No upload. stdout is one 'max-version-code N' line."""
+    global TOKEN, WORK_DIR
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
+    ap = argparse.ArgumentParser(
+        prog="play-publish",
+        description="Print Play's highest versionCode (all tracks and bundles) and exit. "
+        "Used by ./build_app --play. No upload.",
+        epilog="Details: the docstring at the top of play-publish.")
+    ap.add_argument("--max-version-code", action="store_true", required=True,
+                    help="print Play's highest versionCode and exit")
+    ap.add_argument("--key", required=True, metavar="SA.json", help="service-account key file")
+    ap.add_argument("--package", metavar="ID", help="applicationId (or give --aab to read it)")
+    ap.add_argument("--aab", metavar="FILE", help="bundle to read the applicationId from")
+    ap.add_argument("--aapt2", metavar="PATH", help="aapt2 binary, required with --aab")
+    ap.add_argument("--work-dir", metavar="DIR", help="scratch dir for aapt2 (required with --aab; never /tmp)")
+    a = ap.parse_args()
+    if not a.package and not a.aab:
+        die("--max-version-code needs --package or --aab (to read the applicationId); nothing queried")
+    pkg = a.package
+    if a.aab:
+        if not a.aapt2:
+            die("--aab needs --aapt2")
+        if not a.work_dir:
+            die("--aab needs --work-dir (scratch for the manifest copy; never /tmp)")
+        if not (os.path.isdir(a.work_dir) and os.access(a.work_dir, os.W_OK)):
+            die("--work-dir %s is missing or not writable" % a.work_dir)
+        WORK_DIR = a.work_dir
+        aab_pkg, _vc, _vn = badging(a.aab, a.aapt2)
+        if pkg and pkg != aab_pkg:
+            die("--package %s does not match applicationId %s from %s" % (pkg, aab_pkg, a.aab))
+        pkg = aab_pkg
+    elif a.aapt2 or a.work_dir:
+        die("--aapt2 and --work-dir are only used with --aab")
+    TOKEN, who = token(a.key)
+    print("Service account: %s" % who, file=sys.stderr)
+    edit = http("POST", API + pkg + "/edits", body=b"{}")["id"]
+    query_err = False
+    try:
+        tracks, bundles = read_state(pkg, edit)
+        n = max_version_code(tracks, bundles)
+    except SystemExit:
+        query_err = True
+        raise
+    finally:
+        # Always drop the short-lived query edit. http() already printed a DELETE
+        # failure; don't let that SystemExit hide the original query error.
+        try:
+            http("DELETE", API + pkg + "/edits/" + edit)
+        except SystemExit:
+            if not query_err:
+                raise
+    print("max-version-code %d" % n)
+    return 0
+
+
 def main():
+    if "--max-version-code" in sys.argv:
+        return main_max_version_code()
     global TOKEN
-    sys.stdout.reconfigure(line_buffering=True)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
     ap = argparse.ArgumentParser(
         prog="play-publish",
         description="Upload the recorded Play bundle to Internal testing, then promote it to alpha. "
