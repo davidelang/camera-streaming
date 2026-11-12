@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for play-publish notes-base resolution and release-name provenance.
+"""Regression tests for play-publish notes-base, play tag, release-name provenance, and auth order.
 
 Scratch git repos and caches stay under ~/playstore (never /tmp). No live Play calls.
 Run from anywhere:
@@ -220,8 +220,12 @@ def test_main_does_not_shadow_token_helper(pp):
     names = pp.main.__code__.co_varnames
     check("main() does not bind local name 'token' (would shadow helper)",
           "token" not in names, detail="co_varnames=%r" % (names,))
-    check("main() uses base_tok for notes-base label",
-          "base_tok" in names)
+    shadowed = [fn for fn in (
+        "local_notes_base", "play_tag_name", "play_tag_commit", "move_play_tag",
+        "notes_base_from_release_name", "get_notes",
+    ) if "token" in getattr(pp, fn).__code__.co_varnames]
+    check("notes-base and play-tag helpers do not bind local name 'token'",
+          not shadowed, detail="shadowed: %r" % (shadowed,))
     check("module-level token() is callable", callable(pp.token))
 
     # Runtime proof: after the release-name prints, calling the helper must not raise
@@ -242,6 +246,8 @@ def test_main_does_not_shadow_token_helper(pp):
 
     old_cwd = os.getcwd()
     os.chdir(repo)
+    notes = work / "notes.txt"
+    notes.write_text("notes for token-shadow test\n")
     argv = [
         "play-publish",
         "--aab", str(aab),
@@ -250,6 +256,7 @@ def test_main_does_not_shadow_token_helper(pp):
         "--aapt2", "/bin/true",
         "--key", str(key),
         "--work-dir", str(work),
+        "--notes-file", str(notes),
         "--dry-run",
     ]
     old_argv = sys.argv
@@ -285,6 +292,209 @@ def test_main_does_not_shadow_token_helper(pp):
         os.chdir(old_cwd)
 
 
+
+def test_play_tag_helpers(pp):
+    repo = git_repo("play-tag-helpers")
+    root = sha(repo)
+    old = os.getcwd()
+    os.chdir(repo)
+    try:
+        check("play_tag_name on master is play", pp.play_tag_name() == "play")
+        check("play_tag_commit missing is None", pp.play_tag_commit("play") is None)
+        code = die_caught(pp.local_notes_base, None, None)
+        check("missing play tag dies before any need for Play", code == 1)
+
+        run(["git", "tag", "play", root], repo)
+        check("play_tag_commit finds lightweight tag", pp.play_tag_commit("play") == root)
+        base, src = pp.local_notes_base(None, None)
+        check("local_notes_base uses play tag", base == root and src == "play-tag")
+
+        (repo / "f").write_text("b\n")
+        run(["git", "add", "f"], repo)
+        run(["git", "commit", "-m", "feature"], repo)
+        head = sha(repo)
+        name = pp.move_play_tag(head)
+        check("move_play_tag name on master", name == "play")
+        check("move_play_tag points at commit", pp.play_tag_commit("play") == head)
+
+        run(["git", "checkout", "-q", "-b", "agent-1"], repo)
+        check("play_tag_name on a branch is <branch>/play", pp.play_tag_name() == "agent-1/play")
+        check("branch play tag does not exist yet", pp.play_tag_commit("agent-1/play") is None)
+        # -B still works with no branch play tag
+        base2, src2 = pp.local_notes_base(None, root)
+        check("--notes-base works without the branch play tag", base2 == root and src2 == "notes-base")
+        pp.move_play_tag(head)
+        check("move_play_tag on a branch", pp.play_tag_commit("agent-1/play") == head)
+        # master play tag is unchanged
+        check("master play tag left alone", pp.play_tag_commit("play") == head)
+
+        # non-ancestor tag
+        run(["git", "checkout", "-q", "--orphan", "other"], repo)
+        (repo / "f").write_text("z\n")
+        run(["git", "add", "f"], repo)
+        run(["git", "commit", "-m", "orphan"], repo)
+        orphan = sha(repo)
+        run(["git", "checkout", "-q", "master"], repo)
+        run(["git", "tag", "-f", "play", orphan], repo)
+        check("play tag that is not an ancestor of HEAD dies",
+              die_caught(pp.local_notes_base, None, None) == 1)
+    finally:
+        os.chdir(old)
+
+
+def _main_argv(repo, work, *, vc=36, notes_file=None, notes_base=None, dry_run=True):
+    head = sha(repo)
+    aab = work / "app.aab"
+    if not aab.exists():
+        aab.write_bytes(b"not-a-real-aab")
+    key = work / "sa.json"
+    if not key.exists():
+        key.write_text('{"client_email":"bot@example.com","private_key":"x","token_uri":"https://example/token"}')
+    argv = [
+        "play-publish",
+        "--aab", str(aab),
+        "--version-code", str(vc),
+        "--build-commit", head,
+        "--aapt2", "/bin/true",
+        "--key", str(key),
+        "--work-dir", str(work),
+    ]
+    if notes_file:
+        argv += ["--notes-file", notes_file]
+    if notes_base:
+        argv += ["--notes-base", notes_base]
+    if dry_run:
+        argv += ["--dry-run"]
+    return argv
+
+
+def test_no_auth_before_notes_and_tag_move(pp):
+    """Notes (and a missing play tag) are resolved before token() or any Play HTTP.
+
+    The play tag moves only after a successful (non-dry-run) Play edit commit.
+    """
+    repo = git_repo("auth-order")
+    root = sha(repo)
+    (repo / "f").write_text("b\n")
+    run(["git", "add", "f"], repo)
+    run(["git", "commit", "-m", "feature"], repo)
+    head = sha(repo)
+    work = SCRATCH / "auth-order-work"
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir()
+    notes = work / "notes.txt"
+    notes.write_text("finalized notes\n")
+
+    calls = []
+
+    def fake_badging(aab_path, aapt2):
+        calls.append("badging")
+        return "com.example.app", 36, "v1.0"
+
+    def fake_get_notes(base, notes_file):
+        calls.append("get_notes")
+        return "finalized notes"
+
+    def fake_token(key_path):
+        calls.append("token")
+        return "ACCESS", "bot@example.com"
+
+    def fake_http(method, url, body=None, ctype="application/json", auth=True, length=None, timeout=120):
+        short = url.split("?")[0]
+        calls.append("%s %s" % (method, short))
+        if method == "POST" and short.endswith("/edits"):
+            return {"id": "edit1"}
+        if method == "GET" and short.endswith("/tracks"):
+            return {"tracks": [{
+                "track": "internal",
+                "releases": [{"name": "35 (v0.9 @%s)" % root[:12], "versionCodes": ["35"], "status": "completed"}],
+            }]}
+        if method == "GET" and short.endswith("/bundles"):
+            return {"bundles": [{"versionCode": 35}]}
+        if method == "GET" and "/tracks/" in short:
+            # verify()
+            return {"releases": [{"status": "completed", "versionCodes": ["36"]}]}
+        if method == "POST" and short.endswith("/bundles"):
+            return {"versionCode": 36}
+        if method == "PUT":
+            return {}
+        if method == "POST" and ":commit" in short:
+            calls.append("commit")
+            return {}
+        if method == "DELETE":
+            return {}
+        raise AssertionError("unexpected HTTP %s %s" % (method, short))
+
+    def fake_verify(pkg, track, vc):
+        calls.append("verify:%s" % track)
+
+    old_cwd = os.getcwd()
+    old_argv = sys.argv
+    saved = (pp.badging, pp.token, pp.http, pp.get_notes, pp.verify)
+    os.chdir(repo)
+    try:
+        pp.badging = fake_badging
+        pp.token = fake_token
+        pp.http = fake_http
+        pp.get_notes = fake_get_notes
+        pp.verify = fake_verify
+
+        # Missing play tag, no -B/-N: die before token() or HTTP.
+        calls.clear()
+        sys.argv = _main_argv(repo, work, dry_run=True)
+        rc = die_caught(pp.main)
+        check("missing play tag: main exits 1", rc == 1)
+        check("missing play tag: no token()", "token" not in calls, detail="calls=%r" % calls)
+        check("missing play tag: no Play HTTP",
+              not any(c.startswith(("GET ", "POST ", "PUT ", "DELETE ")) for c in calls),
+              detail="calls=%r" % calls)
+        check("missing play tag: no play tag created", pp.play_tag_commit("play") is None)
+
+        # Dry-run with --notes-file: get_notes then token then HTTP; tag not moved.
+        calls.clear()
+        sys.argv = _main_argv(repo, work, notes_file=str(notes), dry_run=True)
+        rc = die_caught(pp.main)
+        # main returns 0, die_caught returns None on success
+        check("dry-run with notes-file returns 0", rc is None)
+        check("dry-run: get_notes before token",
+              "get_notes" in calls and "token" in calls and calls.index("get_notes") < calls.index("token"),
+              detail="calls=%r" % calls)
+        http_idxs = [i for i, c in enumerate(calls) if c.startswith(("GET ", "POST ", "PUT ", "DELETE "))]
+        check("dry-run: token before any Play HTTP",
+              http_idxs and calls.index("token") < http_idxs[0],
+              detail="calls=%r" % calls)
+        check("dry-run does not move the play tag", pp.play_tag_commit("play") is None)
+        check("dry-run has no upload commit", "commit" not in calls)
+
+        # Successful upload: play tag moves to HEAD; still notes before token.
+        calls.clear()
+        sys.argv = _main_argv(repo, work, notes_file=str(notes), dry_run=False)
+        rc = die_caught(pp.main)
+        check("upload main returns 0", rc is None)
+        check("upload: get_notes before token",
+              "get_notes" in calls and "token" in calls and calls.index("get_notes") < calls.index("token"),
+              detail="calls=%r" % calls)
+        check("upload moved play tag to the build commit", pp.play_tag_commit("play") == head)
+        check("upload called Play commit then verify",
+              "commit" in calls and "verify:internal" in calls and "verify:alpha" in calls
+              and calls.index("commit") < calls.index("verify:internal"),
+              detail="calls=%r" % calls)
+
+        # Dry-run after the tag exists must not move it to a different commit.
+        # (HEAD is already the tag; move would be a no-op. Force the tag back to root first.)
+        run(["git", "tag", "-f", "play", root], repo)
+        calls.clear()
+        sys.argv = _main_argv(repo, work, notes_file=str(notes), dry_run=True)
+        rc = die_caught(pp.main)
+        check("second dry-run returns 0", rc is None)
+        check("dry-run leaves an existing play tag unmoved", pp.play_tag_commit("play") == root)
+    finally:
+        sys.argv = old_argv
+        pp.badging, pp.token, pp.http, pp.get_notes, pp.verify = saved
+        os.chdir(old_cwd)
+
+
 def test_select_play_print_commit():
     """android-build-info select play prints the stamped commit (unit-level via source)."""
     text = (ROOT / "build-examples/android-gradle/android-build-info").read_text()
@@ -304,7 +514,17 @@ def main():
     test_main_does_not_shadow_token_helper(pp)
     # reload after main() stub test mutates module attrs
     pp = load_pp()
+    test_play_tag_helpers(pp)
+    test_no_auth_before_notes_and_tag_move(pp)
+    # reload again after main() stubs
+    pp = load_pp()
     test_select_play_print_commit()
+    dep = (ROOT / "build-examples/android-gradle/deploy").read_text()
+    check("deploy execs play-publish (tag move must live in play-publish)",
+          'exec "$_DEPLOY_HERE/play-publish"' in dep)
+    pp_src = (ROOT / "build-examples/android-gradle/play-publish").read_text()
+    check("play-publish never pushes the play tag",
+          "git push" not in pp_src and "move_play_tag(build_commit)" in pp_src)
     print("----")
     print("%d passed, %d failed" % (PASS, FAIL))
     return 1 if FAIL else 0

@@ -60,7 +60,7 @@
 #        next --play bumps again (gaps are fine for Play).
 #     6. --release-tag only: an annotated tag of that name is created on the commit the builds
 #        will use (the bump commit when --play is selected). Refused when the name is missing,
-#        already exists, is 'builds' or '*/builds', ends in '-start', contains '+', or this
+#        already exists, is 'builds' or '*/builds', is 'play' or '*/play', ends in '-start', contains '+', or this
 #        branch has a <branch>-start tag (that describe would hide the release name), or, without
 #        --play, when HEAD already has another annotated tag (describe could pick it). A failed
 #        run deletes the tag this run created. There is no prompt.
@@ -866,6 +866,10 @@ validate_release_tag() {
       ;;
     builds|*/builds)
       echo "ERROR: --release-tag '$RELEASE_TAG' is a moving builds tag, not a release name." >&2
+      exit 1
+      ;;
+    play|*/play)
+      echo "ERROR: --release-tag '$RELEASE_TAG' is a moving Play-upload tag, not a release name." >&2
       exit 1
       ;;
     *-start)

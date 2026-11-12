@@ -93,7 +93,7 @@ line each:
    commit. Without `--play` nothing is bumped, and the tag is on the commit the selected
    builds use. There is no prompt. Omitting the flag creates no release tag.
    - Refused before any bump or tag when the name is missing, the tag already exists,
-     the name is `builds` or ends in `/builds`, the name ends in `-start`, the name
+     the name is `builds` or `play` or ends in `/builds` or `/play`, or ends in `-start`, the name
      contains `+` (`git describe` excludes those, so it would not be the versionName),
      the checkout is detached, or this branch has a `<branch>-start` tag. That testing
      describe would hide the release name. Release tags are for a branch without one,
@@ -239,26 +239,32 @@ Per-app config:
 1. Selects that bundle (`android-build-info select play`) and refuses it when it is missing, not
    from HEAD, or changed since the build. applicationId, versionCode and versionName come from
    the bundle's base manifest (SDK aapt2). Play is never asked for a package the bundle does not name.
-2. Refuses when Play already has that versionCode on any track or as an uploaded bundle.
-3. Release notes: each new Play release is named
-   `<versionCode> (<versionName> @<build-commit>)` — the readable bundle versionName plus the
-   stamped build commit from `play.json` (not a blind HEAD read). Notes start after the commit
-   named by the highest versionCode on any track, resolved in order: the `@<commit>` provenance
-   this script writes; else a legacy `-g<hash>` from git describe in older names; else, when the
-   name is exactly `N (<tag>)` with no provenance (for example `24 (v0.9.3)` from an exact
-   `--release-tag` upload), the local tag `<tag>` if `refs/tags/<tag>` exists and peels to one
-   commit. Branches are never guessed. Missing, ambiguous, unknown, or non-ancestor bases are
-   errors; then `--notes-base REV` (ancestor of HEAD) or `--notes-file FILE` (no base needed).
-   Subjects of `git log --no-merges base..HEAD`, minus `play-notes-exclude` (shared) and optional
-   project `play-notes-exclude.local`, open as `- subject` lines in `$EDITOR` (vi with a live
-   character count when unset). Trimmed; over 500 characters (Play en-US) waits for Enter and
-   reopens; empty is an error. `--notes-file` is used as is (no filtering, no base).
-4. One edit: upload the bundle and release it to both `internal` and `alpha` (closed testing),
-   status completed, same en-US notes and the provenance release name above.
-5. One commit with `changesNotSentForReview=false`, so Play records a single submission that
-   goes to review; a fresh read then checks that each track lists the versionCode.
+2. Release notes are finalized before any service-account token or Play API call, so sitting
+   in the editor cannot expire the ~1h access token or an open Play edit. Each new Play release
+   is named `<versionCode> (<versionName> @<build-commit>)` — the readable bundle versionName
+   plus the stamped build commit from `play.json` (not a blind HEAD read). Notes start after
+   the local `play` tag (`play` on master, `<branch>/play` on any other branch), a lightweight
+   moving tag like `deployed` / `<branch>/deployed`. `--notes-base REV` (ancestor of HEAD)
+   overrides that tag; `--notes-file FILE` needs no base (used as is, no filtering). A missing
+   tag is an error: seed a lightweight tag on the commit last uploaded to Play (the `@hash` in
+   the highest Play release name) with `git tag play <commit>` (or `<branch>/play`; do not
+   push), or pass `--notes-base` / `--notes-file` once; a successful upload creates the tag.
+   Not an annotated tag: `git describe` would then pick `play` as versionName. Subjects of
+   `git log --no-merges base..HEAD`, minus `play-notes-exclude` (shared) and optional project
+   `play-notes-exclude.local`, open as `- subject` lines in `$EDITOR` (vi with a live character
+   count when unset). Trimmed; over 500 characters (Play en-US) waits for Enter and reopens;
+   empty is an error.
+3. After the notes are final, a fresh token and edit refuse when Play already has that
+   versionCode on any track or as an uploaded bundle, then upload the bundle and release it to
+   both `internal` and `alpha` (closed testing), status completed, same en-US notes and the
+   provenance release name above.
+4. One commit with `changesNotSentForReview=false`, so Play records a single submission that
+   goes to review. The local `play` / `<branch>/play` tag is then force-moved to the bundle's
+   build commit (`git tag -f`, never pushed). A fresh read checks that each track lists the
+   versionCode.
 
-`--dry-run` does everything except the upload and the commits, and deletes its edit.
+`--dry-run` finalizes the notes, reads the tracks, and deletes its edit. Nothing is uploaded
+or committed; the play tag is not moved.
 Needs `python3` and `openssl` (standard library only; the JWT is signed with openssl) and
 `play_service_account_json=` in project.config (absolute path, readable by primary_user).
 
