@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Regression tests for play-publish notes-base, play tag, release-name provenance, and auth order.
+"""Regression tests for play-publish notes-base, play tag, release-name provenance, auth order,
+build_app's Play query-before-re-exec, and detached-HEAD moving tags.
 
 Scratch git repos and caches stay under ~/playstore (never /tmp). No live Play calls.
 Run from anywhere:
@@ -605,6 +606,207 @@ def test_select_play_print_commit():
     check("deploy passes --build-commit", "--build-commit" in dep and "PLAY_COMMIT" in dep)
 
 
+
+def extract_bash_function(src: Path, name: str) -> str:
+    """Return the named function body from a bash script, including the header line."""
+    lines = src.read_text().splitlines(keepends=True)
+    start = None
+    header = name + "() {"
+    for i, line in enumerate(lines):
+        if line.startswith(header) or line.startswith(name + "(){"):
+            start = i
+            break
+    if start is None:
+        raise AssertionError("function %s not found in %s" % (name, src))
+    depth = 0
+    out = []
+    for line in lines[start:]:
+        out.append(line)
+        depth += line.count("{") - line.count("}")
+        if depth == 0:
+            break
+    if depth != 0:
+        raise AssertionError("unbalanced braces extracting %s from %s" % (name, src))
+    return "".join(out)
+
+
+def test_build_app_play_query_before_reexec():
+    ba = (ROOT / "build-examples/android-gradle/build_app").read_text()
+    exec_at = ba.find('exec sudo -n -u "$CODER_USER"')
+    check("build_app has the coder_user re-exec", exec_at > 0)
+    check(
+        "build_app decides whether play is selected before re-exec",
+        0 < ba.find("if _ba_play_will_run") < exec_at,
+    )
+    check(
+        "build_app defines query_play_upstream_version_code before re-exec",
+        0 < ba.find("query_play_upstream_version_code()") < exec_at,
+    )
+    check(
+        "build_app queries Play before re-exec when the invoker is not coder_user",
+        0 < ba.find("query_play_upstream_version_code") < exec_at
+        and ba.find("query_play_upstream_version_code\n") < exec_at,
+    )
+    check(
+        "build_app passes BUILD_APP_PLAY_UPSTREAM_VERSION_CODE through the re-exec env",
+        "BUILD_APP_PLAY_UPSTREAM_VERSION_CODE=" in ba[exec_at:exec_at + 600],
+    )
+    check(
+        "build_app child validates the passed versionCode as an integer",
+        "accept_play_upstream_version_code" in ba
+        and "BUILD_APP_PLAY_UPSTREAM_VERSION_CODE is missing or not an integer" in ba,
+    )
+    check(
+        "build_app child must not read the service-account JSON",
+        "must not read play_service_account_json" in ba
+        and 'if [ -z "${UPSTREAM_VERSION_CODE:-}" ]' in ba,
+    )
+    # The SA-json readability check sits inside the "upstream not yet known" gate,
+    # so coder_user does not open the key after a successful pre-re-exec query.
+    sa_check = ba.find("play_service_account_json=$PLAY_SA_JSON is missing or not readable")
+    gate = ba.find('if [ -z "${UPSTREAM_VERSION_CODE:-}" ]; then')
+    check(
+        "SA-json readability check is gated on a missing upstream versionCode",
+        gate > 0 and sa_check > gate,
+    )
+    check(
+        "direct run as coder_user tells you to run as primary_user",
+        "Run ./build_app as $PRIMARY_USER" in ba
+        and "is not readable by $CODER_USER" in ba,
+    )
+    check(
+        "build_app still does not bump from the local file alone",
+        "NEW_VERSION_CODE=$((OLD_VERSION_CODE + 1))" not in ba,
+    )
+
+
+def test_play_will_run_selection():
+    src = extract_bash_function(ROOT / "build-examples/android-gradle/build_app", "_ba_play_will_run")
+    cases = [
+        ("false", [], 0, "no flags, multi-user: play is selected"),
+        ("true", [], 1, "no flags, single-user: play is not selected"),
+        ("false", ["--standard"], 1, "--standard only: play is not selected"),
+        ("false", ["--play"], 0, "--play: play is selected"),
+        ("false", ["-p"], 0, "-p: play is selected"),
+        ("false", ["--bundle"], 0, "--bundle: play is selected"),
+        ("false", ["--standard", "--play"], 0, "--standard --play: play is selected"),
+        ("false", ["--test"], 1, "--test only: play is not selected"),
+        ("false", ["--release-tag", "v1.0.0"], 0, "--release-tag alone does not suppress default play"),
+        ("true", ["--play"], 0, "single-user --play: play is selected"),
+        ("false", ["--standard", "--test", "--play"], 0, "all three flags: play is selected"),
+    ]
+    script = src + "\nSINGLE_USER=$1; shift\n_ba_play_will_run \"$@\"\n"
+    for single, args, expect, name in cases:
+        p = run_bash_script(script, [single] + args)
+        check(name, p.returncode == expect, "rc=%s expected %s stderr=%s" % (p.returncode, expect, p.stderr.strip()))
+
+
+def test_accept_upstream_version_code():
+    src = extract_bash_function(
+        ROOT / "build-examples/android-gradle/build_app", "accept_play_upstream_version_code"
+    )
+    script = (
+        "PRIMARY_USER=dlang\nCODER_USER=ai-coder\n"
+        + src
+        + "\naccept_play_upstream_version_code \"$1\"\n"
+        + "printf 'GOT %s\\n' \"$UPSTREAM_VERSION_CODE\"\n"
+    )
+    ok = run_bash_script(script, ["54"])
+    check("accept_play_upstream_version_code accepts an integer",
+          ok.returncode == 0 and "GOT 54" in ok.stdout, ok.stdout + ok.stderr)
+    for bad, label in [("", "missing"), ("12.5", "non-integer"), ("-1", "negative"), ("abc", "text")]:
+        p = run_bash_script(script, [bad])
+        check(
+            "accept_play_upstream_version_code rejects %s" % label,
+            p.returncode == 1
+            and "missing or not an integer" in p.stderr
+            and "must not read play_service_account_json" in p.stderr,
+            "rc=%s stderr=%s" % (p.returncode, p.stderr),
+        )
+
+
+def test_moving_tag_name_and_get_builds_tag():
+    ba = ROOT / "build-examples/android-gradle/build_app"
+    dep = ROOT / "build-examples/android-gradle/deploy"
+    ba_fn = extract_bash_function(ba, "moving_tag_name")
+    dep_fn = extract_bash_function(dep, "moving_tag_name")
+    # Same logic in both scripts (comments may differ; compare the body after the first '{').
+    def body(s):
+        return s[s.find("{") :]
+    check("build_app and deploy moving_tag_name bodies match", body(ba_fn) == body(dep_fn))
+    ba_src = (ROOT / "build-examples/android-gradle/build_app").read_text()
+    dep_src = (ROOT / "build-examples/android-gradle/deploy").read_text()
+    gbt_src = (ROOT / "orch/get-builds-tag.sh").read_text()
+    check("build_app no longer interpolates CURRENT_BRANCH/builds", "${CURRENT_BRANCH}/builds" not in ba_src)
+    check("deploy no longer interpolates CURRENT_BRANCH into the deployed tag",
+          "${CURRENT_BRANCH}/$TAG_BASE" not in dep_src and "${CURRENT_BRANCH}/deployed" not in dep_src)
+    check("get-builds-tag.sh refuses a detached checkout",
+          'if [ -z "$BRANCH" ] || [ "$BRANCH" = HEAD ]; then' in gbt_src)
+    check("play-publish already refuses detached HEAD for the play tag",
+          'this checkout is detached' in (ROOT / "build-examples/android-gradle/play-publish").read_text())
+
+    repo = git_repo("moving-tag")
+    script = ba_fn + "\nmoving_tag_name \"$1\"\n"
+    p = run_bash_script(script, ["builds"], cwd=repo)
+    check("moving_tag_name on master is 'builds'",
+          p.returncode == 0 and p.stdout.strip() == "builds", p.stdout + p.stderr)
+    p = run_bash_script(script, ["deployed"], cwd=repo)
+    check("moving_tag_name on master is 'deployed'",
+          p.returncode == 0 and p.stdout.strip() == "deployed", p.stdout + p.stderr)
+    run(["git", "checkout", "-b", "feature-x"], repo)
+    p = run_bash_script(script, ["builds"], cwd=repo)
+    check("moving_tag_name on a branch is '<branch>/builds'",
+          p.returncode == 0 and p.stdout.strip() == "feature-x/builds", p.stdout + p.stderr)
+    p = run_bash_script(script, ["deployed-test"], cwd=repo)
+    check("moving_tag_name on a branch is '<branch>/deployed-test'",
+          p.returncode == 0 and p.stdout.strip() == "feature-x/deployed-test", p.stdout + p.stderr)
+    head = sha(repo)
+    run(["git", "checkout", "--detach", "HEAD"], repo)
+    p = run_bash_script(script, ["builds"], cwd=repo)
+    check(
+        "moving_tag_name refuses detached HEAD (would have been HEAD/builds)",
+        p.returncode == 1
+        and "detached" in p.stderr
+        and "HEAD/builds" not in p.stdout
+        and p.stdout.strip() == "",
+        p.stdout + p.stderr,
+    )
+    # get-builds-tag.sh: on master, with a builds tag, prints 'builds'. Detached: error,
+    # even if a leftover HEAD/builds tag exists.
+    run(["git", "checkout", "master"], repo)
+    run(["git", "tag", "builds", head], repo)
+    run(["git", "tag", "HEAD/builds", head], repo)
+    gbt = str(ROOT / "orch/get-builds-tag.sh")
+    p = run([gbt], repo, check_rc=False)
+    check("get-builds-tag.sh on master prints 'builds'",
+          p.returncode == 0 and p.stdout.strip() == "builds", p.stdout + p.stderr)
+    run(["git", "checkout", "--detach", "HEAD"], repo)
+    p = run([gbt], repo, check_rc=False)
+    check(
+        "get-builds-tag.sh refuses detached HEAD even if HEAD/builds exists",
+        p.returncode == 1
+        and "detached" in p.stderr
+        and p.stdout.strip() == ""
+        and "HEAD/builds" not in p.stdout,
+        p.stdout + p.stderr,
+    )
+
+
+# Helpers used by the new tests; defined here so earlier tests keep using run() unchanged.
+def run_bash_script(script, args, cwd=None):
+    e = os.environ.copy()
+    e["PYTHONDONTWRITEBYTECODE"] = "1"
+    e["PYTHONPYCACHEPREFIX"] = str(SCRATCH / "pycache")
+    return subprocess.run(
+        ["bash", "-s", "--"] + list(args),
+        input=script,
+        cwd=cwd or ROOT,
+        capture_output=True,
+        text=True,
+        env=e,
+    )
+
+
 def main():
     SCRATCH.mkdir(parents=True, exist_ok=True)
     (SCRATCH / "pycache").mkdir(exist_ok=True)
@@ -637,6 +839,10 @@ def main():
           "NEW_VERSION_CODE=$((OLD_VERSION_CODE + 1))" not in ba)
     check("build_app queries Play before the password prompts",
           ba.find("Querying Play for the highest versionCode") < ba.find("Upload keystore password"))
+    test_build_app_play_query_before_reexec()
+    test_play_will_run_selection()
+    test_accept_upstream_version_code()
+    test_moving_tag_name_and_get_builds_tag()
     print("----")
     print("%d passed, %d failed" % (PASS, FAIL))
     return 1 if FAIL else 0

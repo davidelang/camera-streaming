@@ -84,8 +84,13 @@ line each:
      `play_service_account_json` as `deploy --play`) reads the highest versionCode on any
      track or uploaded bundle. The applicationId is `play_application_id` in
      project.config when set, otherwise the existing Play bundle at `play-bundle.aab`.
-     If the query fails, nothing is built or committed (no fallback to the local file).
-     This runs before the password prompts, so a missing credential or API failure fails
+     In multi-user mode this query runs as the invoking user *before* the re-exec as
+     `coder_user` (the service-account JSON is typically mode 640 and not readable by
+     `coder_user`); the integer is passed to the coder_user phase, which must not open
+     the key. If `build_app` is started as `coder_user` already, it exits telling you to
+     run it as `primary_user`. If the query fails, or the value is missing after
+     re-exec, nothing is built or committed (no fallback to the local file). This still
+     runs before the password prompts, so a missing credential or API failure fails
      fast.
    - **Passwords:** `read -s`, checked with `jshell` (and `keytool` for the cert).
    - So a long unattended stretch never stops part-way to ask.
