@@ -37,3 +37,12 @@
 - fix-perms: agent-landlock and env in executable-scripts list (2775/775 o+x)
 - clone-orchestration-project: this-tree fix-perms --skip-sudoers DEST and DEST/master; force landlock 775
 - Live dest not repaired from this session (sudo/Landlock nnp). Human: --repair torque-ford-gas-tracking as dlang
+
+## 2026-11-12 - publish libpin kit 2026.10.24
+
+- Vendored the libpin kit (fetch-deps, get-artifacts, VERSION, libpin-sandbox, libpin-bwrap, libpin-landlock) from libpin@1a98c91 (LIBPIN_VERSION 2026.10.24).
+- rules.manifest now shares the full kit, not only fetch-deps, so deploy-orchestration can propagate it.
+- Vendored fetch-deps keeps git_home=@@GIT_HOME@@ for manage-configs smudge (a leftover token is a hard error in this kit).
+- .gitignore un-ignores third_party/VERSION so the kit stamp can be tracked.
+- example pin: source_kind=seed-src, default=false, required artifact sha256.
+- Kit tests: libpin/kit/tests/run.sh passed 134 / failed 0 at 1a98c91.

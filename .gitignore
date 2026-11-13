@@ -16,6 +16,7 @@ refresh-shell
 third_party/*
 !third_party/fetch-deps
 !third_party/get-artifacts
+!third_party/VERSION
 !third_party/libpin-bwrap
 !third_party/libpin-landlock
 !third_party/libpin-sandbox
