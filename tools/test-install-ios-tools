@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Tests for tools/install-ios-tools that download nothing: argument checks, the size table,
+# the free-space and distro-package checks of --dry-run (which must write nothing), and the
+# refusals (prefix on a temporary filesystem, missing or misnamed .xip). Prefixes are in a
+# scratch dir from tools/scratch-dir (never /tmp). The real install (about 1 GB of downloads)
+# is not run here.
+set -uo pipefail
+canon="$(git rev-parse --show-toplevel)"
+I="$canon/tools/install-ios-tools"
+T="$("$(dirname "$0")/scratch-dir" ios-tools-test)" || exit 1
+trap 'rm -rf "$T"' EXIT
+pass=0 fail=0
+ok()  { pass=$((pass+1)); echo "ok   $*"; }
+bad() { fail=$((fail+1)); echo "FAIL $*"; }
+run() { "$I" "$@" >"$T/out" 2>"$T/err"; echo $? >"$T/rc"; }
+rc() { cat "$T/rc"; }
+
+# --dry-run: table, space line, no writes. rc 0 when the real run could proceed, 1 when it would
+# stop (missing distro packages on this machine); both must write nothing.
+P="$T/p1/prefix"
+run -n -p "$P"
+r=$(rc)
+if [[ $r -eq 0 || $r -eq 1 ]] && grep -q '^Swift 6\.[0-9.]* toolchain' "$T/out" && grep -q '^XcodeGen ' "$T/out" \
+   && grep -q '^Space on /.*: need ' "$T/out" && [[ ! -e "$T/p1" ]]; then
+  ok "--dry-run prints sizes and the space check, creates nothing (rc=$r)"
+else
+  bad "--dry-run: rc=$r exists=$([[ -e $T/p1 ]] && echo yes) $(head -5 "$T/out") $(cat "$T/err")"
+fi
+if [[ $r -eq 0 ]]; then
+  grep -q '^Dry run: nothing downloaded or written\.$' "$T/out" && ok "--dry-run rc 0 says nothing written" || bad "--dry-run rc 0 message: $(tail -2 "$T/out")"
+else
+  grep -q '^Missing distro packages:' "$T/out" && grep -q 'apt-get install -y' "$T/out" && grep -q '^Stopped before any download' "$T/out" \
+    && ok "--dry-run rc 1 names the missing packages and the apt-get line" || bad "--dry-run rc 1 reason: $(tail -4 "$T/out")"
+fi
+grep -q 'xtool' "$T/out" && bad "--dry-run without -x lists xtool" || ok "xtool not listed without --with-xtool"
+
+run -n -x -p "$P"
+grep -q '^xtool ' "$T/out" && [[ ! -e "$T/p1" ]] && ok "--with-xtool adds the xtool row, still writes nothing" || bad "-x: $(head -8 "$T/out")"
+
+# A .xip: its size is shown, the SDK space is counted, and the help/plan says it is deleted.
+mkdir -p "$T/x" && head -c 1048576 /dev/zero >"$T/x/Xcode_27.xip"
+run -n -X "$T/x/Xcode_27.xip" -p "$P"
+if grep -q '^iOS SDK from Xcode_27.xip' "$T/out" && grep -q 'deleted after success' "$T/out" && [[ -f "$T/x/Xcode_27.xip" ]]; then
+  ok "--xcode-xip: SDK row, deletion announced, .xip untouched by --dry-run"
+else
+  bad "--xcode-xip dry-run: $(cat "$T/out" "$T/err")"
+fi
+run -n -X "$T/x/Xcode_27.xip" --keep-xip -p "$P"
+grep -q 'The .xip is kept' "$T/out" && ok "--keep-xip announced" || bad "--keep-xip: $(grep -i xip "$T/out")"
+
+# Refusals: exit 1 with one ERROR line, nothing created.
+expect_err() {  # expect_err WHAT PATTERN ARGS...
+  local what="$1" pat="$2"; shift 2
+  run "$@"
+  if [[ $(rc) -eq 1 ]] && grep -q -- "$pat" "$T/err" && [[ ! -e "$T/p1" ]]; then ok "$what"; else bad "$what: rc=$(rc) $(cat "$T/err") $(tail -2 "$T/out")"; fi
+}
+expect_err "--keep-xip without --xcode-xip" "need --xcode-xip" -n --keep-xip -p "$P"
+expect_err "--slim-sdk without --xcode-xip" "need --xcode-xip" -n --slim-sdk -p "$P"
+expect_err "missing .xip" "is not a readable file" -n -X "$T/x/nope.xip" -p "$P"
+cp "$T/x/Xcode_27.xip" "$T/x/Xcode.zip"
+expect_err "file not ending in .xip" "does not end in .xip" -n -X "$T/x/Xcode.zip" -p "$P"
+expect_err "prefix under /tmp" "temporary filesystem" -n -p /tmp/ios-hybrid-test-never-created
+[[ ! -e /tmp/ios-hybrid-test-never-created ]] && ok "/tmp prefix not created" || bad "/tmp prefix was created"
+
+# Unexpected positional argument: usage error, exit 2.
+run -n -p "$P" extra
+[[ $(rc) -eq 2 ]] && grep -q '^usage: ' "$T/err" && grep -q 'unexpected argument: extra' "$T/err" && ok "positional argument: exit 2" || bad "positional: rc=$(rc) $(cat "$T/err")"
+
+# No error swallowing in the installer itself.
+grep -nE '\|\| true|2>/dev/null' "$I" >"$T/sw" && bad "install-ios-tools swallows errors: $(cat "$T/sw")" || ok "install-ios-tools: no '|| true', no '2>/dev/null'"
+echo "passed $pass, failed $fail"
+[[ $fail -eq 0 ]]

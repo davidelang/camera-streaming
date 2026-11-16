@@ -1,0 +1,420 @@
+#!/usr/bin/env bash
+# install-ios-tools: install the Linux side of the ios-hybrid build type for one user, under one
+# prefix, without root. Authoritative copy: orchestration-example/tools/install-ios-tools
+#
+# Usage: tools/install-ios-tools [-n|--dry-run] [-p|--prefix DIR] [-x|--with-xtool]
+#                                [-X|--xcode-xip FILE [--keep-xip] [--slim-sdk]]
+#
+# What it installs (pinned versions, each verified before it is unpacked):
+#   Swift toolchain   official swift.org tarball for this distro, PGP-verified against
+#                     https://www.swift.org/keys/all-keys.asc in a private keyring, unpacked to
+#                     PREFIX/swift/swift-<ver>-RELEASE-<platform>/ with PREFIX/swift/current -> it.
+#                     It includes swift-format ('swift format'), so lint needs no extra download.
+#   XcodeGen          the macOS release zip (sha256-pinned), unpacked to PREFIX/mac/xcodegen-<ver>/.
+#                     It is never run on Linux: build_app copies it to the Mac per run, so the Mac
+#                     needs no Homebrew and no install.
+#   xtool (optional, --with-xtool)   AppImage (sha256-pinned), extracted (no FUSE needed) to
+#                     PREFIX/xtool/xtool-<ver>/, with PREFIX/bin/xtool -> its AppRun.
+#   Darwin SDK (optional, --xcode-xip FILE)   'xtool sdk install FILE': builds the iOS Swift SDK
+#                     from an Xcode.xip you downloaded from developer.apple.com (Apple ID login, so
+#                     it cannot be fetched here). It lands in ~/.swiftpm/swift-sdks/ of the user
+#                     running this. The .xip is deleted after a successful install unless
+#                     --keep-xip. --slim-sdk passes xtool's --slim (smaller, not updatable in place).
+#
+# Sizes are printed before anything happens, then free space is checked on every filesystem
+# that will be written (downloads, unpacking and the result together); too little stops the run
+# before any download. Downloads and unpacking happen in PREFIX/.scratch (TMPDIR points there;
+# /tmp is never used), which is removed on exit, success or failure.
+#
+# Idempotent: a component already installed at its pinned version is reported and skipped.
+# Root is never used. Missing distro packages (the Swift toolchain's runtime and link
+# dependencies, per swift.org's official Docker images) are listed with the apt-get command to
+# run as root, and the run stops before downloading anything.
+# Supported: Ubuntu 24.04, 26.04; Debian 12, 13; x86_64 and aarch64.
+# PREFIX defaults to ~/.local/share/ios-hybrid. build_app (which runs as coder_user) needs every
+# directory on the way to PREFIX to be searchable by that user; the script warns when an
+# existing directory on the way is not searchable by others.
+# --dry-run prints the plan, sizes, space and package checks, writes and downloads nothing, and
+# exits 1 when the real run would stop.
+# After a run, set ios_tools_dir=PREFIX in project.config (see project.config.example).
+
+set -euo pipefail
+umask 022  # coder_user (another user) must read and run the installed tools
+
+SWIFT_VERSION=6.4.2
+XCODEGEN_VERSION=2.46.0
+XCODEGEN_SHA256=4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
+XTOOL_VERSION=1.24.0
+XTOOL_SHA256_x86_64=dbfd9d7216f077c84c171b688c4173c37c23ca76bf7fd185d1a9ae8a53dab59f
+XTOOL_SHA256_aarch64=4bc0515fed71efb86e82564f358efa0c4c6d76bf1bcfd4c5f256727b53ec59c8
+SWIFT_KEYS_URL=https://www.swift.org/keys/all-keys.asc
+# Sizes in MiB, measured 2026-11-16 (Swift 6.4.2 tarball Content-Length 1.12e9 bytes, du of the
+# unpacked toolchain 3.6G; xcodegen.zip 4.3 MB, unpacked 15 MB; xtool AppImage 52 MB, extracted
+# 157 MB). The Darwin SDK figures are estimates: Xcode.app unpacks to ~10.3 GB of files
+# (Spotlight logical size of Xcode 27.2) and xtool publishes no size for the SDK it keeps.
+SWIFT_DL=1075 SWIFT_INST=3700
+XCODEGEN_DL=5 XCODEGEN_INST=15
+XTOOL_DL=52 XTOOL_INST=160
+SDK_TRANSIENT=12500 SDK_KEEP=4000
+MARGIN=500
+
+USAGE_LINE='usage: install-ios-tools [-h] [-n] [-p DIR] [-x] [-X XIP [--keep-xip] [--slim-sdk]]'
+usage() {
+  cat <<USAGE
+$USAGE_LINE
+
+Install the Linux tools for the ios-hybrid build type under one prefix, as you, without root:
+the Swift toolchain (with swift-format), the macOS XcodeGen binary that build_app copies to
+the Mac, and optionally xtool and an iOS SDK built from your Xcode.xip. Prints sizes and
+checks free space before downloading. Never uses /tmp.
+
+options:
+  -h, --help           show this help message and exit
+  -n, --dry-run        print the plan and checks; download and write nothing
+  -p, --prefix DIR     install under DIR (default ~/.local/share/ios-hybrid)
+  -x, --with-xtool     also install xtool
+  -X, --xcode-xip XIP  also build the iOS SDK from XIP with xtool (implies --with-xtool)
+      --keep-xip       keep XIP after the SDK is installed (default: delete it)
+      --slim-sdk       install xtool's slim SDK
+
+Details: the comment at the top of tools/install-ios-tools.
+USAGE
+}
+
+die() { echo "install-ios-tools: ERROR: $*" >&2; exit 1; }
+
+if ! parsed=$(getopt -n install-ios-tools -o hnp:xX: -l help,dry-run,prefix:,with-xtool,xcode-xip:,keep-xip,slim-sdk -- "$@"); then
+  echo "$USAGE_LINE" >&2
+  exit 2
+fi
+eval set -- "$parsed"
+DRY=0 PREFIX="" WITH_XTOOL=0 XIP="" KEEP_XIP=0 SLIM=0
+while true; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    -n|--dry-run) DRY=1; shift ;;
+    -p|--prefix) PREFIX=$2; shift 2 ;;
+    -x|--with-xtool) WITH_XTOOL=1; shift ;;
+    -X|--xcode-xip) XIP=$2; WITH_XTOOL=1; shift 2 ;;
+    --keep-xip) KEEP_XIP=1; shift ;;
+    --slim-sdk) SLIM=1; shift ;;
+    --) shift; break ;;
+    *) echo "$USAGE_LINE" >&2; echo "install-ios-tools: error: unrecognized option: $1" >&2; exit 2 ;;
+  esac
+done
+[ "$#" -eq 0 ] || { echo "$USAGE_LINE" >&2; echo "install-ios-tools: error: unexpected argument: $1" >&2; exit 2; }
+if [ -z "$XIP" ] && { [ "$KEEP_XIP" -eq 1 ] || [ "$SLIM" -eq 1 ]; }; then
+  die "--keep-xip and --slim-sdk need --xcode-xip"
+fi
+[ "$(id -u)" -ne 0 ] || die "run this as the user who will own the tools, not as root"
+[ -n "${HOME:-}" ] || die "HOME is not set"
+PREFIX=${PREFIX:-$HOME/.local/share/ios-hybrid}
+case "$PREFIX" in
+  /*) ;;
+  *) PREFIX="$(pwd)/$PREFIX" ;;
+esac
+PREFIX=${PREFIX%/}
+case "$PREFIX/" in
+  /tmp/*|/var/tmp/*|/dev/shm/*) die "--prefix $PREFIX is under a temporary filesystem; choose a persistent directory" ;;
+esac
+if [ -n "$XIP" ]; then
+  case "$XIP" in /*) ;; *) XIP="$(pwd)/$XIP" ;; esac
+  [ -f "$XIP" ] && [ -r "$XIP" ] || die "--xcode-xip $XIP is not a readable file"
+  case "$XIP" in *.xip) ;; *) die "--xcode-xip $XIP does not end in .xip" ;; esac
+fi
+
+# --- platform
+ARCH=$(uname -m)
+case "$ARCH" in
+  x86_64) ARCH_SUFFIX="" ; XTOOL_SHA256=$XTOOL_SHA256_x86_64 ;;
+  aarch64) ARCH_SUFFIX="-aarch64" ; XTOOL_SHA256=$XTOOL_SHA256_aarch64 ;;
+  *) die "unsupported architecture $ARCH (x86_64 or aarch64)" ;;
+esac
+[ -r /etc/os-release ] || die "/etc/os-release missing; cannot tell the distribution"
+OS_ID=$(. /etc/os-release && printf '%s' "${ID:-}")
+OS_VER=$(. /etc/os-release && printf '%s' "${VERSION_ID:-}")
+# Packages per swift.org's official Docker images for Swift 6.4 (github.com/swiftlang/swift-docker),
+# plus what this script itself runs (curl, gpg, unzip, xz is not needed: the tarball is gzip).
+case "$OS_ID $OS_VER" in
+  "ubuntu 26.04") PLATFORM=ubuntu26.04
+    PKGS="binutils binutils-gold git unzip gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-15-dev libpython3-dev libsqlite3-0 libstdc++-15-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata zlib1g-dev curl" ;;
+  "ubuntu 24.04") PLATFORM=ubuntu24.04
+    PKGS="binutils git unzip gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata zlib1g-dev curl" ;;
+  "debian 13") PLATFORM=debian13
+    PKGS="binutils-gold libicu-dev libcurl4-openssl-dev libedit-dev libsqlite3-dev libncurses-dev libpython3-dev libxml2-dev pkg-config uuid-dev tzdata git gcc libstdc++-14-dev curl gpg unzip" ;;
+  "debian 12") PLATFORM=debian12
+    PKGS="binutils libicu-dev libcurl4-openssl-dev libedit-dev libsqlite3-dev libncurses-dev libpython3-dev libxml2-dev pkg-config uuid-dev tzdata git gcc libstdc++-12-dev curl gpg unzip" ;;
+  *) die "unsupported distribution '$OS_ID $OS_VER' (Ubuntu 24.04/26.04, Debian 12/13)" ;;
+esac
+SWIFT_NAME="swift-${SWIFT_VERSION}-RELEASE-${PLATFORM}${ARCH_SUFFIX}"
+SWIFT_URL="https://download.swift.org/swift-${SWIFT_VERSION}-release/${PLATFORM//./}${ARCH_SUFFIX}/swift-${SWIFT_VERSION}-RELEASE/${SWIFT_NAME}.tar.gz"
+XCODEGEN_URL="https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+XTOOL_URL="https://github.com/xtool-org/xtool/releases/download/${XTOOL_VERSION}/xtool-${ARCH}.AppImage"
+
+SWIFT_DIR="$PREFIX/swift/$SWIFT_NAME"
+XCODEGEN_DIR="$PREFIX/mac/xcodegen-$XCODEGEN_VERSION"
+XTOOL_DIR="$PREFIX/xtool/xtool-$XTOOL_VERSION"
+SCRATCH="$PREFIX/.scratch"
+
+# --- what is already there
+# A toolchain unpacked by an earlier run carries .verified (the signing key fingerprint). It is
+# not downloaded again; if it does not run (usually missing distro packages) the run stops here.
+SWIFT_OUT=""
+swift_ok() {
+  [ -f "$SWIFT_DIR/.verified" ] && [ -x "$SWIFT_DIR/usr/bin/swift" ] || return 1
+  if ! SWIFT_OUT=$("$SWIFT_DIR/usr/bin/swift" --version 2>&1); then
+    return 2
+  fi
+  case "$SWIFT_OUT" in *"Swift version $SWIFT_VERSION "*) return 0 ;; esac
+  return 2
+}
+xcodegen_ok() { [ -f "$XCODEGEN_DIR/.sha256" ] && [ "$(cat "$XCODEGEN_DIR/.sha256")" = "$XCODEGEN_SHA256" ] && [ -f "$XCODEGEN_DIR/xcodegen/bin/xcodegen" ]; }
+xtool_ok() { [ -x "$XTOOL_DIR/AppRun" ] && [ -f "$XTOOL_DIR/.sha256" ] && [ "$(cat "$XTOOL_DIR/.sha256")" = "$XTOOL_SHA256" ]; }
+NEED_SWIFT=1 NEED_XCODEGEN=1 NEED_XTOOL=0 NEED_SDK=0
+SWIFT_BROKEN=0
+if swift_ok; then NEED_SWIFT=0; else [ "$?" -eq 2 ] && SWIFT_BROKEN=1 && NEED_SWIFT=0; fi
+xcodegen_ok && NEED_XCODEGEN=0
+if [ "$WITH_XTOOL" -eq 1 ] && ! xtool_ok; then NEED_XTOOL=1; fi
+SDK_STATUS=""
+if [ -n "$XIP" ]; then
+  NEED_SDK=1
+  if xtool_ok && [ "$NEED_SWIFT" -eq 0 ]; then
+    SDK_STATUS=$(PATH="$SWIFT_DIR/usr/bin:$PATH" "$XTOOL_DIR/AppRun" sdk status)
+    case "$SDK_STATUS" in "Not installed"*) ;; *) NEED_SDK=0 ;; esac
+  fi
+fi
+
+mib() { awk -v m="$1" 'BEGIN { if (m >= 1024) printf "%.1f GB", m / 1024; else printf "%d MB", m }'; }
+state() { if [ "$1" -eq 1 ]; then echo "install"; else echo "present, skip"; fi; }
+
+echo "install-ios-tools: prefix $PREFIX ($OS_ID $OS_VER, $ARCH)"
+echo
+printf '%-38s %-9s %-10s %-11s %s\n' "component" "download" "installed" "transient" "action"
+printf '%-38s %-9s %-10s %-11s %s\n' "Swift $SWIFT_VERSION toolchain (+swift-format)" "$(mib $SWIFT_DL)" "$(mib $SWIFT_INST)" "$(mib $SWIFT_DL)" "$(state $NEED_SWIFT)"
+printf '%-38s %-9s %-10s %-11s %s\n' "XcodeGen $XCODEGEN_VERSION (macOS binary)" "$(mib $XCODEGEN_DL)" "$(mib $XCODEGEN_INST)" "$(mib $XCODEGEN_DL)" "$(state $NEED_XCODEGEN)"
+if [ "$WITH_XTOOL" -eq 1 ]; then
+  printf '%-38s %-9s %-10s %-11s %s\n' "xtool $XTOOL_VERSION" "$(mib $XTOOL_DL)" "$(mib $XTOOL_INST)" "$(mib $XTOOL_DL)" "$(state $NEED_XTOOL)"
+fi
+XIP_MB=0
+if [ -n "$XIP" ]; then
+  XIP_MB=$(( $(stat -c %s -- "$XIP") / 1048576 ))
+  printf '%-38s %-9s %-10s %-11s %s\n' "iOS SDK from $(basename "$XIP")" "0 (yours: $(mib $XIP_MB))" "~$(mib $SDK_KEEP)*" "~$(mib $SDK_TRANSIENT)*" "$(state $NEED_SDK)${SDK_STATUS:+ ($SDK_STATUS)}"
+  echo "  * estimate: Xcode unpacks to ~10.3 GB of files during the build; xtool publishes no SDK size"
+  echo "    (the real size is printed after the install). The .xip is $( [ "$KEEP_XIP" -eq 1 ] && echo kept || echo "deleted after success")."
+fi
+echo
+
+# --- distro packages
+MISSING=""
+for p in $PKGS; do
+  if st=$(dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>&1); then
+    case "$st" in ii*) continue ;; esac
+  fi
+  MISSING="$MISSING $p"
+done
+FAIL=0
+if [ -n "$MISSING" ]; then
+  echo "Missing distro packages:$MISSING"
+  echo "  Install them as root, then rerun:  apt-get install -y$MISSING"
+  FAIL=1
+fi
+
+# --- free space, summed per filesystem
+declare -A NEED_ON=() MOUNT_OF=()
+existing_ancestor() { local d="$1"; while [ ! -e "$d" ]; do d=$(dirname "$d"); done; printf '%s\n' "$d"; }
+add_need() {  # add_need PATH MIB
+  local a m
+  a=$(existing_ancestor "$1")
+  m=$(df -P -- "$a" | awk 'NR == 2 { print $6 }')
+  [ -n "$m" ] || die "df gave no mount point for $a"
+  MOUNT_OF[$m]=$a
+  NEED_ON[$m]=$(( ${NEED_ON[$m]:-0} + $2 ))
+}
+if [ "$NEED_SWIFT" -eq 1 ]; then add_need "$PREFIX" $((SWIFT_DL + SWIFT_INST)); fi
+if [ "$NEED_XCODEGEN" -eq 1 ]; then add_need "$PREFIX" $((XCODEGEN_DL + XCODEGEN_INST)); fi
+if [ "$NEED_XTOOL" -eq 1 ]; then add_need "$PREFIX" $((XTOOL_DL + XTOOL_INST)); fi
+if [ "$NEED_SDK" -eq 1 ]; then
+  add_need "$SCRATCH" "$SDK_TRANSIENT"
+  add_need "$HOME/.swiftpm/swift-sdks" "$SDK_KEEP"
+fi
+for m in "${!NEED_ON[@]}"; do
+  need=$(( NEED_ON[$m] + MARGIN ))
+  avail=$(df -P -BM -- "${MOUNT_OF[$m]}" | awk 'NR == 2 { sub(/M$/, "", $4); print $4 }')
+  if [ "$avail" -lt "$need" ]; then
+    echo "Not enough space on $m: need $(mib $need) (incl. $(mib $MARGIN) margin), $(mib $avail) free."
+    FAIL=1
+  else
+    echo "Space on $m: need $(mib $need), $(mib $avail) free: ok"
+  fi
+done
+
+# --- coder_user reachability (warning only)
+d=$(existing_ancestor "$PREFIX")
+while [ "$d" != / ]; do
+  mode=$(stat -c %a -- "$d")
+  if [ $(( ${mode: -1} & 1 )) -eq 0 ]; then
+    echo "WARNING: $d is not searchable by other users, so coder_user (build_app) cannot reach $PREFIX."
+  fi
+  d=$(dirname "$d")
+done
+
+if [ "$SWIFT_BROKEN" -eq 1 ]; then
+  echo "$SWIFT_DIR is installed but 'swift --version' fails:"
+  printf '  %s\n' "$SWIFT_OUT"
+  echo "  (usually a missing distro package; see the list above)"
+  FAIL=1
+fi
+if [ "$FAIL" -eq 1 ]; then
+  echo "Stopped before any download (nothing written)."
+  exit 1
+fi
+if [ "$DRY" -eq 1 ]; then
+  echo "Dry run: nothing downloaded or written."
+  exit 0
+fi
+if [ "$NEED_SWIFT$NEED_XCODEGEN$NEED_XTOOL$NEED_SDK" = 0000 ]; then
+  echo "Everything is already installed."
+  echo "project.config: ios_tools_dir=$PREFIX"
+  exit 0
+fi
+
+# --- work area: removed on every exit
+mkdir -p -- "$PREFIX"
+[ ! -e "$SCRATCH" ] || rm -rf -- "$SCRATCH"
+mkdir -m 700 -- "$SCRATCH"
+cleanup() {
+  local rc=$?
+  if ! rm -rf -- "$SCRATCH"; then
+    echo "install-ios-tools: ERROR: could not remove $SCRATCH" >&2
+    [ "$rc" -ne 0 ] || rc=1
+  fi
+  exit "$rc"
+}
+trap cleanup EXIT
+export TMPDIR="$SCRATCH" XDG_CACHE_HOME="$SCRATCH/cache"
+
+fetch() {  # fetch URL FILE [CURL-OPTION ...]
+  local url="$1" out="$2"
+  shift 2
+  echo "Downloading $url"
+  curl -fL -# --retry 3 --proto '=https' "$@" -o "$out" "$url" || die "download failed: $url"
+}
+check_sha256() {  # check_sha256 FILE SHA
+  local got
+  got=$(sha256sum -- "$1" | awk '{ print $1 }')
+  [ "$got" = "$2" ] || die "sha256 of $(basename "$1") is $got, expected $2"
+}
+
+if [ "$NEED_SWIFT" -eq 1 ]; then
+  fetch "$SWIFT_URL" "$SCRATCH/swift.tar.gz"
+  fetch "$SWIFT_URL.sig" "$SCRATCH/swift.tar.gz.sig"
+  # swift.org sometimes serves the key file content-encoded; --compressed decodes it.
+  fetch "$SWIFT_KEYS_URL" "$SCRATCH/swift-keys.asc" --compressed
+  mkdir -m 700 -- "$SCRATCH/gnupg"
+  GNUPGHOME="$SCRATCH/gnupg" gpg --batch --quiet --import "$SCRATCH/swift-keys.asc" || die "could not import $SWIFT_KEYS_URL"
+  if ! v=$(GNUPGHOME="$SCRATCH/gnupg" gpg --batch --status-fd 1 --verify "$SCRATCH/swift.tar.gz.sig" "$SCRATCH/swift.tar.gz" 2>&1); then
+    printf '%s\n' "$v" >&2
+    die "PGP verification of $SWIFT_NAME.tar.gz failed"
+  fi
+  printf '%s\n' "$v" | grep -q '^\[GNUPG:\] VALIDSIG ' || { printf '%s\n' "$v" >&2; die "no VALIDSIG for $SWIFT_NAME.tar.gz"; }
+  echo "PGP signature ok: $(printf '%s\n' "$v" | awk '/^\[GNUPG:\] VALIDSIG / { print $3; exit }')"
+  rm -f -- "$SCRATCH/swift.tar.gz.sig" "$SCRATCH/swift-keys.asc"
+  mkdir -p -- "$PREFIX/swift"
+  rm -rf -- "$PREFIX/swift/.partial"
+  mkdir -- "$PREFIX/swift/.partial"
+  echo "Unpacking $SWIFT_NAME"
+  tar -xzf "$SCRATCH/swift.tar.gz" -C "$PREFIX/swift/.partial" --no-same-owner || die "could not unpack $SWIFT_NAME.tar.gz"
+  rm -f -- "$SCRATCH/swift.tar.gz"
+  [ -x "$PREFIX/swift/.partial/$SWIFT_NAME/usr/bin/swift" ] || die "the tarball has no $SWIFT_NAME/usr/bin/swift"
+  rm -rf -- "$SWIFT_DIR"
+  printf '%s\n' "$(printf '%s\n' "$v" | awk '/^\[GNUPG:\] VALIDSIG / { print $3; exit }')" \
+    >"$PREFIX/swift/.partial/$SWIFT_NAME/.verified"
+  mv -- "$PREFIX/swift/.partial/$SWIFT_NAME" "$SWIFT_DIR"
+  rmdir -- "$PREFIX/swift/.partial"
+  if ! swift_ok; then
+    printf '%s\n' "$SWIFT_OUT" >&2
+    die "$SWIFT_DIR/usr/bin/swift does not run as Swift $SWIFT_VERSION (missing distro packages?). It stays installed; rerun after fixing"
+  fi
+fi
+ln -sfn -- "$SWIFT_NAME" "$PREFIX/swift/current"
+
+# Smoke test: build and test a one-file package (shows missing link dependencies now, not in build_app).
+echo "Checking the toolchain: swift build, swift test, swift format"
+H="$SCRATCH/hello"
+mkdir -p -- "$H/Sources/Hello" "$H/Tests/HelloTests"
+cat >"$H/Package.swift" <<'SWIFT'
+// swift-tools-version:6.0
+import PackageDescription
+let package = Package(name: "Hello", targets: [
+  .target(name: "Hello"),
+  .testTarget(name: "HelloTests", dependencies: ["Hello"]),
+])
+SWIFT
+printf 'public func greet() -> String { "hello" }\n' >"$H/Sources/Hello/Hello.swift"
+printf 'import Testing\n@testable import Hello\n\n@Test func greets() { #expect(greet() == "hello") }\n' >"$H/Tests/HelloTests/HelloTests.swift"
+SW="$SWIFT_DIR/usr/bin/swift"
+SPM_PATHS=(--package-path "$H" --scratch-path "$H/.build" --cache-path "$SCRATCH/spm-cache" --config-path "$SCRATCH/spm-config" --security-path "$SCRATCH/spm-security")
+"$SW" build "${SPM_PATHS[@]}" || die "swift build of a one-file package failed (missing distro packages? see above)"
+"$SW" test "${SPM_PATHS[@]}" || die "swift test of a one-file package failed"
+"$SW" format lint --strict --recursive "$H/Sources" || die "swift format lint failed on a one-line file"
+echo "Toolchain ok: $("$SW" --version 2>&1 | head -1)"
+
+if [ "$NEED_XCODEGEN" -eq 1 ]; then
+  fetch "$XCODEGEN_URL" "$SCRATCH/xcodegen.zip"
+  check_sha256 "$SCRATCH/xcodegen.zip" "$XCODEGEN_SHA256"
+  rm -rf -- "$XCODEGEN_DIR"
+  mkdir -p -- "$XCODEGEN_DIR"
+  unzip -q "$SCRATCH/xcodegen.zip" -d "$XCODEGEN_DIR" || die "could not unzip xcodegen.zip"
+  [ -f "$XCODEGEN_DIR/xcodegen/bin/xcodegen" ] || die "xcodegen.zip has no xcodegen/bin/xcodegen"
+  printf '%s\n' "$XCODEGEN_SHA256" >"$XCODEGEN_DIR/.sha256"
+  rm -f -- "$SCRATCH/xcodegen.zip"
+  echo "XcodeGen $XCODEGEN_VERSION (macOS) in $XCODEGEN_DIR"
+fi
+
+if [ "$NEED_XTOOL" -eq 1 ]; then
+  fetch "$XTOOL_URL" "$SCRATCH/xtool.AppImage"
+  check_sha256 "$SCRATCH/xtool.AppImage" "$XTOOL_SHA256"
+  chmod u+x "$SCRATCH/xtool.AppImage"
+  (cd "$SCRATCH" && ./xtool.AppImage --appimage-extract >"$SCRATCH/extract.log") || { cat "$SCRATCH/extract.log" >&2; die "could not extract the xtool AppImage"; }
+  rm -rf -- "$XTOOL_DIR"
+  mkdir -p -- "$PREFIX/xtool"
+  mv -- "$SCRATCH/squashfs-root" "$XTOOL_DIR"
+  printf '%s\n' "$XTOOL_SHA256" >"$XTOOL_DIR/.sha256"
+  rm -f -- "$SCRATCH/xtool.AppImage"
+  "$XTOOL_DIR/AppRun" --version || die "the extracted xtool does not run"
+fi
+if [ "$WITH_XTOOL" -eq 1 ]; then
+  mkdir -p -- "$PREFIX/bin"
+  ln -sfn -- "../xtool/xtool-$XTOOL_VERSION/AppRun" "$PREFIX/bin/xtool"
+fi
+
+if [ "$NEED_SDK" -eq 1 ]; then
+  SDK_STATUS=$(PATH="$SWIFT_DIR/usr/bin:$PATH" "$XTOOL_DIR/AppRun" sdk status)
+  case "$SDK_STATUS" in
+    "Not installed"*)
+      mkdir -m 700 -- "$SCRATCH/xtool-tmp"
+      echo "Building the iOS SDK from $XIP (xtool sdk install; this takes a while)"
+      slim=()
+      if [ "$SLIM" -eq 1 ]; then slim=(--slim); fi
+      PATH="$SWIFT_DIR/usr/bin:$PATH" XTL_TMPDIR="$SCRATCH/xtool-tmp" TMPDIR="$SCRATCH/xtool-tmp" \
+        "$XTOOL_DIR/AppRun" sdk install ${slim[@]+"${slim[@]}"} "$XIP" || die "xtool sdk install failed ($XIP kept)"
+      SDK_STATUS=$(PATH="$SWIFT_DIR/usr/bin:$PATH" "$XTOOL_DIR/AppRun" sdk status)
+      case "$SDK_STATUS" in "Not installed"*) die "xtool sdk install finished but xtool sdk status says: $SDK_STATUS" ;; esac
+      ;;
+  esac
+  echo "iOS SDK: $SDK_STATUS"
+  if [ -d "$HOME/.swiftpm/swift-sdks" ]; then
+    echo "Swift SDKs on disk: $(du -sh -- "$HOME/.swiftpm/swift-sdks" | awk '{ print $1 }') in $HOME/.swiftpm/swift-sdks"
+  fi
+  if [ "$KEEP_XIP" -eq 0 ]; then
+    rm -f -- "$XIP"
+    echo "Deleted $XIP (pass --keep-xip to keep it)."
+  fi
+fi
+
+echo
+echo "Installed under $PREFIX ($(du -sh -- "$PREFIX" | awk '{ print $1 }')):"
+echo "  swift:    $PREFIX/swift/current/usr/bin/swift  ($SWIFT_NAME, includes 'swift format')"
+echo "  xcodegen: $XCODEGEN_DIR/xcodegen  (macOS binary; build_app copies it to the Mac)"
+if [ "$WITH_XTOOL" -eq 1 ]; then echo "  xtool:    $PREFIX/bin/xtool"; fi
+echo "project.config: ios_tools_dir=$PREFIX"
