@@ -4,8 +4,8 @@ the '- **Build type:**' line in the root's committed project-facts.md ('## Build
 build-examples/<type>/ in canon; missing/duplicated/misplaced/unknown values and a leftover
 project.config build_type= fail loudly with nothing installed; none installs nothing; command needs
 the project's own executable build_app and installs nothing; a renamed type folder still updates
-older published copies; files land in the project root, are listed
-in rules.manifest.local and reach worktrees; older published copies update; a diverged copy fails
+older published copies; files land in the project root (nested paths too: ios-hybrid's
+ios-template/), are listed in rules.manifest.local and reach worktrees; older published copies update; a diverged copy fails
 unless --override-path names it; a dirty copy always fails; README.md is not installed; report mode
 and --host-only write nothing."""
 import os, shutil, subprocess, sys, tempfile
@@ -46,7 +46,8 @@ home = tempfile.mkdtemp(prefix="test-build-type-", dir=scratch_dir("test-build-t
 os.environ.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
 canon = os.path.join(home, "orchestration-example")
 os.makedirs(canon); g(canon, "init", "-q", "-b", "master")
-for f in ("deploy-orchestration", "perm-engine.py", "perm-model.tsv"):
+os.makedirs(os.path.join(canon, "orch"))
+for f in ("deploy-orchestration", "orch/perm-engine.py", "orch/perm-model.tsv"):
     shutil.copy2(os.path.join(canon_src, f), os.path.join(canon, f))
 write(canon + "/rules.manifest", "shared AGENTS.md\nroot setup_agent.sh\n")
 write(canon + "/setup_agent.sh", "#!/bin/bash\necho setup\n", 0o755)
@@ -189,6 +190,29 @@ write(pa + "/project-facts.md", facts("android-x")); commit(pa, "facts: android-
 r = deploy("--apply", "--repos", "p-and")
 check(r.returncode == 0 and open(pa + "/deploy").read().endswith("deploy renamed\n") and "DIVERGED" not in r.stdout,
       "after a type-folder rename, older published copies update")
+
+# --- ios-hybrid (canon's real folder): nested ios-template/ paths install, are listed and reach worktrees
+src = os.path.join(canon_src, "build-examples", "ios-hybrid")
+ios_files = sh(src, "git", "ls-files", "--cached", "--others", "--exclude-standard").stdout.split()
+for f in ios_files:
+    os.makedirs(os.path.dirname(os.path.join(canon, "build-examples/ios-hybrid", f)), exist_ok=True)
+    shutil.copy2(os.path.join(src, f), os.path.join(canon, "build-examples/ios-hybrid", f))
+commit(canon, "ios-hybrid")
+pi = mkproj("p-ios", facts("ios-hybrid"))
+r = deploy("--apply", "--repos", "p-ios")
+check(r.returncode == 0, "apply ios-hybrid exits 0 (%s)" % r.stdout[-300:].replace("\n", " | "))
+inst = [f for f in ios_files if f != "README.md"]
+check(any(f.startswith("ios-template/") and f.count("/") >= 3 for f in inst), "ios-hybrid has nested ios-template/ files")
+check(all(os.path.isfile(os.path.join(pi, f)) for f in inst) and not os.path.exists(pi + "/README.md"),
+      "ios-hybrid: every file but README.md installed in the root, nested paths too")
+check(all(os.access(os.path.join(pi, f), os.X_OK) for f in ("build_app", "deploy", "ios-mac", "ios-new-app")),
+      "ios-hybrid scripts executable")
+lm = open(pi + "/rules.manifest.local").read()
+check(all(("local %s\n" % f) in lm for f in inst), "rules.manifest.local lists each ios-hybrid file")
+check(all(os.path.isfile(os.path.join(pi, "master", f)) for f in inst), "worktree receives every ios-hybrid file")
+h_ios = head(pi)
+r = deploy("--apply", "--repos", "p-ios")
+check(r.returncode == 0 and head(pi) == h_ios, "ios-hybrid rerun: up-to-date, no commit")
 
 # --- --host-only does not run the build stage
 write(pa + "/project-facts.md", facts("bogus")); commit(pa, "facts: bogus")

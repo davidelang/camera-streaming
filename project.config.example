@@ -92,6 +92,24 @@ java_home=/usr/lib/jvm/java-17-openjdk-amd64
 # they must match.
 # play_application_id=com.example.app
 
+# ios-hybrid build type (build-examples/ios-hybrid/README.md). Linux stages (agents):
+# ios_tools_dir = the tools/install-ios-tools prefix (unset = swift on PATH).
+# ios_tools_dir=/home/@@PRIMARY_USER@@/.local/share/ios-hybrid
+# build_app --ui only: xtool's Darwin Swift SDK (install-ios-tools --xcode-xip).
+# ios_swift_sdks_dir=/home/@@PRIMARY_USER@@/.swiftpm/swift-sdks
+# Mac stages (build_app --mac-build / --archive, deploy --testflight) run as a user in
+# ios_mac_users (comma-separated; default primary_user) with that user's ssh login and key.
+# ios_mac_host=mac-mini
+# ios_mac_dir=ios-hybrid
+# ios_mac_users=@@PRIMARY_USER@@
+# --archive and deploy: Apple team, App Store Connect API key (.p8, not world-readable).
+# ios_team_id=ABCDE12345
+# ios_asc_key_id=XYZ123ABCD
+# ios_asc_issuer_id=00000000-0000-0000-0000-000000000000
+# ios_asc_key_path=/home/@@PRIMARY_USER@@/keys/AuthKey_XYZ123ABCD.p8
+# deploy --testflight: the app's numeric Apple ID in App Store Connect.
+# ios_asc_app_id=1234567890
+
 # landlock.config is smudged separately (landlock.config.example); it may
 # reference @@GIT_HOME@@ for host .git allow paths.
 

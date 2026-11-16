@@ -8,9 +8,9 @@
 #   ./clone-orchestration-project [-n|--dry-run] [-s|--source DIR] [-g|--git-home DIR] [-t|--build-type TYPE] <new-name>
 #   ./clone-orchestration-project [-n|--dry-run] [-r|--repair DIR]
 #
-# Build type: asked on a terminal when --build-type is omitted. android-gradle
-# and makefile each copy that build-examples directory (except README.md) into
-# master/. none (also accepted as "other") copies no build tools. The choice
+# Build type: asked on a terminal when --build-type is omitted. android-gradle,
+# ios-hybrid and makefile each copy that build-examples directory (except
+# README.md) into master/. none (also accepted as "other") copies no build tools. The choice
 # is recorded in project-facts.md.
 #
 # Dest root is the managing tree, branch orchestration: a clone of this
@@ -591,7 +591,13 @@ build_type_known() {
 }
 
 facts_build_lines() {
-  if git -C "$SOURCE" ls-files -- "build-examples/$BUILD_TYPE/build_app" | grep -q .; then
+  if git -C "$SOURCE" ls-files -- "build-examples/$BUILD_TYPE/ios-mac" | grep -q .; then
+    printf '%s\n' \
+      "- **Build type:** ${BUILD_TYPE}" \
+      '- Build: `./build_app --standard` (Swift packages under Packages/ on Linux: build, test, lint). Never `--mac-build`, `--archive` or `./deploy`: they run on the Mac as David.' \
+      '- Commit: `./build_app --standard "<message>"|@<msg_file> <paths...>` (commits exactly the named paths, builds, and tags builds). Do not push.' \
+      '- New app skeleton (once): `./ios-new-app <Name> <bundle.id>`.'
+  elif git -C "$SOURCE" ls-files -- "build-examples/$BUILD_TYPE/build_app" | grep -q .; then
     printf '%s\n' \
       "- **Build type:** ${BUILD_TYPE}" \
       '- Build: `./build_app --standard --test`. Never `--play`: it needs David at a terminal.' \
@@ -629,6 +635,7 @@ choose_build_type() {
   while IFS= read -r t; do
     case "$t" in
       android-gradle) echo "  android-gradle  Android app. Installs build_app, deploy, and screenshot capture." ;;
+      ios-hybrid) echo "  ios-hybrid      iOS app: Swift packages built on Linux, Xcode steps on a Mac over ssh." ;;
       makefile) echo "  makefile        Make project. Installs a skeleton Makefile." ;;
       none) echo "  none            No build files. (other means this)" ;;
       *) echo "  $t" ;;
