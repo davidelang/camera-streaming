@@ -1,0 +1,152 @@
+#!/bin/bash
+# Upload the last archived .ipa to App Store Connect (TestFlight). Human-only by default.
+# Authoritative copy: orchestration-example/build-examples/ios-hybrid/deploy
+#
+# Usage: ./deploy [-h] -p|--testflight [-n|--dry-run] [-c|--ios-config FILE]
+#
+#   -p, --testflight  upload ios-build/archive/<App>.ipa, the one the last ./build_app --archive
+#                     recorded in ios-build/archive.json, with 'xcrun altool --upload-package' on the
+#                     Mac (App Store Connect API key; Apple's documented upload CLI). Refused when
+#                     the record is missing, not from HEAD, or the .ipa changed since (sha256).
+#                     After a successful upload the local testflight tag (testflight /
+#                     <branch>/testflight; lightweight, never pushed) moves to that commit.
+#                     TestFlight lists the build once App Store Connect has processed it.
+#   -n, --dry-run     with --testflight: 'altool --validate-app' instead; nothing uploaded, the
+#                     tag does not move.
+#   -c, --ios-config FILE
+#                     single-user mode (no project.config): the iOS keys, key=value.
+#
+# The upload copies the .ipa, archive-info.env, ios-mac and the API key into
+# <ios_mac_dir>/uploads/<sha>-<pid> on ios_mac_host, runs ./ios-mac upload there and deletes that
+# directory (success or failure). Keys: ios_mac_host, ios_mac_dir, ios_mac_users (who may run it;
+# default primary_user), ios_asc_key_id, ios_asc_issuer_id, ios_asc_key_path, ios_asc_app_id (the
+# app's numeric Apple ID in App Store Connect, App Information page).
+
+set -uo pipefail
+USAGE_LINE='usage: ./deploy [-h] -p [-n] [-c FILE]'
+usage() {
+  cat <<USAGE
+$USAGE_LINE
+
+Upload the .ipa that the last ./build_app --archive recorded to App Store Connect (TestFlight)
+through the Mac, then move the local testflight tag.
+
+options:
+  -h, --help             show this help message and exit
+  -p, --testflight       upload the recorded .ipa (altool --upload-package on the Mac)
+  -n, --dry-run          with --testflight: validate only (altool --validate-app); upload nothing
+  -c, --ios-config FILE  single-user mode: iOS keys from FILE (key=value)
+
+Details: the comment at the top of ./deploy.
+USAGE
+}
+die() { echo "ERROR: $*" >&2; exit 1; }
+if ! parsed=$(getopt -n deploy -o hpnc: -l help,testflight,dry-run,ios-config: -- "$@"); then
+  echo "$USAGE_LINE" >&2; exit 2
+fi
+eval set -- "$parsed"
+TF=0 DRY=0 IOS_CONFIG=""
+while true; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    -p|--testflight) TF=1; shift ;;
+    -n|--dry-run) DRY=1; shift ;;
+    -c|--ios-config) IOS_CONFIG=$2; shift 2 ;;
+    --) shift; break ;;
+    *) echo "$USAGE_LINE" >&2; echo "deploy: error: unrecognized option: $1" >&2; exit 2 ;;
+  esac
+done
+[ "$#" -eq 0 ] || { echo "$USAGE_LINE" >&2; echo "deploy: error: unexpected argument: $1" >&2; exit 2; }
+[ "$TF" -eq 1 ] || { echo "$USAGE_LINE" >&2; echo "deploy: error: say what to do: --testflight" >&2; exit 2; }
+
+SINGLE_USER=false
+if [ ! -f project.config ] || grep -Eq '^[A-Za-z_][A-Za-z0-9_]*=.*@@[A-Za-z_][A-Za-z0-9_]*@@' project.config; then SINGLE_USER=true; fi
+cfg() { [ -f project.config ] || return 0; sed -n "s/^$1=//p" project.config | tr -d '\r' | head -1; }
+if [ -n "$IOS_CONFIG" ]; then
+  [ "$SINGLE_USER" = true ] || die "--ios-config is for single-user mode; this worktree's project.config holds the iOS keys"
+  [ -f "$IOS_CONFIG" ] && [ -r "$IOS_CONFIG" ] || die "--ios-config $IOS_CONFIG is not a readable file"
+fi
+icfg() {
+  if [ "$SINGLE_USER" = false ]; then cfg "$1"
+  elif [ -n "$IOS_CONFIG" ]; then sed -n "s/^$1=//p" "$IOS_CONFIG" | tr -d '\r' | head -1
+  fi
+}
+in_list() { local x; IFS=, read -r -a _il <<<"$2"; for x in "${_il[@]}"; do [ "$(echo "$x" | tr -d ' ')" = "$1" ] && return 0; done; return 1; }
+[ "$(id -u)" -ne 0 ] || die "do not run deploy as root (the ssh login and the API key are a person's)"
+if [ "$SINGLE_USER" = false ]; then
+  _users=$(cfg ios_mac_users); _users=${_users:-$(cfg primary_user)}
+  in_list "$(id -un)" "$_users" || die "deploy runs only as one of: $_users (ios_mac_users, default primary_user)"
+fi
+BRANCH=$(git rev-parse --abbrev-ref HEAD) || exit 1
+[ "$BRANCH" != HEAD ] || die "this checkout is detached; the testflight tag needs a named branch"
+if [ "$BRANCH" = master ]; then TAG=testflight; else TAG="$BRANCH/testflight"; fi
+
+# The recorded archive.
+REC=ios-build/archive.json
+[ -f "$REC" ] || die "no $REC: run ./build_app --archive first"
+_rec=$(python3 - "$REC" <<'PY'
+import json, shlex, sys
+d = json.load(open(sys.argv[1]))
+for k in ("commit", "ipa", "sha256", "bundle_id", "version", "build_number", "describe"):
+    if not isinstance(d.get(k), str) or not d[k]:
+        sys.exit("%s: missing %s" % (sys.argv[1], k))
+    print("R_%s=%s" % (k, shlex.quote(d[k])))
+PY
+) || die "cannot read $REC"
+eval "$_rec"
+HEAD_SHA=$(git rev-parse HEAD) || exit 1
+[ "$R_commit" = "$HEAD_SHA" ] || die "the recorded archive is from ${R_commit:0:12}, HEAD is ${HEAD_SHA:0:12}: run ./build_app --archive again"
+[ -f "$R_ipa" ] || die "recorded .ipa $R_ipa is missing"
+_sum=$(sha256sum -- "$R_ipa" | awk '{ print $1 }')
+[ "$_sum" = "$R_sha256" ] || die "$R_ipa changed since build_app recorded it (sha256 $_sum, recorded $R_sha256)"
+INFO=ios-build/archive/archive-info.env
+[ -f "$INFO" ] || die "missing $INFO (written by build_app --archive)"
+[ "$(sed -n 's/^build=//p' "$INFO")" = "$R_build_number" ] || die "$INFO does not match $REC (build number)"
+
+HOST=$(icfg ios_mac_host); [ -n "$HOST" ] || die "ios_mac_host is not set"
+MDIR=$(icfg ios_mac_dir); MDIR=${MDIR:-ios-hybrid}
+[[ "$MDIR" =~ ^[A-Za-z0-9._/-]+$ ]] || die "ios_mac_dir '$MDIR' may hold only letters, digits and . _ / -"
+KID=$(icfg ios_asc_key_id); ISS=$(icfg ios_asc_issuer_id); KEY=$(icfg ios_asc_key_path); APPID=$(icfg ios_asc_app_id)
+_miss=""
+for _k in ios_asc_key_id ios_asc_issuer_id ios_asc_key_path; do [ -n "$(icfg $_k)" ] || _miss="$_miss $_k"; done
+[ "$DRY" -eq 1 ] || [ -n "$APPID" ] || _miss="$_miss ios_asc_app_id"
+[ -z "$_miss" ] || die "deploy --testflight needs these keys:$_miss"
+[[ -z "$APPID" || "$APPID" =~ ^[0-9]+$ ]] || die "ios_asc_app_id '$APPID' is not the numeric Apple ID"
+[ -f "$KEY" ] && [ -r "$KEY" ] || die "ios_asc_key_path $KEY is missing or not readable by $(id -un)"
+[ -f ./ios-mac ] || die "./ios-mac missing (ships with the ios-hybrid build type)"
+
+mac() { ssh -o BatchMode=yes "$HOST" "$@"; }
+if [[ "$MDIR" != /* ]]; then
+  _mh=$(mac 'printf "%s\n" "$HOME"') || die "ssh $HOST failed"
+  [[ "$_mh" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "the Mac home '$_mh' has characters this script does not quote"
+  MDIR="$_mh/$MDIR"
+fi
+UP="$MDIR/uploads/${HEAD_SHA:0:12}-$$"
+CREATED=false
+cleanup() {
+  local rc=$?
+  if [ "$CREATED" = true ] && ! mac "rm -rf '$UP'"; then
+    echo "ERROR: could not remove $HOST:$UP (it holds the API key); remove it by hand" >&2
+    [ "$rc" -ne 0 ] || rc=1
+  fi
+  exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+echo "${R_bundle_id} ${R_version} (${R_build_number}) from ${R_commit:0:12} ($R_describe)"
+mac "umask 077 && mkdir -p '$UP/private_keys'" || die "cannot create $UP on $HOST"
+CREATED=true
+tar -C "$(dirname "$R_ipa")" -cf - "$(basename "$R_ipa")" | mac "tar -x -C '$UP'" || die "copying the .ipa failed"
+mac "cat > '$UP/archive-info.env'" <"$INFO" || die "copying archive-info.env failed"
+mac "cat > '$UP/ios-mac'" <./ios-mac || die "copying ios-mac failed"
+mac "umask 077 && cat > '$UP/private_keys/AuthKey_$KID.p8'" <"$KEY" || die "copying the API key failed"
+args=(--ipa "$(basename "$R_ipa")" --key-id "$KID" --issuer "$ISS" --key-file "private_keys/AuthKey_$KID.p8")
+if [ "$DRY" -eq 1 ]; then args+=(--validate-only); else args+=(--app-id "$APPID"); fi
+mac "cd '$UP' && bash ./ios-mac upload $(printf '%q ' "${args[@]}")" || die "the upload step failed on $HOST (see above)"
+if [ "$DRY" -eq 1 ]; then
+  echo "Dry run: validated, nothing uploaded; $TAG not moved."
+  exit 0
+fi
+git tag -f "$TAG" "$R_commit" >/dev/null || die "uploaded, but could not move tag $TAG"
+echo "Uploaded. '$TAG' -> ${R_commit:0:12}. TestFlight lists build $R_build_number after processing."

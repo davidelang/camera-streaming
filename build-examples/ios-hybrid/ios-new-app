@@ -1,0 +1,96 @@
+#!/bin/bash
+# ios-new-app: create the iOS skeleton of the ios-hybrid build type in this worktree, once.
+# Authoritative copy: orchestration-example/build-examples/ios-hybrid/ios-new-app
+#
+# Usage: ./ios-new-app [-h] NAME BUNDLE_ID
+#   NAME       the app's type name, e.g. VehicleExpenses (letters and digits, starts upper-case)
+#   BUNDLE_ID  e.g. hm.lang.vehicleexpenses (reverse DNS; must match the App ID in App Store Connect)
+#
+# Copies ios-template/ (next to this script) into the worktree, replacing __APP__ with NAME,
+# __CORE__ with NAMECore, __UI__ with NAMEUI, __BUNDLE_ID__ and __BUNDLE_PREFIX__ (BUNDLE_ID
+# without its last part), in file names and contents:
+#   project.yml                       XcodeGen spec (the Xcode project is generated on the Mac)
+#   Packages/NAMECore/                pure-Swift logic + tests (built and tested on Linux)
+#   App/Package.swift, App/Sources/NAMEUI/   the SwiftUI layer as a package
+#   App/Main/                         the @main app and Assets.xcassets (add a 1024x1024 AppIcon PNG)
+#   .swift-format                     lint settings used by build_app
+#   .gitignore                        the generated paths are appended (lines already there are kept)
+# Refuses to overwrite: any target file that already exists stops it before anything is written.
+# Nothing is committed: it prints the build_app command that commits the new files.
+
+set -euo pipefail
+USAGE_LINE='usage: ./ios-new-app [-h] NAME BUNDLE_ID'
+usage() {
+  cat <<USAGE
+$USAGE_LINE
+
+Create the iOS skeleton (project.yml, Packages/NAMECore, App/) in this worktree from
+ios-template/. Overwrites nothing and commits nothing.
+
+positional arguments:
+  NAME        app type name, e.g. VehicleExpenses
+  BUNDLE_ID   bundle identifier, e.g. hm.lang.vehicleexpenses
+
+options:
+  -h, --help  show this help message and exit
+
+Details: the comment at the top of ./ios-new-app.
+USAGE
+}
+for a in "$@"; do
+  case "$a" in
+    -h|--help) usage; exit 0 ;;
+    -*) echo "$USAGE_LINE" >&2; echo "ios-new-app: error: unrecognized option: $a" >&2; exit 2 ;;
+  esac
+done
+[ "$#" -eq 2 ] || { echo "$USAGE_LINE" >&2; echo "ios-new-app: error: need NAME and BUNDLE_ID" >&2; exit 2; }
+die() { echo "ios-new-app: ERROR: $*" >&2; exit 1; }
+NAME=$1 BID=$2
+[[ "$NAME" =~ ^[A-Z][A-Za-z0-9]{1,40}$ ]] || die "NAME '$NAME' must be letters and digits, starting upper-case"
+[[ "$BID" =~ ^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z0-9][A-Za-z0-9-]*)+$ ]] || die "BUNDLE_ID '$BID' is not a reverse-DNS bundle identifier"
+SRC="$(cd "$(dirname "$0")" && pwd)/ios-template"
+[ -d "$SRC" ] || die "missing $SRC (ships with the ios-hybrid build type)"
+TOP=$(git rev-parse --show-toplevel) || die "not in a git worktree"
+[ "$TOP" = "$(pwd)" ] || die "run it from the worktree top ($TOP)"
+
+map_path() {
+  local p="$1"
+  p=${p//__CORE__/${NAME}Core}; p=${p//__UI__/${NAME}UI}; p=${p//__APP__/$NAME}
+  case "$p" in swift-format) p=.swift-format ;; gitignore) p=.gitignore ;; esac
+  printf '%s\n' "$p"
+}
+mapfile -t FILES < <(cd "$SRC" && find . -type f | sed 's#^\./##' | sort)
+[ "${#FILES[@]}" -gt 0 ] || die "$SRC is empty"
+for f in "${FILES[@]}"; do
+  t=$(map_path "$f")
+  [ "$t" = .gitignore ] && continue
+  [ ! -e "$t" ] || die "$t already exists; nothing was written"
+done
+created=()
+for f in "${FILES[@]}"; do
+  t=$(map_path "$f")
+  if [ "$t" = .gitignore ]; then
+    touch .gitignore
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      grep -qxF -- "$line" .gitignore || printf '%s\n' "$line" >>.gitignore
+    done <"$SRC/$f"
+    created+=(.gitignore)
+    continue
+  fi
+  mkdir -p "$(dirname "$t")" || die "cannot create $(dirname "$t")"
+  sed -e "s/__CORE__/${NAME}Core/g" -e "s/__UI__/${NAME}UI/g" -e "s/__APP__/$NAME/g" \
+      -e "s/__BUNDLE_ID__/$BID/g" -e "s/__BUNDLE_PREFIX__/${BID%.*}/g" "$SRC/$f" >"$t" || die "cannot write $t"
+  # swift format lint wants imports sorted; their order depends on NAME.
+  if [[ "$t" == *.swift ]]; then
+    imp=$(awk '/^import /' "$t" | LC_ALL=C sort) || die "cannot read $t"
+    rest=$(awk '!/^import /' "$t") || die "cannot read $t"
+    if [ -n "$imp" ]; then printf '%s\n%s\n' "$imp" "$rest" >"$t" || die "cannot write $t"; fi
+  fi
+  created+=("$t")
+done
+printf 'created: %s\n' "${created[@]}"
+echo
+echo "Next: add a 1024x1024 PNG to App/Main/Assets.xcassets/AppIcon.appiconset (and its filename to"
+echo "Contents.json) before --archive, then commit and build on Linux:"
+echo "  ./build_app --standard \"iOS skeleton for $NAME\" ${created[*]}"

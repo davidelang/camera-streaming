@@ -1,0 +1,473 @@
+#!/bin/bash
+# THE ONLY WAY TO BUILD (ios-hybrid build type).
+# Authoritative copy: orchestration-example/build-examples/ios-hybrid/build_app
+#
+# Usage: ./build_app [-s|--standard] [-u|--ui] [-m|--mac-build] [-a|--archive] [-c|--ios-config FILE]
+#                    ["Commit Message" | "@msg_file.txt"] [file1 file2 ...]
+#
+# Linux stages (always run first; agents use these):
+#   standard (always; -s/--standard is accepted and changes nothing)
+#     for every tracked Packages/<Name>/Package.swift: swift build, then swift test when the package
+#     has a Tests/ directory; then 'swift format lint --strict' on every tracked *.swift file
+#     (with .swift-format when tracked; ios-template/ is skipped). Pure Swift only: these packages must not import UIKit or
+#     SwiftUI (the Linux toolchain has neither).
+#   -u, --ui   also cross-compile App/Package.swift (the SwiftUI package) for iOS on Linux with the
+#     Darwin Swift SDK that tools/install-ios-tools --xcode-xip builds (xtool). Needs
+#     ios_swift_sdks_dir=. Optional: the Mac stages compile the UI anyway.
+# Mac stages (after the Linux stages succeed, on the same commit; human-only by default):
+#   -m, --mac-build  xcodegen + unsigned build of the whole app for the iOS Simulator on the Mac.
+#   -a, --archive    xcodegen + signed Release archive + App Store Connect export (.ipa) on the Mac,
+#     copied back to ios-build/archive/ and recorded in ios-build/archive.json for ./deploy.
+#     Refused on a branch with a <branch>-start tag (a testing version).
+#   Each Mac stage copies 'git archive HEAD' to <ios_mac_dir>/runs/<name>-<sha>-<pid> on
+#   ios_mac_host over ssh, runs ./ios-mac there, copies out/ back to ios-build/<stage>/ (logs
+#   too, also on failure) and deletes the run directory (and the API key copied into it).
+#   XcodeGen comes from ios_tools_dir/mac/xcodegen-<ver> and is copied to <ios_mac_dir>/tools once.
+#   DerivedData stays in <ios_mac_dir>/DerivedData/<name> between runs.
+#   Who may run them: ios_mac_users= (comma-separated; default primary_user). They run as that
+#   user (their ssh login, their API key), never as coder_user. To let agents run them later, add
+#   coder_user to ios_mac_users and give it an ssh login to the Mac and read access to the key.
+#
+# Versions: CFBundleShortVersionString is MARKETING_VERSION in project.yml (edit it to release a
+# new version). The build number (CURRENT_PROJECT_VERSION) is 'git rev-list --count HEAD' of the
+# built commit, so it rises with history and needs no commit. 'git describe' is passed as the
+# build setting IOS_HYBRID_DESCRIBE (the template puts it in Info.plist as GitDescribe).
+#
+# Order of work: checks (config, Mac access when a Mac stage is selected, toolchain, permissions),
+# commit phase (the named files; generated paths are never committed), integrity check (clean
+# tree), Linux stages, builds tag (builds / <branch>/builds), then the Mac stages.
+#
+# Multi-user mode (a smudged project.config): the Linux stages run as coder_user (re-exec through
+# 'sudo -n -u <coder_user> /usr/bin/env', carrying the invoker's git identity); SwiftPM's outputs
+# (<package>/.build*, .swiftpm-home) get the build-intermediates area of perm-model.tsv. With a
+# Mac stage the invoker waits for that child and then runs the Mac stages itself.
+# Single-user mode (no project.config, or unsmudged @@TOKEN@@ values): everything runs as you;
+# iOS keys come from --ios-config FILE (key=value lines, same keys as project.config).
+#
+# GENERATED PATHS (never committed, ignored by the integrity check): .build and .build-* and
+# .swiftpm directories at any depth, top-level .swiftpm-home/ and ios-build/, *.xcodeproj and
+# *.xcworkspace directories. SwiftPM caches, config and TMPDIR live in .swiftpm-home/ (never /tmp).
+#
+# project.config keys (see project.config.example): ios_tools_dir (else swift on PATH),
+# ios_swift_sdks_dir (--ui), ios_mac_host, ios_mac_dir (default ios-hybrid), ios_mac_users,
+# ios_team_id, ios_asc_key_id, ios_asc_issuer_id, ios_asc_key_path (--archive), plus
+# coder_user, primary_user, planning_user.
+
+set -uo pipefail
+XCODEGEN_VERSION=2.46.0   # keep in sync with tools/install-ios-tools
+GETOPT_SHORT=+hsumac:
+GETOPT_LONG=help,standard,ui,mac-build,archive,ios-config:
+USAGE_LINE='usage: ./build_app [-h] [-s] [-u] [-m] [-a] [-c FILE] ["MESSAGE" | @MSGFILE] [FILE ...]'
+_ba_usage() {
+  cat <<USAGE
+$USAGE_LINE
+
+The only way to build: commit the named FILEs with MESSAGE, check the tree is clean, build and
+test the Swift packages on Linux from that commit, move the builds tag, then run the selected
+Mac stages on the same commit.
+
+options:
+  -h, --help             show this help message and exit
+  -s, --standard         Linux: swift build, swift test, swift format lint (always run)
+  -u, --ui               Linux: also cross-compile App/ for iOS (Darwin SDK from xtool)
+  -m, --mac-build        Mac: xcodegen + unsigned iOS Simulator build
+  -a, --archive          Mac: signed archive + .ipa for ./deploy --testflight
+  -c, --ios-config FILE  single-user mode: iOS keys from FILE (key=value)
+
+Flags come first: a non-option ends them. Details: the comment at the top of ./build_app.
+USAGE
+}
+_ba_bad_option() { echo "$USAGE_LINE" >&2; echo "build_app: error: unrecognized option: $1" >&2; exit 2; }
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+# Parse everything before any other work (also before re-exec, which passes the original
+# arguments on).
+_BA_ARGV=("$@")
+if ! _ba_err=$(getopt -o "$GETOPT_SHORT" -l "$GETOPT_LONG" -- "$@" 2>&1 >/dev/null); then
+  if printf '%s\n' "$_ba_err" | grep -q 'requires an argument'; then
+    echo "$USAGE_LINE" >&2; echo "build_app: error: $(printf '%s\n' "$_ba_err" | head -1)" >&2; exit 2
+  fi
+  _ba_bad_option "$(printf '%s\n' "$_ba_err" | sed -n "s/.*'\\([^']*\\)'.*/\\1/p" | head -1)"
+fi
+eval set -- "$(getopt -o "$GETOPT_SHORT" -l "$GETOPT_LONG" -- "$@")"
+UI=false MAC_BUILD=false ARCHIVE=false IOS_CONFIG=""
+while true; do
+  case "$1" in
+    -h|--help) _ba_usage; exit 0 ;;
+    -s|--standard) shift ;;
+    -u|--ui) UI=true; shift ;;
+    -m|--mac-build) MAC_BUILD=true; shift ;;
+    -a|--archive) ARCHIVE=true; shift ;;
+    -c|--ios-config) IOS_CONFIG=$2; shift 2 ;;
+    --) shift; break ;;
+    *) _ba_bad_option "$1" ;;
+  esac
+done
+MAC_STAGES=false
+if [ "$MAC_BUILD" = true ] || [ "$ARCHIVE" = true ]; then MAC_STAGES=true; fi
+# Set by the invoker for its coder_user child: run the Linux stages only.
+LINUX_ONLY=${BUILD_APP_LINUX_ONLY:-0}
+
+SINGLE_USER=false SINGLE_USER_WHY=""
+if [ ! -f project.config ]; then
+  SINGLE_USER=true; SINGLE_USER_WHY="no project.config in $(pwd)"
+elif grep -Eq '^[A-Za-z_][A-Za-z0-9_]*=.*@@[A-Za-z_][A-Za-z0-9_]*@@' project.config; then
+  SINGLE_USER=true; SINGLE_USER_WHY="project.config has unsmudged @@TOKEN@@ values (not set up by setup-project)"
+fi
+cfg() { [ -f project.config ] || return 0; sed -n "s/^$1=//p" project.config | tr -d '\r' | head -1; }
+IOS_KEYS="ios_tools_dir ios_swift_sdks_dir ios_mac_host ios_mac_dir ios_mac_users ios_team_id ios_asc_key_id ios_asc_issuer_id ios_asc_key_path ios_asc_app_id"
+if [ -n "$IOS_CONFIG" ]; then
+  [ "$SINGLE_USER" = true ] || die "--ios-config is for single-user mode; this worktree's project.config holds the iOS keys"
+  [ -f "$IOS_CONFIG" ] && [ -r "$IOS_CONFIG" ] || die "--ios-config $IOS_CONFIG is not a readable file"
+  _n=0
+  while IFS= read -r _l || [ -n "$_l" ]; do
+    _n=$((_n + 1)); _l=${_l%$'\r'}
+    [[ "$_l" =~ ^[[:space:]]*(#|$) ]] && continue
+    [[ "$_l" =~ ^([a-z_]+)=(.*)$ ]] || die "$IOS_CONFIG line $_n is not key=value"
+    [[ " $IOS_KEYS " == *" ${BASH_REMATCH[1]} "* ]] || die "$IOS_CONFIG line $_n: unknown key ${BASH_REMATCH[1]} (keys: $IOS_KEYS)"
+  done <"$IOS_CONFIG"
+fi
+icfg() {  # iOS key: project.config (multi-user) or --ios-config (single-user)
+  if [ "$SINGLE_USER" = false ]; then cfg "$1"
+  elif [ -n "$IOS_CONFIG" ]; then sed -n "s/^$1=//p" "$IOS_CONFIG" | tr -d '\r' | head -1
+  fi
+}
+_BA_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+require_named_branch() {
+  local branch
+  branch=$(git rev-parse --abbrev-ref HEAD) || exit 1
+  if [ -z "$branch" ] || [ "$branch" = HEAD ]; then
+    echo "ERROR: this checkout is detached; ${1:-this} is only done on a named branch (master: the unprefixed tag; otherwise <branch>/...). Check out a branch and retry." >&2
+    exit 1
+  fi
+  printf '%s\n' "$branch"
+}
+moving_tag_name() {  # keep in sync with deploy
+  local branch
+  branch=$(require_named_branch "the '$1' tag") || exit 1
+  if [ "$branch" = master ]; then printf '%s\n' "$1"; else printf '%s/%s\n' "$branch" "$1"; fi
+}
+in_list() { local x; IFS=, read -r -a _il <<<"$2"; for x in "${_il[@]}"; do [ "$(echo "$x" | tr -d ' ')" = "$1" ] && return 0; done; return 1; }
+require_named_branch "the builds tag (builds / <branch>/builds)" >/dev/null
+
+# --- Mac stage preflight (invoker side), before anything is committed or built.
+MAC_HOST="" MAC_DIR="" XCODEGEN_LOCAL="" ASC_KEY="" ASC_KEY_ID="" ASC_ISSUER="" TEAM_ID=""
+if [ "$MAC_STAGES" = true ] && [ "$LINUX_ONLY" != 1 ]; then
+  if [ "$SINGLE_USER" = false ]; then
+    _users=$(cfg ios_mac_users); _users=${_users:-$(cfg primary_user)}
+    in_list "$(id -un)" "$_users" || die "the Mac stages (--mac-build, --archive) run only as one of: $_users (ios_mac_users, default primary_user); $(id -un) is not one. Run ./build_app --standard for the Linux stages."
+  fi
+  MAC_HOST=$(icfg ios_mac_host)
+  [ -n "$MAC_HOST" ] || die "ios_mac_host is not set (the Mac's ssh destination; user, port and key in ~/.ssh/config)"
+  MAC_DIR=$(icfg ios_mac_dir); MAC_DIR=${MAC_DIR:-ios-hybrid}
+  [[ "$MAC_DIR" =~ ^[A-Za-z0-9._/-]+$ ]] || die "ios_mac_dir '$MAC_DIR' may hold only letters, digits and . _ / - (relative = under the Mac user's home)"
+  _tools=$(icfg ios_tools_dir)
+  [ -n "$_tools" ] || die "ios_tools_dir is not set (tools/install-ios-tools prints the line); XcodeGen for the Mac comes from it"
+  XCODEGEN_LOCAL="$_tools/mac/xcodegen-$XCODEGEN_VERSION/xcodegen"
+  [ -f "$XCODEGEN_LOCAL/bin/xcodegen" ] || die "no XcodeGen $XCODEGEN_VERSION at $XCODEGEN_LOCAL (run tools/install-ios-tools)"
+  command -v ssh >/dev/null || die "ssh is not on PATH"
+  if [ "$ARCHIVE" = true ]; then
+    TEAM_ID=$(icfg ios_team_id); ASC_KEY_ID=$(icfg ios_asc_key_id); ASC_ISSUER=$(icfg ios_asc_issuer_id); ASC_KEY=$(icfg ios_asc_key_path)
+    _miss=""
+    for _k in ios_team_id ios_asc_key_id ios_asc_issuer_id ios_asc_key_path; do [ -n "$(icfg $_k)" ] || _miss="$_miss $_k"; done
+    [ -z "$_miss" ] || die "--archive needs these keys:$_miss"
+    [[ "$ASC_KEY" == /* ]] || die "ios_asc_key_path must be absolute: $ASC_KEY"
+    [ -f "$ASC_KEY" ] && [ -r "$ASC_KEY" ] || die "ios_asc_key_path $ASC_KEY is missing or not readable by $(id -un)"
+    _m=$(stat -L -c %a "$ASC_KEY"); [ "${_m: -1}" = 0 ] || echo "WARNING: $ASC_KEY is mode $_m (world-accessible)" >&2
+    _b=$(require_named_branch "--archive") || exit 1
+    if git rev-parse -q --verify "refs/tags/${_b}-start" >/dev/null; then
+      die "branch '$_b' has tag ${_b}-start, so this is a testing version; archive from a branch without one (e.g. master)"
+    fi
+  fi
+  echo "Checking ssh to $MAC_HOST"
+  _out=$(ssh -o BatchMode=yes "$MAC_HOST" 'uname -s' 2>&1) || die "ssh $MAC_HOST failed: $_out"
+  [ "$_out" = Darwin ] || die "$MAC_HOST is not a Mac (uname -s: $_out)"
+fi
+
+# --- Multi-user: the Linux stages run as coder_user.
+if [ "$SINGLE_USER" = true ]; then
+  echo "NOTICE: single-user mode: $SINGLE_USER_WHY."
+  echo "  Building as $(id -un): no sudo re-exec, no group checks, no permission model."
+  PRIMARY_USER=$(id -un)
+else
+  PRIMARY_USER=$(cfg primary_user); [ -n "$PRIMARY_USER" ] || die "primary_user unset in project.config"
+  CODER_USER=$(cfg coder_user); [ -n "$CODER_USER" ] || die "coder_user unset in project.config"
+  if [ "$(id -un)" != "$CODER_USER" ]; then
+    INVOKER_NAME=$(git config user.name) || INVOKER_NAME=""
+    INVOKER_EMAIL=$(git config user.email) || INVOKER_EMAIL=""
+    [ -n "$INVOKER_NAME" ] && [ -n "$INVOKER_EMAIL" ] || die "git user.name/user.email unset for $(id -un); commits made as $CODER_USER would lose your identity"
+    echo "Linux stages as $CODER_USER (invoked by $(id -un); commits as $INVOKER_NAME <$INVOKER_EMAIL>)..."
+    _child=(sudo -n -u "$CODER_USER" /usr/bin/env
+      GIT_AUTHOR_NAME="$INVOKER_NAME" GIT_AUTHOR_EMAIL="$INVOKER_EMAIL"
+      GIT_COMMITTER_NAME="$INVOKER_NAME" GIT_COMMITTER_EMAIL="$INVOKER_EMAIL"
+      BUILD_APP_INVOKER="$(id -un)" BUILD_APP_LINUX_ONLY=1 "$0" ${_BA_ARGV[@]+"${_BA_ARGV[@]}"})
+    if [ "$MAC_STAGES" = false ]; then exec "${_child[@]}"; fi
+    "${_child[@]}" || exit $?
+    LINUX_DONE=true
+  fi
+fi
+
+GENERATED_PREFILTER='(^|/)(\.build[^/]*|\.swiftpm|\.swiftpm-home|ios-build|[^/]*\.xcodeproj|[^/]*\.xcworkspace)/'
+is_generated() {  # is_generated PATH
+  local p="$1"
+  [[ "$p" =~ (^|/)(\.build|\.build-[^/]*|\.swiftpm)/ ]] && return 0
+  [[ "$p" =~ ^(\.swiftpm-home|ios-build)/ ]] && return 0
+  [[ "$p" =~ (^|/)[^/]+\.(xcodeproj|xcworkspace)/ ]] && return 0
+  return 1
+}
+
+# ======================= Linux stages =======================
+if [ "${LINUX_DONE:-false}" != true ]; then
+  if [ "$SINGLE_USER" = false ]; then
+    PLANNING_USER=$(cfg planning_user); [ -n "$PLANNING_USER" ] || die "planning_user unset in project.config"
+    [ "$(id -un)" != "$PLANNING_USER" ] || die "planning agents must not build"
+    for grp in ai-shared ai-code; do
+      id -nG | grep -qw "$grp" || die "this shell is missing project group $grp. Fix: source ./orch/env"
+    done
+    [ -f "$_BA_DIR/orch/perm-lib.sh" ] || die "missing $_BA_DIR/orch/perm-lib.sh (ships with the orchestration rules)"
+    # shellcheck source=/dev/null
+    . "$_BA_DIR/orch/perm-lib.sh"
+    perm_init "$_BA_DIR/project.config" || exit 1
+    umask "$(perm_umask worktree)" || exit 1
+    BUILD_UMASK=$(perm_umask build-intermediates) || exit 1
+  else
+    BUILD_UMASK=$(umask)
+  fi
+  # SwiftPM outputs this run writes, for the permission preflight and repair.
+  gen_dirs() {
+    local d
+    [ -d .swiftpm-home ] && echo .swiftpm-home
+    for d in Packages/*/.build Packages/*/.build-* App/.build App/.build-*; do [ -d "$d" ] && echo "$d"; done
+    return 0
+  }
+  repair_perms() {
+    local d
+    [ "$SINGLE_USER" = true ] && return 0
+    while IFS= read -r d; do [ -n "$d" ] && { perm_apply build-intermediates "$d" || exit 1; }; done < <(gen_dirs)
+  }
+  if [ "$SINGLE_USER" = false ]; then
+    while IFS= read -r _d; do
+      [ -n "$_d" ] || continue
+      perm_preflight build-intermediates "$_d" || die "$(pwd)/$_d has paths $(id -un) cannot fix (CANNOT-FIX above); nothing was committed or built. Fix once: run ./fix-perms from the orchestration root"
+    done < <(gen_dirs)
+  fi
+
+  # Toolchain: ios_tools_dir/swift/current, else swift on PATH.
+  _tools=$(icfg ios_tools_dir)
+  if [ -n "$_tools" ]; then
+    SWIFT="$_tools/swift/current/usr/bin/swift"
+    [ -x "$SWIFT" ] || die "$SWIFT is missing or not executable by $(id -un) (ios_tools_dir=$_tools; tools/install-ios-tools installs it)"
+  else
+    SWIFT=$(command -v swift) || die "ios_tools_dir is not set and there is no swift on PATH (tools/install-ios-tools)"
+  fi
+  # Every swift call runs with HOME, TMPDIR and XDG_CACHE_HOME inside the worktree (swift writes
+  # TemporaryDirectory.* to TMPDIR, else /tmp). SwiftPM still makes an empty ~/.swiftpm in the passwd home.
+  SPM_HOME="$(pwd)/.swiftpm-home"
+  (umask "$BUILD_UMASK" && mkdir -p "$SPM_HOME/cache" "$SPM_HOME/config" "$SPM_HOME/security" "$SPM_HOME/home" "$SPM_HOME/xdg-cache") || die "cannot create $SPM_HOME"
+  sw() {  # sw ARGS...: swift with the private HOME/TMPDIR; TMPDIR is emptied first (swift leaves dirs there)
+    rm -rf -- "$SPM_HOME/tmp" || die "could not clear $SPM_HOME/tmp"
+    (umask "$BUILD_UMASK"
+     mkdir -p -- "$SPM_HOME/tmp" || exit 1
+     export HOME="$SPM_HOME/home" TMPDIR="$SPM_HOME/tmp" XDG_CACHE_HOME="$SPM_HOME/xdg-cache"
+     "$SWIFT" "$@")
+  }
+  _v=$(sw --version 2>&1) || die "$SWIFT --version failed: $_v"
+  echo "Swift: $SWIFT ($(printf '%s\n' "$_v" | head -1))"
+  if [ "$UI" = true ]; then
+    SDKS=$(icfg ios_swift_sdks_dir)
+    [ -n "$SDKS" ] || die "--ui needs ios_swift_sdks_dir (the Darwin Swift SDK from tools/install-ios-tools --xcode-xip)"
+    [ -d "$SDKS" ] && [ -r "$SDKS" ] || die "ios_swift_sdks_dir $SDKS is not a readable directory for $(id -un)"
+  fi
+
+  # Tracked generated files (an old accident): report the untrack command.
+  _ls=$(git ls-files) || die "git ls-files failed"
+  _tracked_gen=$(printf '%s\n' "$_ls" | grep -E "$GENERATED_PREFILTER")
+  _grc=$?
+  [ "$_grc" -le 1 ] || die "grep failed ($_grc) on the tracked file list"
+  if [ -n "$_tracked_gen" ]; then
+    echo "WARNING: generated files are tracked (build_app never commits these); untrack them once (git rm --cached -r -- <dir>):" >&2
+    printf '%s\n' "$_tracked_gen" | head -5 | sed 's/^/  /' >&2
+  fi
+
+  # Commit phase.
+  if [ "$#" -ge 1 ]; then
+    MSG_ARG="$1"; shift
+    if [[ "$MSG_ARG" == @* ]]; then
+      [ -f "${MSG_ARG#@}" ] || die "message file '${MSG_ARG#@}' not found"
+      COMMIT_MSG=$(cat "${MSG_ARG#@}")
+    else
+      COMMIT_MSG="$MSG_ARG"
+    fi
+    ADDED=0
+    for f in "$@"; do
+      if is_generated "$f" || is_generated "$f/"; then echo "build_app: not committing generated path $f" >&2
+      elif [ -e "$f" ]; then git add -- "$f" || die "git add $f failed"; ADDED=$((ADDED + 1))
+      elif [ -n "$(git ls-files -- "$f")" ]; then git add -u -- "$f" || die "git add -u $f failed"; ADDED=$((ADDED + 1))
+      else echo "Warning: File '$f' not found. Skipping."
+      fi
+    done
+    _staged=$(git diff --cached --name-only -z | tr '\0' '\n') || die "git diff --cached failed"
+    while IFS= read -r _p; do
+      [ -n "$_p" ] || continue
+      if is_generated "$_p"; then
+        git reset -q -- ":(literal)$_p" || die "could not unstage $_p"
+        echo "build_app: not committing generated path $_p" >&2
+      fi
+    done <<<"$_staged"
+    if ! git diff --cached --quiet; then
+      [ -n "$COMMIT_MSG" ] || die "staged changes exist but no commit message was given"
+      git commit -q -m "$COMMIT_MSG" || die "git commit failed"
+      echo "Committed $(git rev-parse --short HEAD): $(git log -1 --format=%s)"
+    else
+      [ "$ADDED" -eq 0 ] || die "files given but nothing to commit (already matches the repo?)"
+      echo "Info: no new changes to commit."
+    fi
+  else
+    echo "Info: no arguments; skipping the commit phase."
+  fi
+
+  # Integrity: every tracked file committed (generated paths aside).
+  _st=$(git status --porcelain -uno) || die "git status failed"
+  _dirty=""
+  while IFS= read -r _line; do
+    [ -n "$_line" ] || continue
+    _p="${_line:3}"; _p="${_p##* -> }"
+    is_generated "$_p" || _dirty="$_dirty$_line"$'\n'
+  done <<<"$_st"
+  if [ -n "$_dirty" ]; then
+    echo "CRITICAL ERROR: uncommitted tracked files:"; printf '%s' "$_dirty"
+    echo "Every modified file must be named on the build_app command. Nothing was built."
+    exit 1
+  fi
+
+  mapfile -t PKGS < <(git ls-files -- 'Packages/*/Package.swift' | sed 's#/Package.swift$##' | grep -E '^Packages/[^/]+$')
+  [ "${#PKGS[@]}" -gt 0 ] || die "no tracked Packages/<Name>/Package.swift (create the skeleton with ./ios-new-app)"
+  if [ "$UI" = true ]; then
+    [ -n "$(git ls-files -- App/Package.swift)" ] || die "--ui needs a tracked App/Package.swift"
+  fi
+
+  spm() {  # spm SUBCOMMAND PACKAGE-DIR SCRATCH [ARGS...]: one SwiftPM call in the build umask, no /tmp
+    local sub="$1" pkg="$2" scratch="$3" rc; shift 3
+    # --build-system native: the default Swift Build engine (Swift 6.4) starts the compiler with a
+    # clean environment, so it ignores TMPDIR and writes macro expansions (@Observable, #expect) to
+    # /tmp/swift-generated-sources. The native engine passes TMPDIR through.
+    sw "$sub" --build-system native --package-path "$pkg" --scratch-path "$scratch" \
+      --cache-path "$SPM_HOME/cache" --config-path "$SPM_HOME/config" --security-path "$SPM_HOME/security" "$@"
+    rc=$?
+    repair_perms
+    return "$rc"
+  }
+  for pkg in "${PKGS[@]}"; do
+    echo "=== $pkg: swift build ==="
+    spm build "$pkg" "$pkg/.build" || die "swift build failed in $pkg"
+    if git ls-files -- "$pkg/Tests/" | grep -q .; then
+      echo "=== $pkg: swift test ==="
+      spm test "$pkg" "$pkg/.build" || die "swift test failed in $pkg"
+    else
+      echo "=== $pkg: no Tests/ directory: build only ==="
+    fi
+  done
+  if [ "$UI" = true ]; then
+    echo "=== App: swift build for iOS (Darwin SDK) ==="
+    spm build App App/.build-ios --swift-sdk arm64-apple-ios --swift-sdks-path "$SDKS" || die "iOS cross-compile of App/ failed"
+  fi
+  mapfile -t SWIFT_FILES < <(git ls-files -- '*.swift' ':!:ios-template/')
+  _fmt=()
+  if [ -n "$(git ls-files -- .swift-format)" ]; then _fmt=(--configuration .swift-format); fi
+  echo "=== swift format lint (${#SWIFT_FILES[@]} files) ==="
+  sw format lint --strict --parallel "${_fmt[@]}" "${SWIFT_FILES[@]}" || die "swift format lint found problems (fix them, or run: swift format --in-place <files>)"
+
+  TAG_NAME=$(moving_tag_name builds) || exit 1
+  git tag -f "$TAG_NAME" >/dev/null || die "could not move tag $TAG_NAME"
+  echo "Linux stages OK. '$TAG_NAME' -> $(git rev-parse --short HEAD) ($(git describe --always --exclude '*+*'))"
+  if [ "$LINUX_ONLY" = 1 ] || [ "$MAC_STAGES" = false ]; then exit 0; fi
+fi
+
+# ======================= Mac stages (invoker) =======================
+TAG_NAME=$(moving_tag_name builds) || exit 1
+[ "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG_NAME^{commit}")" ] || die "HEAD is not the commit the Linux stages just built ($TAG_NAME)"
+SHA=$(git rev-parse HEAD) || exit 1
+BUILD_NUMBER=$(git rev-list --count HEAD) || exit 1
+DESCRIBE=$(git describe --always --exclude '*+*') || exit 1
+APP_NAME=$(git show HEAD:project.yml | sed -n 's/^name:[[:space:]]*//p' | head -1 | tr -d "\"'\r")
+[[ "$APP_NAME" =~ ^[A-Za-z0-9_-]+$ ]] || die "project.yml (committed) has no plain 'name:' line"
+mac() { ssh -o BatchMode=yes "$MAC_HOST" "$@"; }
+if [[ "$MAC_DIR" != /* ]]; then
+  _mh=$(mac 'printf "%s\n" "$HOME"') || die "ssh $MAC_HOST failed"
+  [[ "$_mh" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "the Mac home '$_mh' has characters this script does not quote"
+  MAC_DIR="$_mh/$MAC_DIR"
+fi
+RUN="$MAC_DIR/runs/$APP_NAME-${SHA:0:12}-$$"
+mac_tty() { if [ -t 0 ]; then ssh -t -o BatchMode=yes "$MAC_HOST" "$@"; else mac "$@"; fi; }
+REMOTE_CREATED=false
+cleanup_remote() {
+  local rc=$?
+  if [ "$REMOTE_CREATED" = true ]; then
+    if ! mac "rm -rf '$RUN'"; then
+      echo "ERROR: could not remove $MAC_HOST:$RUN (it may hold the API key); remove it by hand" >&2
+      [ "$rc" -ne 0 ] || rc=1
+    fi
+  fi
+  exit "$rc"
+}
+trap cleanup_remote EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+mac "umask 077 && mkdir -p '$RUN' '$MAC_DIR/tools' '$MAC_DIR/DerivedData'" || die "cannot create $RUN on $MAC_HOST"
+REMOTE_CREATED=true
+git archive --format=tar "$SHA" | mac "tar -x -C '$RUN'" || die "copying commit ${SHA:0:12} to $MAC_HOST failed"
+XG_REMOTE="$MAC_DIR/tools/xcodegen-$XCODEGEN_VERSION"
+_have=$(mac "if [ -x '$XG_REMOTE/bin/xcodegen' ]; then echo yes; else echo no; fi") || die "ssh $MAC_HOST failed"
+if [ "$_have" != yes ]; then
+  echo "Copying XcodeGen $XCODEGEN_VERSION to $MAC_HOST:$XG_REMOTE (once)"
+  tar -C "$XCODEGEN_LOCAL" -cf - . | mac "rm -rf '$XG_REMOTE.partial' && mkdir -p '$XG_REMOTE.partial' && tar -x -C '$XG_REMOTE.partial' && mv '$XG_REMOTE.partial' '$XG_REMOTE'" \
+    || die "copying XcodeGen to $MAC_HOST failed"
+fi
+fetch_out() {  # fetch_out STAGE: ios-build/STAGE <- the run's out/
+  rm -rf "ios-build/$1" || die "cannot clear ios-build/$1"
+  mkdir -p "ios-build/$1" || die "cannot create ios-build/$1"
+  mac "mkdir -p '$RUN/out' && tar -C '$RUN/out' -cf - ." | tar -x -C "ios-build/$1" || die "copying $RUN/out from $MAC_HOST failed"
+}
+COMMON=(--xcodegen "$XG_REMOTE" --derived "$MAC_DIR/DerivedData/$APP_NAME" --build-number "$BUILD_NUMBER" --describe "$DESCRIBE")
+q() { printf '%q ' "$@"; }  # quote arguments for the Mac's login shell
+
+if [ "$MAC_BUILD" = true ]; then
+  echo "=== Mac: simulator build of $APP_NAME (build $BUILD_NUMBER, $DESCRIBE) ==="
+  mac_tty "cd '$RUN' && bash ./ios-mac build $(q "${COMMON[@]}")"; _rc=$?
+  fetch_out mac-build
+  [ "$_rc" -eq 0 ] || die "Mac simulator build failed (logs in ios-build/mac-build/logs)"
+  echo "=== Mac simulator build OK ==="
+fi
+if [ "$ARCHIVE" = true ]; then
+  echo "=== Mac: archive of $APP_NAME (build $BUILD_NUMBER, $DESCRIBE) ==="
+  _kf="private_keys/AuthKey_$ASC_KEY_ID.p8"
+  mac "umask 077 && mkdir -p '$RUN/private_keys' && cat > '$RUN/$_kf'" <"$ASC_KEY" || die "copying the API key to $MAC_HOST failed"
+  mac_tty "cd '$RUN' && bash ./ios-mac archive $(q "${COMMON[@]}" --team "$TEAM_ID" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER" --key-file "$_kf")"; _rc=$?
+  mac "rm -f '$RUN/$_kf'" || echo "ERROR: could not remove the API key copy now; the run directory is removed below" >&2
+  fetch_out archive
+  [ "$_rc" -eq 0 ] || die "Mac archive failed (logs in ios-build/archive/logs)"
+  [ -f ios-build/archive/archive-info.env ] || die "the archive brought back no archive-info.env"
+  IPA=$(sed -n 's/^ipa=//p' ios-build/archive/archive-info.env)
+  [ -f "ios-build/archive/$IPA" ] || die "the archive brought back no ios-build/archive/$IPA"
+  python3 - "$SHA" "$BUILD_NUMBER" "$DESCRIBE" "ios-build/archive/$IPA" "ios-build/archive/archive-info.env" >ios-build/archive.json <<'PY' || die "could not write ios-build/archive.json"
+import hashlib, json, sys
+sha, build, desc, ipa, env = sys.argv[1:]
+info = dict(l.rstrip("\n").split("=", 1) for l in open(env) if "=" in l)
+h = hashlib.sha256()
+with open(ipa, "rb") as f:
+    for b in iter(lambda: f.read(1 << 20), b""):
+        h.update(b)
+json.dump({"commit": sha, "build_number": build, "describe": desc, "ipa": ipa, "sha256": h.hexdigest(),
+           "bundle_id": info["bundle_id"], "version": info["version"], "name": info["name"]}, sys.stdout, indent=2)
+print()
+PY
+  echo "=================================================================="
+  echo "Archive ready for ./deploy --testflight:"
+  echo "  IPA:     $(pwd)/ios-build/archive/$IPA"
+  echo "  Version: $(sed -n 's/^version=//p' ios-build/archive/archive-info.env) ($BUILD_NUMBER), $(sed -n 's/^bundle_id=//p' ios-build/archive/archive-info.env)"
+  echo "  Commit:  $SHA ($DESCRIBE)"
+  echo "=================================================================="
+fi
+exit 0

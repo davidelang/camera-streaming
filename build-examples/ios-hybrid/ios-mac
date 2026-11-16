@@ -1,0 +1,231 @@
+#!/bin/bash
+# ios-mac: the only code that runs on the Mac for the ios-hybrid build type.
+# Authoritative copy: orchestration-example/build-examples/ios-hybrid/ios-mac
+#
+# build_app and deploy copy the committed project (git archive of the built commit), this script
+# included, into a fresh run directory on the Mac over ssh, run one subcommand there, copy out/
+# back and delete the run directory (and the API key in it). Nothing is installed on the Mac:
+# XcodeGen is copied per run from the Linux install (tools/install-ios-tools) into
+# <ios_mac_dir>/tools and reused while its version matches. The Mac needs Xcode (license
+# accepted, iOS platform installed), ssh login, and a login keychain that can be unlocked.
+#
+# Subcommands (run on the Mac, in the run directory; macOS bash 3.2, no getopt):
+#   check                    report what this Mac has and lacks for the steps below; exit 1 if a
+#                            required item is missing. Installs nothing.
+#   build    --xcodegen DIR --derived DIR --build-number N --describe S
+#                            xcodegen generate, then an unsigned build for the iOS Simulator
+#                            (generic destination: no simulator runtime needed)
+#   archive  --xcodegen DIR --derived DIR --build-number N --describe S --team ID
+#            --key-id ID --issuer ID --key-file FILE
+#                            xcodegen generate, signed Release archive (automatic signing with the
+#                            App Store Connect API key, -allowProvisioningUpdates), export for
+#                            App Store Connect to out/export/*.ipa; out/archive-info.env records
+#                            bundle id, version and build of the archive
+#   upload   --ipa FILE --key-id ID --issuer ID --key-file FILE --app-id N [--validate-only]
+#                            xcrun altool --upload-package (or --validate-app) with the API key
+# Logs go to out/logs/<step>.log; on failure the last 40 lines are printed.
+#
+# From Linux:  ./ios-mac check [-H HOST]   runs the check on HOST (default: ios_mac_host= from
+# project.config) by sending this script over ssh; nothing is copied to the Mac.
+
+set -euo pipefail
+
+usage_line='usage: ./ios-mac [-h] check [-H HOST] | build ... | archive ... | upload ...'
+usage() {
+  cat <<USAGE
+$usage_line
+
+The Mac side of the ios-hybrid build type. build_app and deploy run it on the Mac over ssh;
+run './ios-mac check' from Linux to see what the Mac has and lacks.
+
+subcommands:
+  check      report Xcode, license, iOS platform, keychain, signing identities, disk (installs nothing)
+  build      xcodegen + unsigned iOS Simulator build (build_app --mac-build)
+  archive    xcodegen + signed archive + App Store export (build_app --archive)
+  upload     altool upload or validation of an .ipa (deploy --testflight)
+
+options:
+  -h, --help   show this help message and exit
+  -H HOST      with check from Linux: the ssh destination (default ios_mac_host in project.config)
+
+Details: the comment at the top of ios-mac and README.md of the ios-hybrid build type.
+USAGE
+}
+die() { echo "ios-mac: ERROR: $*" >&2; exit 1; }
+bad_usage() { echo "$usage_line" >&2; echo "ios-mac: error: $1" >&2; exit 2; }
+
+[ "$#" -ge 1 ] || bad_usage "a subcommand is required"
+case "$1" in
+  -h|--help) usage; exit 0 ;;
+  check|build|archive|upload) CMD=$1; shift ;;
+  -*) bad_usage "unrecognized option: $1" ;;
+  *) bad_usage "unknown subcommand: $1" ;;
+esac
+
+XCODEGEN="" DERIVED="" BUILD_NUMBER="" DESCRIBE="" TEAM="" KEY_ID="" ISSUER="" KEY_FILE="" IPA="" APP_ID="" VALIDATE=0 HOST=""
+need_val() { [ "$#" -ge 2 ] && [ -n "$2" ] || bad_usage "$1 needs a value"; }
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    -H) need_val "$@"; HOST=$2; shift 2 ;;
+    --xcodegen) need_val "$@"; XCODEGEN=$2; shift 2 ;;
+    --derived) need_val "$@"; DERIVED=$2; shift 2 ;;
+    --build-number) need_val "$@"; BUILD_NUMBER=$2; shift 2 ;;
+    --describe) need_val "$@"; DESCRIBE=$2; shift 2 ;;
+    --team) need_val "$@"; TEAM=$2; shift 2 ;;
+    --key-id) need_val "$@"; KEY_ID=$2; shift 2 ;;
+    --issuer) need_val "$@"; ISSUER=$2; shift 2 ;;
+    --key-file) need_val "$@"; KEY_FILE=$2; shift 2 ;;
+    --ipa) need_val "$@"; IPA=$2; shift 2 ;;
+    --app-id) need_val "$@"; APP_ID=$2; shift 2 ;;
+    --validate-only) VALIDATE=1; shift ;;
+    *) bad_usage "unrecognized option: $1" ;;
+  esac
+done
+
+# --- check from Linux: send this script to the Mac and run it there.
+if [ "$(uname -s)" != Darwin ]; then
+  [ "$CMD" = check ] || die "$CMD runs on the Mac (build_app and deploy start it there); from Linux only 'check' is available"
+  if [ -z "$HOST" ]; then
+    [ -f project.config ] || die "no -H HOST and no project.config here (ios_mac_host=)"
+    HOST=$(sed -n 's/^ios_mac_host=//p' project.config | tr -d '\r' | head -1)
+    [ -n "$HOST" ] || die "ios_mac_host is not set in project.config; pass -H HOST"
+  fi
+  echo "Checking $HOST over ssh (this script is piped in; nothing is copied)"
+  exec ssh -o BatchMode=yes "$HOST" 'bash -s -- check' <"$0"
+fi
+[ -z "$HOST" ] || bad_usage "-H is for check from Linux"
+
+run_logged() {  # run_logged STEP CMD...: output to out/logs/STEP.log; last 40 lines on failure
+  local step="$1"; shift
+  mkdir -p out/logs || die "cannot create out/logs in $(pwd)"
+  echo "== $step: $*"
+  if ! "$@" >"out/logs/$step.log" 2>&1; then
+    tail -n 40 "out/logs/$step.log" >&2
+    die "$step failed (full log: out/logs/$step.log)"
+  fi
+}
+app_name() {
+  local n
+  [ -f project.yml ] || die "no project.yml in $(pwd)"
+  n=$(sed -n 's/^name:[[:space:]]*//p' project.yml | head -1 | tr -d '"'"'"'\r')
+  case "$n" in ''|*[!A-Za-z0-9_-]*) die "project.yml name '$n' is empty or not a plain identifier" ;; esac
+  printf '%s\n' "$n"
+}
+need() { local v; for v in "$@"; do eval "[ -n \"\$$v\" ]" || die "$CMD needs --$(echo "$v" | tr 'A-Z_' 'a-z-')"; done; }
+generate() {
+  [ -x "$XCODEGEN/bin/xcodegen" ] || die "no XcodeGen at $XCODEGEN/bin/xcodegen"
+  run_logged xcodegen "$XCODEGEN/bin/xcodegen" generate --spec project.yml
+}
+keychain_ready() {  # unlocked login keychain; prompts once when there is a terminal
+  local out
+  if out=$(security show-keychain-info login.keychain 2>&1); then return 0; fi
+  echo "login keychain: $out"
+  [ -t 0 ] || die "the login keychain is locked and there is no terminal to unlock it (run from a terminal, or unlock it on the Mac)"
+  security unlock-keychain login.keychain || die "could not unlock the login keychain"
+}
+
+case "$CMD" in
+check)
+  miss=0
+  item() { printf '  %-22s %s\n' "$1" "$2"; }
+  missing() { item "$1" "MISSING: $2"; miss=1; }
+  echo "Mac: $(sw_vers -productName) $(sw_vers -productVersion) ($(uname -m)), user $(id -un)"
+  if dev=$(xcode-select -p 2>&1); then
+    case "$dev" in
+      */CommandLineTools) missing xcode-select "points at $dev (Command Line Tools); needs Xcode: xcode-select -s /Applications/Xcode.app" ;;
+      *) item xcode-select "$dev" ;;
+    esac
+  else
+    missing xcode-select "$dev"
+  fi
+  if v=$(xcodebuild -version 2>&1); then item Xcode "$(echo "$v" | tr '\n' ' ')"; else missing Xcode "$v (install Xcode from the App Store or developer.apple.com)"; fi
+  if l=$(xcodebuild -license check 2>&1); then item license accepted; else missing license "not accepted: $l"; fi
+  if s=$(xcodebuild -showsdks 2>&1); then
+    if echo "$s" | grep -q -- '-sdk iphoneos'; then item "iOS SDK" "$(echo "$s" | grep -- '-sdk iphoneos' | sed 's/.*-sdk //' | tr '\n' ' ')"
+    else missing "iOS SDK" "none (Xcode > Settings > Components, or xcodebuild -downloadPlatform iOS)"; fi
+    if echo "$s" | grep -q -- '-sdk iphonesimulator'; then item "Simulator SDK" present; else missing "Simulator SDK" "none (needed by build_app --mac-build)"; fi
+  else
+    missing SDKs "$s"
+  fi
+  if k=$(security show-keychain-info login.keychain 2>&1); then item keychain "login keychain unlocked"
+  else item keychain "locked ($k): archive asks for its password on a terminal"; fi
+  if ids=$(security find-identity -v -p codesigning 2>&1); then
+    item "signing identities" "$(echo "$ids" | tail -1) (automatic signing creates what it needs with the API key)"
+  else
+    missing "signing identities" "security find-identity failed: $ids"
+  fi
+  item "disk free (home)" "$(df -h "$HOME" | awk 'NR == 2 { print $4 }')  (archive + DerivedData: plan 5-30 GB)"
+  for t in tar plutil xcrun; do
+    if p=$(command -v "$t"); then item "$t" "$p"; else missing "$t" "not on PATH"; fi
+  done
+  [ "$miss" -eq 0 ] || { echo "Missing items above."; exit 1; }
+  echo "Mac ready for build, archive and upload."
+  ;;
+build)
+  need XCODEGEN DERIVED BUILD_NUMBER DESCRIBE
+  name=$(app_name)
+  generate
+  run_logged build xcodebuild build -project "$name.xcodeproj" -scheme "$name" -configuration Debug \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" \
+    CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$BUILD_NUMBER" IOS_HYBRID_DESCRIBE="$DESCRIBE"
+  echo "Simulator build of $name OK (build $BUILD_NUMBER, $DESCRIBE)"
+  ;;
+archive)
+  need XCODEGEN DERIVED BUILD_NUMBER DESCRIBE TEAM KEY_ID ISSUER KEY_FILE
+  [ -r "$KEY_FILE" ] || die "API key $KEY_FILE is not readable"
+  name=$(app_name)
+  generate
+  keychain_ready
+  auth="-allowProvisioningUpdates -authenticationKeyPath $KEY_FILE -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER"
+  # shellcheck disable=SC2086
+  run_logged archive xcodebuild archive -project "$name.xcodeproj" -scheme "$name" -configuration Release \
+    -destination 'generic/platform=iOS' -archivePath "out/$name.xcarchive" -derivedDataPath "$DERIVED" $auth \
+    DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD_NUMBER" IOS_HYBRID_DESCRIBE="$DESCRIBE"
+  cat >out/ExportOptions.plist <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>export</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>teamID</key><string>$TEAM</string>
+  <key>uploadSymbols</key><true/>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+</dict>
+</plist>
+PLIST
+  # shellcheck disable=SC2086
+  run_logged export xcodebuild -exportArchive -archivePath "out/$name.xcarchive" -exportPath out/export \
+    -exportOptionsPlist out/ExportOptions.plist $auth
+  set -- out/export/*.ipa
+  [ "$#" -eq 1 ] && [ -f "$1" ] || die "export produced $# .ipa files in out/export (need exactly 1)"
+  plist="out/$name.xcarchive/Info.plist"
+  bid=$(plutil -extract ApplicationProperties.CFBundleIdentifier raw -o - "$plist") || die "no bundle id in $plist"
+  ver=$(plutil -extract ApplicationProperties.CFBundleShortVersionString raw -o - "$plist") || die "no version in $plist"
+  bld=$(plutil -extract ApplicationProperties.CFBundleVersion raw -o - "$plist") || die "no build in $plist"
+  [ "$bld" = "$BUILD_NUMBER" ] || die "archive build number is $bld, expected $BUILD_NUMBER"
+  printf 'ipa=%s\nbundle_id=%s\nversion=%s\nbuild=%s\nname=%s\n' "${1#out/}" "$bid" "$ver" "$bld" "$name" >out/archive-info.env
+  echo "Archive of $name OK: $bid $ver ($bld), ${1#out/}"
+  ;;
+upload)
+  need IPA KEY_ID ISSUER KEY_FILE
+  [ -f "$IPA" ] || die "no .ipa at $IPA"
+  [ -r "$KEY_FILE" ] || die "API key $KEY_FILE is not readable"
+  case "$(basename "$KEY_FILE")" in "AuthKey_$KEY_ID.p8") ;; *) die "key file must be named AuthKey_$KEY_ID.p8 (altool looks it up by name)" ;; esac
+  keys_dir=$(cd "$(dirname "$KEY_FILE")" && pwd)
+  if [ "$VALIDATE" -eq 1 ]; then
+    API_PRIVATE_KEYS_DIR=$keys_dir run_logged validate xcrun altool --validate-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+    echo "Validated $IPA (nothing uploaded)"
+  else
+    need APP_ID
+    [ -f archive-info.env ] || die "no archive-info.env next to the upload"
+    bid=$(sed -n 's/^bundle_id=//p' archive-info.env); ver=$(sed -n 's/^version=//p' archive-info.env); bld=$(sed -n 's/^build=//p' archive-info.env)
+    API_PRIVATE_KEYS_DIR=$keys_dir run_logged upload xcrun altool --upload-package "$IPA" --type ios \
+      --apple-id "$APP_ID" --bundle-id "$bid" --bundle-short-version-string "$ver" --bundle-version "$bld" \
+      --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+    echo "Uploaded $bid $ver ($bld) to App Store Connect; TestFlight shows it after processing"
+  fi
+  ;;
+esac

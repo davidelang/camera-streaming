@@ -1,0 +1,362 @@
+#!/usr/bin/env bash
+# Tests for build-examples/ios-hybrid (build_app, deploy, ios-mac, ios-new-app, ios-template) in a
+# scratch dir from tools/scratch-dir (never /tmp), single-user mode (--ios-config), no privileges.
+# The Mac is faked: a fake ssh runs the remote command locally with HOME=<scratch>/mac and fake
+# uname/xcodebuild/xcrun/plutil/security/sw_vers/xcode-select first on PATH, so the whole flow
+# (git archive to a run dir, XcodeGen copy, archive, .ipa back, upload, cleanup of the run dir
+# and the API key) runs for real except Apple's tools. swift is faked for the flow tests; the
+# skeleton is also built and tested with the real toolchain when one is installed
+# (IOS_TEST_TOOLS_DIR, else ios_tools_dir in this checkout's project.config), else SKIP.
+set -uo pipefail
+canon="$(git rev-parse --show-toplevel)" || exit 1
+E="$canon/build-examples/ios-hybrid"
+T="$("$canon/tools/scratch-dir" ios-hybrid-test)" || exit 1
+trap 'rm -rf "$T"' EXIT
+export GIT_CEILING_DIRECTORIES="$(dirname "$T")"
+export TMPDIR="$T/tmp"; mkdir -p "$TMPDIR" || exit 1   # here-documents and mktemp: not /tmp
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+unset FAKE_SWIFT_FAIL FAKE_XCB_FAIL FAKE_ALTOOL_FAIL
+pass=0 fail=0 skip=0
+ok()   { pass=$((pass+1)); echo "ok   $*"; }
+bad()  { fail=$((fail+1)); echo "FAIL $*"; }
+skipt() { skip=$((skip+1)); echo "SKIP $*"; }
+check() { local m="$1"; shift; if "$@"; then ok "$m"; else bad "$m"; fi; }
+
+# ---------------------------------------------------------------- fakes
+FB="$T/fake-linux-bin" MB="$T/fake-mac-bin" M="$T/mac" TOOLS="$T/tools"
+mkdir -p "$FB" "$MB" "$M" "$TOOLS/swift/current/usr/bin" "$TOOLS/mac/xcodegen-2.46.0/xcodegen/bin" "$T/keys"
+cat >"$FB/ssh" <<'SH'
+#!/bin/bash
+# fake ssh: [-t] [-o OPT]... HOST [COMMAND]; host "nomac" is unreachable, "linuxbox" is not a Mac
+while [ "$#" -gt 0 ]; do case "$1" in -t) shift ;; -o) shift 2 ;; *) break ;; esac; done
+host=$1; shift
+printf '%s\t%s\n' "$host" "$*" >>"$FAKE_ROOT/ssh.log"
+[ "$host" != nomac ] || { echo "ssh: connect to host nomac port 22: Connection refused" >&2; exit 255; }
+if [ "$host" = linuxbox ]; then echo Linux; exit 0; fi
+cd "$FAKE_ROOT/mac" && exec env HOME="$FAKE_ROOT/mac" PATH="$FAKE_ROOT/fake-mac-bin:/usr/bin:/bin" bash -c "$*"
+SH
+cat >"$TOOLS/swift/current/usr/bin/swift" <<'SH'
+#!/bin/bash
+printf 'swift %s | TMPDIR=%s HOME=%s\n' "$*" "${TMPDIR:-}" "$HOME" >>"$FAKE_ROOT/swift.log"
+case "$1" in
+  --version) echo "Swift version 6.4.2 (fake)" ;;
+  build|test)
+    [ "${FAKE_SWIFT_FAIL:-}" != "$1" ] || { echo "error: fake $1 failure"; exit 1; }
+    while [ "$#" -gt 0 ]; do [ "$1" = --scratch-path ] && mkdir -p "$2/debug"; shift; done ;;
+  format) [ "${FAKE_SWIFT_FAIL:-}" != format ] || { echo "a.swift:1:1: error: [LineLength] fake"; exit 1; } ;;
+  *) echo "fake swift: unexpected $1" >&2; exit 3 ;;
+esac
+SH
+cat >"$TOOLS/mac/xcodegen-2.46.0/xcodegen/bin/xcodegen" <<'SH'
+#!/bin/bash
+n=$(sed -n 's/^name:[[:space:]]*//p' project.yml | head -1)
+echo "xcodegen $* in $(pwd)" >>"$HOME/xcodegen.log"
+mkdir -p "$n.xcodeproj" && echo "Created project at $n.xcodeproj"
+SH
+cat >"$MB/uname" <<'SH'
+#!/bin/bash
+case "${1:-}" in -s) echo Darwin ;; -m) echo arm64 ;; *) /usr/bin/uname "$@" ;; esac
+SH
+cat >"$MB/sw_vers" <<'SH'
+#!/bin/bash
+case "$1" in -productName) echo macOS ;; -productVersion) echo 26.1 ;; esac
+SH
+cat >"$MB/xcode-select" <<'SH'
+#!/bin/bash
+echo /Applications/Xcode.app/Contents/Developer
+SH
+cat >"$MB/xcodebuild" <<'SH'
+#!/bin/bash
+echo "xcodebuild $*" >>"$HOME/xcodebuild.log"
+case "${1:-}" in
+  -version) printf 'Xcode 27.0\nBuild version 27A100\n'; exit 0 ;;
+  -license) exit 0 ;;
+  -showsdks) printf 'iOS SDKs:\n\tiOS 27.0 -sdk iphoneos27.0\niOS Simulator SDKs:\n\tSimulator - iOS 27.0 -sdk iphonesimulator27.0\n'; exit 0 ;;
+esac
+act=$1 ap="" ep="" ver=""
+for a in "$@"; do case "$a" in CURRENT_PROJECT_VERSION=*) ver=${a#*=} ;; esac; done
+while [ "$#" -gt 0 ]; do case "$1" in -archivePath) ap=$2; shift ;; -exportPath) ep=$2; shift ;; esac; shift; done
+[ "${FAKE_XCB_FAIL:-}" != "$act" ] || { echo "error: fake $act failure (** ARCHIVE FAILED **)"; exit 65; }
+case "$act" in
+  build) echo "** BUILD SUCCEEDED **" ;;
+  archive) mkdir -p "$ap/Products" && printf 'CFBundleIdentifier=hm.lang.demo\nCFBundleShortVersionString=1.0.0\nCFBundleVersion=%s\n' "$ver" >"$ap/Info.plist" ;;
+  -exportArchive) mkdir -p "$ep" && echo "fake ipa $(date +%s%N)" >"$ep/Demo.ipa" ;;
+esac
+SH
+cat >"$MB/plutil" <<'SH'
+#!/bin/bash
+# plutil -extract ApplicationProperties.KEY raw -o - FILE
+k=${2#ApplicationProperties.}; v=$(sed -n "s/^$k=//p" "$6"); [ -n "$v" ] || exit 1; echo "$v"
+SH
+cat >"$MB/security" <<'SH'
+#!/bin/bash
+case "$1" in show-keychain-info) exit 0 ;; find-identity) echo "     0 valid identities found" ;; *) exit 1 ;; esac
+SH
+cat >"$MB/xcrun" <<'SH'
+#!/bin/bash
+[ "$1" = altool ] || exit 1
+echo "altool ${*:2} | keys=$(ls "$API_PRIVATE_KEYS_DIR")" >>"$HOME/altool.log"
+[ "${FAKE_ALTOOL_FAIL:-}" != 1 ] || { echo "ERROR: fake upload failure"; exit 1; }
+echo "No errors uploading"
+SH
+chmod 755 "$FB"/* "$MB"/* "$TOOLS/swift/current/usr/bin/swift" "$TOOLS/mac/xcodegen-2.46.0/xcodegen/bin/xcodegen"
+export FAKE_ROOT="$T" PATH="$FB:$PATH"
+printf 'fake-p8-key\n' >"$T/keys/AuthKey_ABC123.p8"; chmod 600 "$T/keys/AuthKey_ABC123.p8"
+CFG="$T/ios.cfg"
+cat >"$CFG" <<CFG
+# test keys
+ios_tools_dir=$TOOLS
+ios_mac_host=fakemac
+ios_mac_dir=ios-hybrid
+ios_team_id=TEAM123456
+ios_asc_key_id=ABC123
+ios_asc_issuer_id=11111111-2222-3333-4444-555555555555
+ios_asc_key_path=$T/keys/AuthKey_ABC123.p8
+ios_asc_app_id=1234567890
+CFG
+
+# A project as deploy-orchestration installs the type: every file but README.md in the root.
+newproj() {  # newproj DIR
+  local d="$1" f
+  mkdir -p "$d" && git -C "$d" init -q -b master || return 1
+  for f in $(cd "$E" && git ls-files --cached --others --exclude-standard); do
+    [ "$f" = README.md ] && continue
+    mkdir -p "$d/$(dirname "$f")" && cp -p "$E/$f" "$d/$f" || return 1
+  done
+  git -C "$d" add -A && git -C "$d" commit -q -m "rules: install ios-hybrid"
+}
+run() { (cd "$P" && "$@") >"$T/out" 2>&1; echo $? >"$T/rc"; }
+rc() { cat "$T/rc"; }
+out() { cat "$T/out"; }
+has() { grep -q -- "$1" "$T/out"; }
+P="$T/p"
+newproj "$P" || { echo "could not create the test project"; exit 1; }
+
+# ---------------------------------------------------------------- help and usage
+for s in build_app deploy ios-mac ios-new-app; do
+  run "./$s" --help
+  [ "$(rc)" -eq 0 ] && head -1 "$T/out" | grep -q '^usage: ' && ! grep -qiE 'sudo|chown|chgrp' "$T/out" \
+    && ok "$s --help: usage, exit 0, no sudo/chown/chgrp" || bad "$s --help: rc=$(rc) $(head -3 "$T/out")"
+  run "./$s" --zz
+  [ "$(rc)" -eq 2 ] && has 'usage: ' && ok "$s --zz: exit 2 with usage" || bad "$s --zz: rc=$(rc) $(out)"
+done
+
+# ---------------------------------------------------------------- ios-new-app
+run ./ios-new-app demo hm.lang.demo
+[ "$(rc)" -eq 1 ] && has 'NAME' && [ ! -e "$P/project.yml" ] && ok "ios-new-app: lower-case NAME refused, nothing written" || bad "ios-new-app bad NAME: rc=$(rc) $(out)"
+run ./ios-new-app Demo "not a bundle"
+[ "$(rc)" -eq 1 ] && [ ! -e "$P/project.yml" ] && ok "ios-new-app: bad BUNDLE_ID refused" || bad "ios-new-app bad id: rc=$(rc) $(out)"
+run ./ios-new-app Demo
+[ "$(rc)" -eq 2 ] && ok "ios-new-app: one argument -> exit 2" || bad "ios-new-app one arg: rc=$(rc)"
+run ./ios-new-app Demo hm.lang.demo
+if [ "$(rc)" -eq 0 ] && [ -f "$P/Packages/DemoCore/Sources/DemoCore/DemoCoreModel.swift" ] \
+   && [ -f "$P/Packages/DemoCore/Tests/DemoCoreTests/DemoCoreModelTests.swift" ] \
+   && [ -f "$P/App/Sources/DemoUI/ContentView.swift" ] && [ -f "$P/App/Main/DemoApp.swift" ] \
+   && grep -q '^name: Demo$' "$P/project.yml" && grep -q 'PRODUCT_BUNDLE_IDENTIFIER: hm.lang.demo' "$P/project.yml" \
+   && grep -q '^\.build/' "$P/.gitignore" && [ -f "$P/.swift-format" ] \
+   && ! grep -rqE '__(CORE|UI|APP|BUNDLE_ID|BUNDLE_PREFIX)__' "$P/project.yml" "$P/Packages" "$P/App"; then
+  ok "ios-new-app Demo: skeleton with names and bundle id substituted"
+else
+  bad "ios-new-app Demo: rc=$(rc) $(out)"
+fi
+has './build_app --standard' && ok "ios-new-app prints the build_app command" || bad "ios-new-app next step: $(out)"
+cp "$P/project.yml" "$T/project.yml.1"
+run ./ios-new-app Other hm.lang.other
+[ "$(rc)" -eq 1 ] && cmp -s "$P/project.yml" "$T/project.yml.1" && [ ! -e "$P/Packages/OtherCore" ] \
+  && ok "ios-new-app over an existing skeleton: refused, nothing written" || bad "ios-new-app twice: rc=$(rc) $(out)"
+NEWFILES=$(cd "$P" && git ls-files --others --exclude-standard)
+
+# ---------------------------------------------------------------- Linux stages (fake swift)
+run ./build_app --standard -c "$CFG" "Demo skeleton" $NEWFILES
+if [ "$(rc)" -eq 0 ] && has 'Linux stages OK' && [ -z "$(cd "$P" && git status --porcelain)" ] \
+   && [ "$(git -C "$P" rev-parse builds)" = "$(git -C "$P" rev-parse HEAD)" ] && [ "$(git -C "$P" log -1 --format=%s)" = "Demo skeleton" ]; then
+  ok "build_app --standard: commits the named files, tree clean, builds tag at HEAD"
+else
+  bad "build_app --standard: rc=$(rc) $(tail -15 "$T/out")"
+fi
+grep -q "^swift build --build-system native --package-path Packages/DemoCore --scratch-path Packages/DemoCore/.build --cache-path $P/.swiftpm-home/cache" "$T/swift.log" \
+  && grep -q '^swift test .*--package-path Packages/DemoCore' "$T/swift.log" \
+  && grep -q '^swift format lint --strict --parallel --configuration .swift-format ' "$T/swift.log" \
+  && ok "swift build, swift test and swift format lint run on the package" || bad "swift calls: $(cat "$T/swift.log")"
+grep -q 'ios-template' "$T/swift.log" && bad "lint includes ios-template/" || ok "lint skips ios-template/"
+grep -v "TMPDIR=$P/.swiftpm-home/tmp HOME=$P/.swiftpm-home/home\$" "$T/swift.log" >"$T/badenv"
+[ ! -s "$T/badenv" ] && ok "every swift call: TMPDIR and HOME inside .swiftpm-home (never /tmp)" || bad "swift env: $(cat "$T/badenv")"
+
+# A modified tracked file not named: refused, nothing built, tag unchanged.
+B0=$(git -C "$P" rev-parse builds); : >"$T/swift.log"
+echo "// change" >>"$P/Packages/DemoCore/Sources/DemoCore/DemoCoreModel.swift"
+run ./build_app -c "$CFG"
+[ "$(rc)" -eq 1 ] && has "CRITICAL ERROR: uncommitted tracked files" && ! grep -qE "^swift (build|test|format)" "$T/swift.log" && [ "$(git -C "$P" rev-parse builds)" = "$B0" ] \
+  && ok "unnamed modified file: CRITICAL, no swift call, tag unchanged" || bad "integrity: rc=$(rc) $(out)"
+
+# Generated paths named on the command line are never committed.
+mkdir -p "$P/ios-build" && echo x >"$P/ios-build/junk"
+run ./build_app -c "$CFG" "model change" Packages/DemoCore/Sources/DemoCore/DemoCoreModel.swift ios-build/junk
+[ "$(rc)" -eq 0 ] && has 'not committing generated path ios-build/junk' && [ -z "$(git -C "$P" ls-files ios-build)" ] \
+  && [ "$(git -C "$P" log -1 --format=%s)" = "model change" ] && ok "generated path (ios-build/) unstaged, the rest committed" || bad "generated: rc=$(rc) $(out)"
+
+# Test failure: exit 1, tag not moved (the commit stays, as in the other build types).
+echo "// t" >>"$P/Packages/DemoCore/Tests/DemoCoreTests/DemoCoreModelTests.swift"
+B0=$(git -C "$P" rev-parse builds)
+FAKE_SWIFT_FAIL=test run ./build_app -c "$CFG" "test change" Packages/DemoCore/Tests/DemoCoreTests/DemoCoreModelTests.swift
+[ "$(rc)" -eq 1 ] && has 'swift test failed in Packages/DemoCore' && [ "$(git -C "$P" rev-parse builds)" = "$B0" ] \
+  && ok "swift test failure: exit 1, builds tag not moved" || bad "test failure: rc=$(rc) $(out)"
+FAKE_SWIFT_FAIL=format run ./build_app -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'swift format lint found problems' && [ "$(git -C "$P" rev-parse builds)" = "$B0" ] \
+  && ok "lint failure: exit 1, builds tag not moved" || bad "lint failure: rc=$(rc) $(out)"
+run ./build_app -c "$CFG"
+[ "$(rc)" -eq 0 ] && [ "$(git -C "$P" rev-parse builds)" = "$(git -C "$P" rev-parse HEAD)" ] && ok "rebuild without arguments moves the tag" || bad "rebuild: rc=$(rc) $(out)"
+
+# Config refusals.
+printf 'ios_mac_hots=x\n' >"$T/bad.cfg"
+run ./build_app -c "$T/bad.cfg"
+[ "$(rc)" -eq 1 ] && has 'unknown key ios_mac_hots' && ok "--ios-config: unknown key refused" || bad "bad key: rc=$(rc) $(out)"
+run ./build_app --archive
+[ "$(rc)" -eq 1 ] && has 'ios_mac_host is not set' && ok "--archive without keys: refused before any work" || bad "archive no keys: rc=$(rc) $(out)"
+sed 's/^ios_mac_host=.*/ios_mac_host=nomac/' "$CFG" >"$T/nomac.cfg"; H0=$(git -C "$P" rev-parse HEAD)
+echo "// n" >>"$P/Packages/DemoCore/Sources/DemoCore/DemoCoreModel.swift"
+run ./build_app --archive -c "$T/nomac.cfg" "never" Packages/DemoCore/Sources/DemoCore/DemoCoreModel.swift
+[ "$(rc)" -eq 1 ] && has 'ssh nomac failed' && [ "$(git -C "$P" rev-parse HEAD)" = "$H0" ] && ok "unreachable Mac: refused before the commit" || bad "nomac: rc=$(rc) $(out)"
+sed 's/^ios_mac_host=.*/ios_mac_host=linuxbox/' "$CFG" >"$T/linux.cfg"
+run ./build_app --mac-build -c "$T/linux.cfg"
+[ "$(rc)" -eq 1 ] && has 'is not a Mac' && ok "ios_mac_host that is not a Mac: refused" || bad "linuxbox: rc=$(rc) $(out)"
+git -C "$P" checkout -q -- Packages
+git -C "$P" checkout -q --detach
+run ./build_app -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'detached' && ok "detached HEAD: refused" || bad "detached: rc=$(rc) $(out)"
+git -C "$P" checkout -q master
+git -C "$P" tag master-start
+run ./build_app --archive -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'testing version' && ok "--archive on a branch with a -start tag: refused" || bad "start tag: rc=$(rc) $(out)"
+git -C "$P" tag -d master-start >/dev/null
+
+# Multi-user: the Mac stages are refused for users outside ios_mac_users (checked before anything else).
+cat >"$P/project.config" <<CFG
+primary_user=nobody-else
+coder_user=nobody-coder
+planning_user=nobody-planner
+ios_mac_host=fakemac
+ios_tools_dir=$TOOLS
+CFG
+run ./build_app --mac-build
+[ "$(rc)" -eq 1 ] && has "run only as one of: nobody-else" && ok "multi-user: --mac-build refused for a user not in ios_mac_users" || bad "mac users: rc=$(rc) $(out)"
+run ./deploy --testflight
+[ "$(rc)" -eq 1 ] && has "deploy runs only as one of: nobody-else" && ok "multi-user: deploy refused for a user not in ios_mac_users" || bad "deploy users: rc=$(rc) $(out)"
+run ./build_app --mac-build -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'is for single-user mode' && ok "--ios-config refused when project.config is set up" || bad "-c multi: rc=$(rc) $(out)"
+rm -f "$P/project.config"
+
+# ---------------------------------------------------------------- Mac stages (fake Mac)
+: >"$T/ssh.log"
+run ./build_app --mac-build -c "$CFG"
+N=$(git -C "$P" rev-list --count HEAD)
+if [ "$(rc)" -eq 0 ] && has 'Mac simulator build OK' && [ -x "$M/ios-hybrid/tools/xcodegen-2.46.0/bin/xcodegen" ] \
+   && grep -q "xcodebuild build -project Demo.xcodeproj -scheme Demo .*generic/platform=iOS Simulator.* CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=$N " "$M/xcodebuild.log" \
+   && [ -f "$P/ios-build/mac-build/logs/build.log" ] && [ -z "$(ls -A "$M/ios-hybrid/runs")" ]; then
+  ok "--mac-build: XcodeGen copied once, simulator build with build number $N, logs back, run dir removed"
+else
+  bad "--mac-build: rc=$(rc) $(tail -15 "$T/out") runs=$(ls "$M/ios-hybrid/runs" 2>&1)"
+fi
+grep -q 'Copying XcodeGen' "$T/out" && ok "first Mac run copies XcodeGen" || bad "no XcodeGen copy message"
+[ -n "$(git -C "$P" status --porcelain)" ] && bad "Mac stage left the tree dirty: $(git -C "$P" status --porcelain)" || ok "ios-build/ is ignored: tree clean after a Mac stage"
+
+run ./build_app --archive -c "$CFG"
+REC="$P/ios-build/archive.json"
+if [ "$(rc)" -eq 0 ] && has 'Archive ready' && ! has 'Copying XcodeGen' && [ -f "$REC" ] \
+   && python3 - "$REC" "$(git -C "$P" rev-parse HEAD)" "$N" "$P" <<'PY'
+import hashlib, json, sys
+d = json.load(open(sys.argv[1])); root = sys.argv[4]
+assert d["commit"] == sys.argv[2] and d["build_number"] == sys.argv[3], d
+assert d["bundle_id"] == "hm.lang.demo" and d["version"] == "1.0.0" and d["name"] == "Demo", d
+assert d["sha256"] == hashlib.sha256(open(root + "/" + d["ipa"], "rb").read()).hexdigest(), d
+PY
+then ok "--archive: .ipa back, archive.json has commit, build number, bundle id, version, sha256"
+else bad "--archive: rc=$(rc) $(tail -15 "$T/out")"; fi
+grep -q "xcodebuild archive .*-allowProvisioningUpdates -authenticationKeyPath private_keys/AuthKey_ABC123.p8 -authenticationKeyID ABC123 -authenticationKeyIssuerID 11111111-2222-3333-4444-555555555555 DEVELOPMENT_TEAM=TEAM123456 CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=$N" "$M/xcodebuild.log" \
+  && grep -q 'xcodebuild -exportArchive .*-exportOptionsPlist out/ExportOptions.plist' "$M/xcodebuild.log" \
+  && grep -q '<string>app-store-connect</string>' "$P/ios-build/archive/ExportOptions.plist" \
+  && ok "archive and export use the API key, team and app-store-connect export" || bad "archive args: $(tail -3 "$M/xcodebuild.log")"
+find "$M" -name 'AuthKey_*' >"$T/keys.left"; [ -z "$(ls -A "$M/ios-hybrid/runs")" ] && [ ! -s "$T/keys.left" ] \
+  && ok "--archive: run dir and API key removed from the Mac" || bad "left on the Mac: $(ls "$M/ios-hybrid/runs") $(cat "$T/keys.left")"
+grep -q 'fake-p8-key' "$T/out" && bad "the key content was printed" || ok "the key content is not printed"
+
+FAKE_XCB_FAIL=archive run ./build_app --archive -c "$CFG"
+find "$M" -name 'AuthKey_*' >"$T/keys.left"
+[ "$(rc)" -eq 1 ] && has 'Mac archive failed' && has 'fake archive failure' && [ -f "$P/ios-build/archive/logs/archive.log" ] \
+  && [ -z "$(ls -A "$M/ios-hybrid/runs")" ] && [ ! -s "$T/keys.left" ] \
+  && ok "archive failure: exit 1, log tail shown and fetched, run dir and key removed" || bad "archive failure: rc=$(rc) $(tail -8 "$T/out")"
+
+# ---------------------------------------------------------------- deploy (fake Mac)
+run ./build_app --archive -c "$CFG"
+[ "$(rc)" -eq 0 ] || bad "re-archive for deploy: $(tail -5 "$T/out")"
+run ./deploy -c "$CFG"
+[ "$(rc)" -eq 2 ] && has 'say what to do' && ok "deploy without --testflight: exit 2" || bad "deploy no action: rc=$(rc) $(out)"
+: >"$M/altool.log"
+run ./deploy --testflight --dry-run -c "$CFG"
+[ "$(rc)" -eq 0 ] && grep -q '^altool --validate-app -f Demo.ipa -t ios --apiKey ABC123 --apiIssuer 11111111-2222-3333-4444-555555555555 | keys=AuthKey_ABC123.p8$' "$M/altool.log" \
+  && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null && [ -z "$(ls -A "$M/ios-hybrid/uploads")" ] \
+  && ok "deploy --dry-run: altool --validate-app, no tag, upload dir removed" || bad "deploy dry: rc=$(rc) $(out) $(cat "$M/altool.log")"
+run ./deploy --testflight -c "$CFG"
+find "$M" -name 'AuthKey_*' >"$T/keys.left"
+[ "$(rc)" -eq 0 ] && grep -q "^altool --upload-package Demo.ipa --type ios --apple-id 1234567890 --bundle-id hm.lang.demo --bundle-short-version-string 1.0.0 --bundle-version $N --apiKey ABC123 " "$M/altool.log" \
+  && [ "$(git -C "$P" rev-parse testflight)" = "$(git -C "$P" rev-parse HEAD)" ] && [ -z "$(ls -A "$M/ios-hybrid/uploads")" ] && [ ! -s "$T/keys.left" ] \
+  && ok "deploy --testflight: altool --upload-package with app id, bundle id, version, build; testflight tag; key removed" || bad "deploy: rc=$(rc) $(out) $(tail -2 "$M/altool.log")"
+git -C "$P" tag -d testflight >/dev/null
+FAKE_ALTOOL_FAIL=1 run ./deploy --testflight -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'fake upload failure' && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null && [ -z "$(ls -A "$M/ios-hybrid/uploads")" ] \
+  && ok "upload failure: exit 1, no tag, upload dir removed" || bad "upload failure: rc=$(rc) $(out)"
+cp "$P/ios-build/archive/export/Demo.ipa" "$T/ipa.bak"; echo tampered >>"$P/ios-build/archive/export/Demo.ipa"
+run ./deploy --testflight -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'changed since build_app recorded it' && ok "changed .ipa: refused" || bad "tampered: rc=$(rc) $(out)"
+cp "$T/ipa.bak" "$P/ios-build/archive/export/Demo.ipa"
+git -C "$P" commit -q --allow-empty -m later
+run ./deploy --testflight -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'run ./build_app --archive again' && ok "archive not from HEAD: refused" || bad "stale archive: rc=$(rc) $(out)"
+grep -v '^ios_asc_app_id=' "$CFG" >"$T/noapp.cfg"
+git -C "$P" reset -q --hard HEAD~1
+run ./deploy --testflight -c "$T/noapp.cfg"
+[ "$(rc)" -eq 1 ] && has 'needs these keys: ios_asc_app_id' && ok "upload without ios_asc_app_id: refused" || bad "no app id: rc=$(rc) $(out)"
+
+# ---------------------------------------------------------------- ios-mac check
+run ./ios-mac check -H fakemac
+[ "$(rc)" -eq 0 ] && has 'Mac ready for build, archive and upload' && has 'iOS SDK .*iphoneos27.0' && [ ! -e "$M/out" ] \
+  && ok "ios-mac check -H HOST from Linux: runs on the Mac, reports ready, writes nothing there" || bad "check: rc=$(rc) $(out)"
+run ./ios-mac build --xcodegen x
+[ "$(rc)" -eq 1 ] && has 'runs on the Mac' && ok "ios-mac build on Linux: refused" || bad "ios-mac build on linux: rc=$(rc) $(out)"
+
+# ---------------------------------------------------------------- clone-orchestration-project
+facts=$(
+  # shellcheck source=/dev/null
+  source "$canon/clone-orchestration-project" || exit 3
+  SOURCE=$canon BUILD_TYPE=ios-hybrid
+  list_build_types | grep -qx ios-hybrid || exit 4
+  facts_build_lines
+)
+_frc=$?
+[ "$_frc" -eq 0 ] && printf '%s\n' "$facts" | grep -qx -- '- \*\*Build type:\*\* ios-hybrid' \
+  && printf '%s\n' "$facts" | grep -q 'Build: `./build_app --standard`' && printf '%s\n' "$facts" | grep -q 'Never `--mac-build`, `--archive` or `./deploy`' \
+  && ok "clone: ios-hybrid is a build type; facts say ./build_app --standard, never the Mac stages" || bad "clone facts (rc=$_frc): $facts"
+
+# ---------------------------------------------------------------- no error swallowing
+for f in build_app deploy ios-mac ios-new-app; do
+  grep -nE '\|\| true|2>/dev/null' "$E/$f" >"$T/sw" && bad "$f swallows errors: $(cat "$T/sw")" || ok "$f: no '|| true', no '2>/dev/null'"
+done
+
+# ---------------------------------------------------------------- real toolchain (optional)
+RT="${IOS_TEST_TOOLS_DIR:-}"
+[ -n "$RT" ] || RT=$(sed -n 's/^ios_tools_dir=//p' "$canon/project.config" | head -1)
+if [ -n "$RT" ] && [ -x "$RT/swift/current/usr/bin/swift" ]; then
+  R="$T/real"; newproj "$R" || bad "real: project"
+  printf 'ios_tools_dir=%s\n' "$RT" >"$T/real.cfg"
+  P="$R"; run ./ios-new-app Demo hm.lang.demo
+  F=$(cd "$R" && git ls-files --others --exclude-standard)
+  run ./build_app -c "$T/real.cfg" "Demo skeleton" $F
+  [ "$(rc)" -eq 0 ] && has 'passed after' && has 'Linux stages OK' && ok "real swift ($RT): skeleton builds, tests pass, lint clean" || bad "real swift: rc=$(rc) $(tail -20 "$T/out")"
+  sed -i 's/== \["Oil change"\]/== ["Wrong"]/' "$R/Packages/DemoCore/Tests/DemoCoreTests/DemoCoreModelTests.swift"
+  run ./build_app -c "$T/real.cfg" "break a test" Packages/DemoCore/Tests/DemoCoreTests/DemoCoreModelTests.swift
+  [ "$(rc)" -eq 1 ] && has 'swift test failed' && ok "real swift: a failing test fails the build" || bad "real failing test: rc=$(rc) $(tail -10 "$T/out")"
+else
+  skipt "real swift build/test of the skeleton: no toolchain (set IOS_TEST_TOOLS_DIR or ios_tools_dir; tools/install-ios-tools)"
+fi
+echo "passed $pass, failed $fail, skipped $skip"
+[ "$fail" -eq 0 ]

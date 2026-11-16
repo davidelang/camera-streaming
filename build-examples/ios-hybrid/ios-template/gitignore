@@ -1,0 +1,9 @@
+# ios-hybrid generated paths (build_app never commits these either)
+.build/
+.build-*/
+.swiftpm/
+/.swiftpm-home/
+/ios-build/
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
