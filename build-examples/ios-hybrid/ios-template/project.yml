@@ -1,7 +1,9 @@
 # XcodeGen spec (https://github.com/yonaskolb/XcodeGen/blob/master/Docs/ProjectSpec.md).
 # The .xcodeproj is generated from this on the Mac by build_app (--mac-build, --archive); never
 # commit or hand-edit a .xcodeproj. Release a new version by changing MARKETING_VERSION. The build
-# number is set by build_app (git rev-list --count HEAD); DEVELOPMENT_TEAM comes from ios_team_id.
+# number is buildNumber.txt, which build_app --archive sets from App Store Connect (highest + 1);
+# DEVELOPMENT_TEAM comes from ios_team_id. Permission strings (NS...UsageDescription) go under
+# info.properties; the privacy manifest is App/Main/PrivacyInfo.xcprivacy.
 name: __APP__
 options:
   bundleIdPrefix: __BUNDLE_PREFIX__

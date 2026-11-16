@@ -5,22 +5,25 @@
 # Usage: ./deploy [-h] -p|--testflight [-n|--dry-run] [-c|--ios-config FILE]
 #
 #   -p, --testflight  upload ios-build/archive/<App>.ipa, the one the last ./build_app --archive
-#                     recorded in ios-build/archive.json, with 'xcrun altool --upload-package' on the
-#                     Mac (App Store Connect API key; Apple's documented upload CLI). Refused when
-#                     the record is missing, not from HEAD, or the .ipa changed since (sha256).
-#                     After a successful upload the local testflight tag (testflight /
-#                     <branch>/testflight; lightweight, never pushed) moves to that commit.
-#                     TestFlight lists the build once App Store Connect has processed it.
-#   -n, --dry-run     with --testflight: 'altool --validate-app' instead; nothing uploaded, the
-#                     tag does not move.
+#                     recorded in ios-build/archive.json, from this Linux machine with
+#                     ./asc-publish (the App Store Connect API build-upload endpoints:
+#                     buildUploads, buildUploadFiles, the upload operations, then uploaded=true).
+#                     No Mac involved. Refused when the record is missing, not from HEAD, the .ipa
+#                     changed since (sha256), its Info.plist disagrees with the record, its bundle
+#                     id is not the app's, or its build number is already used in App Store Connect.
+#                     Then waits (up to 30 minutes) for App Store Connect to process it: COMPLETE ->
+#                     the local testflight tag (testflight / <branch>/testflight; lightweight, never
+#                     pushed) moves to that commit; FAILED -> exit 1 with Apple's errors; still
+#                     processing at the limit -> warning, tag moved (the bytes are uploaded).
+#   -n, --dry-run     with --testflight: all of the checks above (they query App Store Connect),
+#                     nothing uploaded, the tag does not move.
 #   -c, --ios-config FILE
 #                     single-user mode (no project.config): the iOS keys, key=value.
 #
-# The upload copies the .ipa, archive-info.env, ios-mac and the API key into
-# <ios_mac_dir>/uploads/<sha>-<pid> on ios_mac_host, runs ./ios-mac upload there and deletes that
-# directory (success or failure). Keys: ios_mac_host, ios_mac_dir, ios_mac_users (who may run it;
-# default primary_user), ios_asc_key_id, ios_asc_issuer_id, ios_asc_key_path, ios_asc_app_id (the
-# app's numeric Apple ID in App Store Connect, App Information page).
+# Keys: ios_asc_key_id, ios_asc_issuer_id, ios_asc_key_path (an App Store Connect team API key;
+# the App Manager role can upload builds), ios_asc_app_id (the app's numeric Apple ID, App
+# Information page), ios_mac_users (who may run the Mac stages and deploy; default primary_user).
+# Needs python3 and openssl on PATH.
 
 set -uo pipefail
 USAGE_LINE='usage: ./deploy [-h] -p [-n] [-c FILE]'
@@ -29,12 +32,12 @@ usage() {
 $USAGE_LINE
 
 Upload the .ipa that the last ./build_app --archive recorded to App Store Connect (TestFlight)
-through the Mac, then move the local testflight tag.
+from Linux (App Store Connect API), wait for processing, then move the local testflight tag.
 
 options:
   -h, --help             show this help message and exit
-  -p, --testflight       upload the recorded .ipa (altool --upload-package on the Mac)
-  -n, --dry-run          with --testflight: validate only (altool --validate-app); upload nothing
+  -p, --testflight       upload the recorded .ipa with ./asc-publish (no Mac needed)
+  -n, --dry-run          with --testflight: run every check, upload nothing
   -c, --ios-config FILE  single-user mode: iOS keys from FILE (key=value)
 
 Details: the comment at the top of ./deploy.
@@ -72,7 +75,7 @@ icfg() {
   fi
 }
 in_list() { local x; IFS=, read -r -a _il <<<"$2"; for x in "${_il[@]}"; do [ "$(echo "$x" | tr -d ' ')" = "$1" ] && return 0; done; return 1; }
-[ "$(id -u)" -ne 0 ] || die "do not run deploy as root (the ssh login and the API key are a person's)"
+[ "$(id -u)" -ne 0 ] || die "do not run deploy as root (the API key is a person's)"
 if [ "$SINGLE_USER" = false ]; then
   _users=$(cfg ios_mac_users); _users=${_users:-$(cfg primary_user)}
   in_list "$(id -un)" "$_users" || die "deploy runs only as one of: $_users (ios_mac_users, default primary_user)"
@@ -103,50 +106,23 @@ INFO=ios-build/archive/archive-info.env
 [ -f "$INFO" ] || die "missing $INFO (written by build_app --archive)"
 [ "$(sed -n 's/^build=//p' "$INFO")" = "$R_build_number" ] || die "$INFO does not match $REC (build number)"
 
-HOST=$(icfg ios_mac_host); [ -n "$HOST" ] || die "ios_mac_host is not set"
-MDIR=$(icfg ios_mac_dir); MDIR=${MDIR:-ios-hybrid}
-[[ "$MDIR" =~ ^[A-Za-z0-9._/-]+$ ]] || die "ios_mac_dir '$MDIR' may hold only letters, digits and . _ / -"
 KID=$(icfg ios_asc_key_id); ISS=$(icfg ios_asc_issuer_id); KEY=$(icfg ios_asc_key_path); APPID=$(icfg ios_asc_app_id)
 _miss=""
-for _k in ios_asc_key_id ios_asc_issuer_id ios_asc_key_path; do [ -n "$(icfg $_k)" ] || _miss="$_miss $_k"; done
-[ "$DRY" -eq 1 ] || [ -n "$APPID" ] || _miss="$_miss ios_asc_app_id"
+for _k in ios_asc_key_id ios_asc_issuer_id ios_asc_key_path ios_asc_app_id; do [ -n "$(icfg $_k)" ] || _miss="$_miss $_k"; done
 [ -z "$_miss" ] || die "deploy --testflight needs these keys:$_miss"
-[[ -z "$APPID" || "$APPID" =~ ^[0-9]+$ ]] || die "ios_asc_app_id '$APPID' is not the numeric Apple ID"
+[[ "$APPID" =~ ^[0-9]+$ ]] || die "ios_asc_app_id '$APPID' is not the numeric Apple ID"
 [ -f "$KEY" ] && [ -r "$KEY" ] || die "ios_asc_key_path $KEY is missing or not readable by $(id -un)"
-[ -f ./ios-mac ] || die "./ios-mac missing (ships with the ios-hybrid build type)"
+[ -f ./asc-publish ] || die "./asc-publish missing (ships with the ios-hybrid build type)"
+for _bin in python3 openssl; do command -v "$_bin" >/dev/null || die "deploy needs $_bin on PATH"; done
 
-mac() { ssh -o BatchMode=yes "$HOST" "$@"; }
-if [[ "$MDIR" != /* ]]; then
-  _mh=$(mac 'printf "%s\n" "$HOME"') || die "ssh $HOST failed"
-  [[ "$_mh" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "the Mac home '$_mh' has characters this script does not quote"
-  MDIR="$_mh/$MDIR"
-fi
-UP="$MDIR/uploads/${HEAD_SHA:0:12}-$$"
-CREATED=false
-cleanup() {
-  local rc=$?
-  if [ "$CREATED" = true ] && ! mac "rm -rf '$UP'"; then
-    echo "ERROR: could not remove $HOST:$UP (it holds the API key); remove it by hand" >&2
-    [ "$rc" -ne 0 ] || rc=1
-  fi
-  exit "$rc"
-}
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
 echo "${R_bundle_id} ${R_version} (${R_build_number}) from ${R_commit:0:12} ($R_describe)"
-mac "umask 077 && mkdir -p '$UP/private_keys'" || die "cannot create $UP on $HOST"
-CREATED=true
-tar -C "$(dirname "$R_ipa")" -cf - "$(basename "$R_ipa")" | mac "tar -x -C '$UP'" || die "copying the .ipa failed"
-mac "cat > '$UP/archive-info.env'" <"$INFO" || die "copying archive-info.env failed"
-mac "cat > '$UP/ios-mac'" <./ios-mac || die "copying ios-mac failed"
-mac "umask 077 && cat > '$UP/private_keys/AuthKey_$KID.p8'" <"$KEY" || die "copying the API key failed"
-args=(--ipa "$(basename "$R_ipa")" --key-id "$KID" --issuer "$ISS" --key-file "private_keys/AuthKey_$KID.p8")
-if [ "$DRY" -eq 1 ]; then args+=(--validate-only); else args+=(--app-id "$APPID"); fi
-mac "cd '$UP' && bash ./ios-mac upload $(printf '%q ' "${args[@]}")" || die "the upload step failed on $HOST (see above)"
+args=(--upload --ipa "$R_ipa" --app-id "$APPID" --key-id "$KID" --issuer "$ISS" --key "$KEY"
+  --expect-bundle-id "$R_bundle_id" --expect-version "$R_version" --expect-build "$R_build_number")
+[ "$DRY" -eq 0 ] || args+=(--dry-run)
+python3 ./asc-publish "${args[@]}" || die "the App Store Connect upload failed (see above); $TAG not moved"
 if [ "$DRY" -eq 1 ]; then
-  echo "Dry run: validated, nothing uploaded; $TAG not moved."
+  echo "Dry run: checks passed, nothing uploaded; $TAG not moved."
   exit 0
 fi
 git tag -f "$TAG" "$R_commit" >/dev/null || die "uploaded, but could not move tag $TAG"
-echo "Uploaded. '$TAG' -> ${R_commit:0:12}. TestFlight lists build $R_build_number after processing."
+echo "Uploaded. '$TAG' -> ${R_commit:0:12}."

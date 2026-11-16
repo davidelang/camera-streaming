@@ -1,21 +1,27 @@
 #!/usr/bin/env bash
-# Tests for build-examples/ios-hybrid (build_app, deploy, ios-mac, ios-new-app, ios-template) in a
-# scratch dir from tools/scratch-dir (never /tmp), single-user mode (--ios-config), no privileges.
+# Tests for build-examples/ios-hybrid (build_app, deploy, asc-publish, ios-mac, ios-new-app,
+# ios-template, the clone's iOS setup) in a scratch dir from tools/scratch-dir (never /tmp),
+# single-user mode (--ios-config), no privileges.
 # The Mac is faked: a fake ssh runs the remote command locally with HOME=<scratch>/mac and fake
 # uname/xcodebuild/xcrun/plutil/security/sw_vers/xcode-select first on PATH, so the whole flow
-# (git archive to a run dir, XcodeGen copy, archive, .ipa back, upload, cleanup of the run dir
-# and the API key) runs for real except Apple's tools. swift is faked for the flow tests; the
-# skeleton is also built and tested with the real toolchain when one is installed
-# (IOS_TEST_TOOLS_DIR, else ios_tools_dir in this checkout's project.config), else SKIP.
+# (git archive to a run dir, XcodeGen copy, archive, a real zip .ipa back, cleanup of the run dir
+# and the API key) runs for real except Apple's tools. App Store Connect is faked by a local HTTP
+# server on 127.0.0.1 (ASC_API_BASE) that checks every token's ES256 signature with openssl
+# against a test key made here, pages its lists, takes uploads through upload operations and
+# reports processing states; asc-publish, build numbers and deploy run against it for real.
+# swift is faked for the flow tests; the skeleton is also built and tested with the real
+# toolchain when one is installed (IOS_TEST_TOOLS_DIR, else ios_tools_dir in this checkout's
+# project.config), else SKIP.
 set -uo pipefail
 canon="$(git rev-parse --show-toplevel)" || exit 1
 E="$canon/build-examples/ios-hybrid"
 T="$("$canon/tools/scratch-dir" ios-hybrid-test)" || exit 1
-trap 'rm -rf "$T"' EXIT
+ASC_PID=""
+trap '[ -z "$ASC_PID" ] || kill "$ASC_PID"; rm -rf "$T"' EXIT
 export GIT_CEILING_DIRECTORIES="$(dirname "$T")"
 export TMPDIR="$T/tmp"; mkdir -p "$TMPDIR" || exit 1   # here-documents and mktemp: not /tmp
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-unset FAKE_SWIFT_FAIL FAKE_XCB_FAIL FAKE_ALTOOL_FAIL
+unset FAKE_SWIFT_FAIL FAKE_XCB_FAIL BUILD_APP_LINUX_ONLY BUILD_APP_ASC_MAX_BUILD
 pass=0 fail=0 skip=0
 ok()   { pass=$((pass+1)); echo "ok   $*"; }
 bad()  { fail=$((fail+1)); echo "FAIL $*"; }
@@ -80,7 +86,15 @@ while [ "$#" -gt 0 ]; do case "$1" in -archivePath) ap=$2; shift ;; -exportPath)
 case "$act" in
   build) echo "** BUILD SUCCEEDED **" ;;
   archive) mkdir -p "$ap/Products" && printf 'CFBundleIdentifier=hm.lang.demo\nCFBundleShortVersionString=1.0.0\nCFBundleVersion=%s\n' "$ver" >"$ap/Info.plist" ;;
-  -exportArchive) mkdir -p "$ep" && echo "fake ipa $(date +%s%N)" >"$ep/Demo.ipa" ;;
+  -exportArchive)  # a real .ipa: zip with Payload/Demo.app/Info.plist (binary plist) from the archive
+    mkdir -p "$ep" && python3 - "$ap/Info.plist" "$ep/Demo.ipa" <<'PY'
+import os, plistlib, sys, zipfile
+kv = dict(l.strip().split("=", 1) for l in open(sys.argv[1]) if "=" in l)
+with zipfile.ZipFile(sys.argv[2], "w") as z:
+    z.writestr("Payload/Demo.app/Info.plist", plistlib.dumps(kv, fmt=plistlib.FMT_BINARY))
+    z.writestr("Payload/Demo.app/Demo", os.urandom(70000))
+PY
+    ;;
 esac
 SH
 cat >"$MB/plutil" <<'SH'
@@ -94,14 +108,148 @@ case "$1" in show-keychain-info) exit 0 ;; find-identity) echo "     0 valid ide
 SH
 cat >"$MB/xcrun" <<'SH'
 #!/bin/bash
-[ "$1" = altool ] || exit 1
-echo "altool ${*:2} | keys=$(ls "$API_PRIVATE_KEYS_DIR")" >>"$HOME/altool.log"
-[ "${FAKE_ALTOOL_FAIL:-}" != 1 ] || { echo "ERROR: fake upload failure"; exit 1; }
-echo "No errors uploading"
+echo "xcrun $*" >>"$HOME/xcrun.log"; exit 1   # present for ios-mac check; nothing may call it
 SH
 chmod 755 "$FB"/* "$MB"/* "$TOOLS/swift/current/usr/bin/swift" "$TOOLS/mac/xcodegen-2.46.0/xcodegen/bin/xcodegen"
 export FAKE_ROOT="$T" PATH="$FB:$PATH"
-printf 'fake-p8-key\n' >"$T/keys/AuthKey_ABC123.p8"; chmod 600 "$T/keys/AuthKey_ABC123.p8"
+# A real P-256 key in the .p8 (PKCS#8) form App Store Connect hands out, and its public half for the fake server.
+(umask 077 && openssl ecparam -name prime256v1 -genkey -noout -out "$T/keys/ec.pem" \
+  && openssl pkcs8 -topk8 -nocrypt -in "$T/keys/ec.pem" -out "$T/keys/AuthKey_ABC123.p8" \
+  && openssl ec -in "$T/keys/ec.pem" -pubout -out "$T/keys/pub.pem" >"$T/keys/openssl.log" 2>&1) \
+  || { echo "openssl could not make the test key: $(cat "$T/keys/openssl.log")"; exit 1; }
+KEYLINE=$(sed -n 2p "$T/keys/AuthKey_ABC123.p8")
+cp -p "$T/keys/AuthKey_ABC123.p8" "$T/keys/AuthKey_SIGN99.p8"
+
+# ---------------------------------------------------------------- fake App Store Connect
+cat >"$T/fake-asc.py" <<'PY'
+# Fake App Store Connect API for tools/test-ios-hybrid: checks every token's ES256 signature
+# with openssl against the test key, serves builds / buildUploads / apps with paging, takes a
+# build upload through its upload operations, and logs every request.
+import base64, http.server, json, os, subprocess, sys, urllib.parse
+
+STATE, PORTFILE, LOG, PUB, WORK = sys.argv[1:6]
+S = json.load(open(STATE))
+def reload():
+    S.update(json.load(open(STATE)))
+UP = {}   # build upload id -> dict
+FILES = {}
+PARTS = {}
+
+def b64d(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+def der(raw):
+    def i(b):
+        b = b.lstrip(b"\0") or b"\0"
+        if b[0] & 0x80: b = b"\0" + b
+        return b"\x02" + bytes([len(b)]) + b
+    body = i(raw[:32]) + i(raw[32:])
+    return b"\x30" + bytes([len(body)]) + body
+
+def check_token(h):
+    if not h.startswith("Bearer "): return "no bearer"
+    t = h[7:]
+    try:
+        hd, pl, sg = t.split(".")
+        head, body = json.loads(b64d(hd)), json.loads(b64d(pl))
+    except Exception as e:
+        return "malformed: %s" % e
+    if head != {"alg": "ES256", "kid": S["key_id"], "typ": "JWT"}: return "header %s" % head
+    if body.get("iss") != S["issuer"] or body.get("aud") != "appstoreconnect-v1": return "claims %s" % body
+    if not 0 < body["exp"] - body["iat"] <= 1200: return "lifetime"
+    raw = b64d(sg)
+    if len(raw) != 64: return "signature length %d" % len(raw)
+    sf = os.path.join(WORK, "sig.der")
+    open(sf, "wb").write(der(raw))
+    p = subprocess.run(["openssl", "dgst", "-sha256", "-verify", PUB, "-signature", sf], input=("%s.%s" % (hd, pl)).encode(), capture_output=True)
+    return None if p.returncode == 0 else "bad signature"
+
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def send(self, code, obj=None):
+        b = json.dumps(obj).encode() if obj is not None else b""
+        self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def err(self, code, detail):
+        self.send(code, {"errors": [{"status": str(code), "title": "fake error", "detail": detail}]})
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return self.rfile.read(n) if n else b""
+    def page(self, items, q):
+        size = int(S.get("page_size", 2)); cur = int(q.get("cursor", ["0"])[0])
+        out = {"data": items[cur:cur + size], "links": {}}
+        if cur + size < len(items):
+            qs = dict((k, v[0]) for k, v in q.items()); qs["cursor"] = str(cur + size)
+            out["links"]["next"] = "http://127.0.0.1:%d%s?%s" % (self.server.server_port, self.path.split("?")[0], urllib.parse.urlencode(qs))
+        return out
+    def handle_any(self, m):
+        u = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(u.query); p = u.path
+        data = self.body()
+        reload()
+        with open(LOG, "a") as f: f.write("%s %s\n" % (m, p))
+        if p.startswith("/part/"):
+            if "Authorization" in self.headers: return self.err(400, "upload operation got an Authorization header")
+            PARTS[p] = data; return self.send(200)
+        why = check_token(self.headers.get("Authorization", ""))
+        if why: return self.err(401, "NOT_AUTHORIZED " + why)
+        app = S["app_id"]
+        if m == "GET" and p == "/v1/apps/" + app:
+            return self.send(200, {"data": {"type": "apps", "id": app, "attributes": {"bundleId": S["bundle_id"], "name": "Demo"}}})
+        if m == "GET" and p.startswith("/v1/apps/") and p.count("/") == 3:
+            return self.err(404, "app not found")
+        if m == "GET" and p == "/v1/builds":
+            if q.get("filter[app]") != [app]: return self.err(400, "filter[app] %s" % q.get("filter[app]"))
+            return self.send(200, self.page([{"type": "builds", "id": "b%d" % i, "attributes": {"version": v}} for i, v in enumerate(S["builds"])], q))
+        if m == "GET" and p == "/v1/apps/%s/buildUploads" % app:
+            items = [{"type": "buildUploads", "id": "old%d" % i, "attributes": {"cfBundleVersion": u["v"], "state": {"state": u["state"]}}} for i, u in enumerate(S["uploads"])]
+            items += [{"type": "buildUploads", "id": k, "attributes": {"cfBundleVersion": v["v"], "state": {"state": v["state"]}}} for k, v in UP.items()]
+            return self.send(200, self.page(items, q))
+        if m == "POST" and p == "/v1/buildUploads":
+            d = json.loads(data)["data"]; a = d["attributes"]
+            if a.get("platform") != "IOS" or d["relationships"]["app"]["data"]["id"] != app: return self.err(409, "bad build upload %s" % d)
+            k = "bu%d" % (len(UP) + 1); UP[k] = {"v": a["cfBundleVersion"], "ver": a["cfBundleShortVersionString"], "state": "AWAITING_UPLOAD", "polls": 0}
+            return self.send(201, {"data": {"type": "buildUploads", "id": k}})
+        if m == "POST" and p == "/v1/buildUploadFiles":
+            d = json.loads(data)["data"]; a = d["attributes"]
+            if a["assetType"] != "ASSET" or a["uti"] != "com.apple.ipa": return self.err(409, "bad file %s" % a)
+            n = a["fileSize"]; half = n // 2; port = self.server.server_port
+            ops = [{"method": "PUT", "url": "http://127.0.0.1:%d/part/1" % port, "offset": 0, "length": half, "requestHeaders": [{"name": "Content-Type", "value": "application/octet-stream"}]},
+                   {"method": "PUT", "url": "http://127.0.0.1:%d/part/2" % port, "offset": half, "length": n - half, "requestHeaders": [{"name": "Content-Type", "value": "application/octet-stream"}]}]
+            FILES["f1"] = {"bu": d["relationships"]["buildUpload"]["data"]["id"], "size": n}
+            return self.send(201, {"data": {"type": "buildUploadFiles", "id": "f1", "attributes": {"uploadOperations": ops}}})
+        if m == "PATCH" and p == "/v1/buildUploadFiles/f1":
+            got = PARTS.get("/part/1", b"") + PARTS.get("/part/2", b"")
+            if len(got) != FILES["f1"]["size"] or not json.loads(data)["data"]["attributes"].get("uploaded"):
+                return self.err(409, "incomplete upload")
+            open(os.path.join(WORK, "uploaded.ipa"), "wb").write(got)
+            UP[FILES["f1"]["bu"]]["state"] = "PROCESSING"
+            return self.send(200, {"data": {"type": "buildUploadFiles", "id": "f1"}})
+        if m == "GET" and p.startswith("/v1/buildUploads/"):
+            k = p.rsplit("/", 1)[1]; u = UP[k]; u["polls"] += 1
+            if u["state"] == "PROCESSING" and u["polls"] >= 2: u["state"] = S.get("final_state", "COMPLETE")
+            st = {"state": u["state"], "errors": [], "warnings": []}
+            if u["state"] == "FAILED": st["errors"] = [{"code": "90062", "description": "fake rejection"}]
+            return self.send(200, {"data": {"type": "buildUploads", "id": k, "attributes": {"state": st}}})
+        return self.err(404, "fake: no route %s %s" % (m, p))
+    def do_GET(self): self.handle_any("GET")
+    def do_POST(self): self.handle_any("POST")
+    def do_PATCH(self): self.handle_any("PATCH")
+    def do_PUT(self): self.handle_any("PUT")
+
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+open(PORTFILE + ".tmp", "w").write(str(srv.server_port)); os.rename(PORTFILE + ".tmp", PORTFILE)
+srv.serve_forever()
+PY
+mkdir -p "$T/asc"
+asc_state() {  # asc_state JSON: the server rereads it on every request
+  printf '%s\n' "$1" >"$T/asc/state.json.new" && mv "$T/asc/state.json.new" "$T/asc/state.json"
+}
+ASC_OK='{"key_id":"ABC123","issuer":"11111111-2222-3333-4444-555555555555","app_id":"1234567890","bundle_id":"hm.lang.demo","builds":["3","5","1.2"],"uploads":[{"v":"7","state":"FAILED"}],"page_size":2}'
+asc_state "$ASC_OK"
+python3 "$T/fake-asc.py" "$T/asc/state.json" "$T/asc/port" "$T/asc/log" "$T/keys/pub.pem" "$T/asc" >"$T/asc/server.out" 2>&1 &
+ASC_PID=$!
+for _i in $(seq 50); do [ -s "$T/asc/port" ] && break; sleep 0.1; done
+[ -s "$T/asc/port" ] || { echo "fake App Store Connect did not start: $(cat "$T/asc/server.out")"; exit 1; }
+export ASC_API_BASE="http://127.0.0.1:$(cat "$T/asc/port")" ASC_POLL_SECONDS=0
 CFG="$T/ios.cfg"
 cat >"$CFG" <<CFG
 # test keys
@@ -133,7 +281,7 @@ P="$T/p"
 newproj "$P" || { echo "could not create the test project"; exit 1; }
 
 # ---------------------------------------------------------------- help and usage
-for s in build_app deploy ios-mac ios-new-app; do
+for s in build_app deploy asc-publish ios-mac ios-new-app; do
   run "./$s" --help
   [ "$(rc)" -eq 0 ] && head -1 "$T/out" | grep -q '^usage: ' && ! grep -qiE 'sudo|chown|chgrp' "$T/out" \
     && ok "$s --help: usage, exit 0, no sudo/chown/chgrp" || bad "$s --help: rc=$(rc) $(head -3 "$T/out")"
@@ -153,9 +301,10 @@ if [ "$(rc)" -eq 0 ] && [ -f "$P/Packages/DemoCore/Sources/DemoCore/DemoCoreMode
    && [ -f "$P/Packages/DemoCore/Tests/DemoCoreTests/DemoCoreModelTests.swift" ] \
    && [ -f "$P/App/Sources/DemoUI/ContentView.swift" ] && [ -f "$P/App/Main/DemoApp.swift" ] \
    && grep -q '^name: Demo$' "$P/project.yml" && grep -q 'PRODUCT_BUNDLE_IDENTIFIER: hm.lang.demo' "$P/project.yml" \
-   && grep -q '^\.build/' "$P/.gitignore" && [ -f "$P/.swift-format" ] \
+   && grep -q '^\.build/' "$P/.gitignore" && [ -f "$P/.swift-format" ] && [ "$(cat "$P/buildNumber.txt")" = 0 ] \
+   && python3 -c 'import plistlib,sys; d=plistlib.load(open(sys.argv[1],"rb")); assert d["NSPrivacyTracking"] is False and d["NSPrivacyAccessedAPITypes"] == []' "$P/App/Main/PrivacyInfo.xcprivacy" \
    && ! grep -rqE '__(CORE|UI|APP|BUNDLE_ID|BUNDLE_PREFIX)__' "$P/project.yml" "$P/Packages" "$P/App"; then
-  ok "ios-new-app Demo: skeleton with names and bundle id substituted"
+  ok "ios-new-app Demo: skeleton with names and bundle id substituted, buildNumber.txt 0, privacy manifest"
 else
   bad "ios-new-app Demo: rc=$(rc) $(out)"
 fi
@@ -249,77 +398,150 @@ rm -f "$P/project.config"
 # ---------------------------------------------------------------- Mac stages (fake Mac)
 : >"$T/ssh.log"
 run ./build_app --mac-build -c "$CFG"
-N=$(git -C "$P" rev-list --count HEAD)
+N=$(cat "$P/buildNumber.txt")
 if [ "$(rc)" -eq 0 ] && has 'Mac simulator build OK' && [ -x "$M/ios-hybrid/tools/xcodegen-2.46.0/bin/xcodegen" ] \
    && grep -q "xcodebuild build -project Demo.xcodeproj -scheme Demo .*generic/platform=iOS Simulator.* CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=$N " "$M/xcodebuild.log" \
    && [ -f "$P/ios-build/mac-build/logs/build.log" ] && [ -z "$(ls -A "$M/ios-hybrid/runs")" ]; then
-  ok "--mac-build: XcodeGen copied once, simulator build with build number $N, logs back, run dir removed"
+  ok "--mac-build: XcodeGen copied once, simulator build with buildNumber.txt ($N), logs back, run dir removed"
 else
   bad "--mac-build: rc=$(rc) $(tail -15 "$T/out") runs=$(ls "$M/ios-hybrid/runs" 2>&1)"
 fi
 grep -q 'Copying XcodeGen' "$T/out" && ok "first Mac run copies XcodeGen" || bad "no XcodeGen copy message"
 [ -n "$(git -C "$P" status --porcelain)" ] && bad "Mac stage left the tree dirty: $(git -C "$P" status --porcelain)" || ok "ios-build/ is ignored: tree clean after a Mac stage"
 
+# --archive: build number from App Store Connect (highest of builds 3, 5 and upload 7 = 7; "1.2" ignored).
+H0=$(git -C "$P" rev-parse HEAD); : >"$T/asc/log"
 run ./build_app --archive -c "$CFG"
 REC="$P/ios-build/archive.json"
+if [ "$(rc)" -eq 0 ] && has 'highest build number is 7' && has 'ignoring build numbers that are not plain integers: 1.2' \
+   && [ "$(git -C "$P" log -1 --format=%s)" = "buildNumber 8 (app store build)" ] && [ "$(git -C "$P" rev-parse HEAD~1)" = "$H0" ] \
+   && [ "$(git -C "$P" show --name-only --format= HEAD)" = buildNumber.txt ] && [ "$(cat "$P/buildNumber.txt")" = 8 ] \
+   && [ "$(git -C "$P" rev-parse builds)" = "$(git -C "$P" rev-parse HEAD)" ]; then
+  ok "--archive: App Store Connect max 7 -> buildNumber.txt 8 committed alone, builds tag on it"
+else
+  bad "--archive build number: rc=$(rc) $(tail -15 "$T/out") log=$(git -C "$P" log -2 --format=%s)"
+fi
+grep -q '^GET /v1/builds$' "$T/asc/log" && [ "$(grep -c '^GET /v1/builds$' "$T/asc/log")" -ge 2 ] && grep -q '^GET /v1/apps/1234567890/buildUploads$' "$T/asc/log" \
+  && ok "build-number query reads every page of builds and build uploads (signed tokens accepted)" || bad "asc log: $(cat "$T/asc/log")"
 if [ "$(rc)" -eq 0 ] && has 'Archive ready' && ! has 'Copying XcodeGen' && [ -f "$REC" ] \
-   && python3 - "$REC" "$(git -C "$P" rev-parse HEAD)" "$N" "$P" <<'PY'
+   && python3 - "$REC" "$(git -C "$P" rev-parse HEAD)" 8 "$P" <<'PY'
 import hashlib, json, sys
 d = json.load(open(sys.argv[1])); root = sys.argv[4]
 assert d["commit"] == sys.argv[2] and d["build_number"] == sys.argv[3], d
 assert d["bundle_id"] == "hm.lang.demo" and d["version"] == "1.0.0" and d["name"] == "Demo", d
 assert d["sha256"] == hashlib.sha256(open(root + "/" + d["ipa"], "rb").read()).hexdigest(), d
 PY
-then ok "--archive: .ipa back, archive.json has commit, build number, bundle id, version, sha256"
+then ok "--archive: .ipa back, archive.json has commit, build number 8, bundle id, version, sha256"
 else bad "--archive: rc=$(rc) $(tail -15 "$T/out")"; fi
-grep -q "xcodebuild archive .*-allowProvisioningUpdates -authenticationKeyPath private_keys/AuthKey_ABC123.p8 -authenticationKeyID ABC123 -authenticationKeyIssuerID 11111111-2222-3333-4444-555555555555 DEVELOPMENT_TEAM=TEAM123456 CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=$N" "$M/xcodebuild.log" \
+grep -q "xcodebuild archive .*-allowProvisioningUpdates -authenticationKeyPath private_keys/AuthKey_ABC123.p8 -authenticationKeyID ABC123 -authenticationKeyIssuerID 11111111-2222-3333-4444-555555555555 DEVELOPMENT_TEAM=TEAM123456 CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=8 " "$M/xcodebuild.log" \
   && grep -q 'xcodebuild -exportArchive .*-exportOptionsPlist out/ExportOptions.plist' "$M/xcodebuild.log" \
   && grep -q '<string>app-store-connect</string>' "$P/ios-build/archive/ExportOptions.plist" \
-  && ok "archive and export use the API key, team and app-store-connect export" || bad "archive args: $(tail -3 "$M/xcodebuild.log")"
+  && grep -q '<key>destination</key><string>export</string>' "$P/ios-build/archive/ExportOptions.plist" \
+  && ok "archive and export use the API key, team, build 8 and an app-store-connect export (no upload from the Mac)" || bad "archive args: $(tail -3 "$M/xcodebuild.log")"
 find "$M" -name 'AuthKey_*' >"$T/keys.left"; [ -z "$(ls -A "$M/ios-hybrid/runs")" ] && [ ! -s "$T/keys.left" ] \
   && ok "--archive: run dir and API key removed from the Mac" || bad "left on the Mac: $(ls "$M/ios-hybrid/runs") $(cat "$T/keys.left")"
-grep -q 'fake-p8-key' "$T/out" && bad "the key content was printed" || ok "the key content is not printed"
+grep -qF -- "$KEYLINE" "$T/out" && bad "the key content was printed" || ok "the key content is not printed"
 
+# Nothing uploaded yet: the next --archive gets 8 again and commits nothing.
+H0=$(git -C "$P" rev-parse HEAD)
 FAKE_XCB_FAIL=archive run ./build_app --archive -c "$CFG"
 find "$M" -name 'AuthKey_*' >"$T/keys.left"
 [ "$(rc)" -eq 1 ] && has 'Mac archive failed' && has 'fake archive failure' && [ -f "$P/ios-build/archive/logs/archive.log" ] \
   && [ -z "$(ls -A "$M/ios-hybrid/runs")" ] && [ ! -s "$T/keys.left" ] \
   && ok "archive failure: exit 1, log tail shown and fetched, run dir and key removed" || bad "archive failure: rc=$(rc) $(tail -8 "$T/out")"
+[ "$(git -C "$P" rev-parse HEAD)" = "$H0" ] && has 'buildNumber.txt is already 8' && ok "same App Store Connect max: buildNumber.txt already 8, no commit" || bad "re-bump: $(git -C "$P" log -2 --format=%s)"
 
-# ---------------------------------------------------------------- deploy (fake Mac)
+# Refusals before anything is committed.
+grep -v '^ios_asc_app_id=' "$CFG" >"$T/noapp.cfg"
+run ./build_app --archive -c "$T/noapp.cfg"
+[ "$(rc)" -eq 1 ] && has 'needs these keys: ios_asc_app_id' && [ "$(git -C "$P" rev-parse HEAD)" = "$H0" ] && ok "--archive without ios_asc_app_id: refused" || bad "archive no app id: rc=$(rc) $(out)"
+asc_state "${ASC_OK/\"ABC123\"/\"OTHERKEY\"}"
 run ./build_app --archive -c "$CFG"
-[ "$(rc)" -eq 0 ] || bad "re-archive for deploy: $(tail -5 "$T/out")"
+[ "$(rc)" -eq 1 ] && has 'HTTP 401' && has 'could not query App Store Connect' && [ "$(git -C "$P" rev-parse HEAD)" = "$H0" ] \
+  && ok "App Store Connect rejects the token: --archive stops before any commit or build" || bad "401: rc=$(rc) $(tail -5 "$T/out")"
+asc_state "$ASC_OK"
+mkdir -p "$T/keys/wrong" && (umask 077 && openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "$T/keys/wrong/AuthKey_ABC123.p8") \
+  || bad "openssl: second test key"
+sed "s#^ios_asc_key_path=.*#ios_asc_key_path=$T/keys/wrong/AuthKey_ABC123.p8#" "$CFG" >"$T/wrong.cfg"
+run ./build_app --archive -c "$T/wrong.cfg"
+[ "$(rc)" -eq 1 ] && has 'HTTP 401' && has 'bad signature' && [ "$(git -C "$P" rev-parse HEAD)" = "$H0" ] \
+  && ok "token signed by another key: the fake server's signature check rejects it" || bad "wrong key: rc=$(rc) $(tail -5 "$T/out")"
+printf 'ios_signing_key_id=SIGN99\n' >>"$T/half.cfg"; cat "$CFG" >>"$T/half.cfg"
+run ./build_app --archive -c "$T/half.cfg"
+[ "$(rc)" -eq 1 ] && has 'set all three of ios_signing_key_id' && ok "partial ios_signing_* keys: refused" || bad "half signing: rc=$(rc) $(out)"
+
+# The coder_user half (multi-user re-exec): the build number comes in BUILD_APP_ASC_MAX_BUILD.
+BUILD_APP_LINUX_ONLY=1 run ./build_app --archive -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'BUILD_APP_ASC_MAX_BUILD is missing' && [ "$(git -C "$P" rev-parse HEAD)" = "$H0" ] \
+  && ok "re-exec child without the invoker's build number: refused" || bad "child no max: rc=$(rc) $(out)"
+: >"$T/asc/log"
+BUILD_APP_LINUX_ONLY=1 BUILD_APP_ASC_MAX_BUILD=41 run ./build_app --archive -c "$CFG"
+[ "$(rc)" -eq 0 ] && [ "$(git -C "$P" log -1 --format=%s)" = "buildNumber 42 (app store build)" ] && [ ! -s "$T/asc/log" ] && ! has 'Mac: archive' \
+  && ok "re-exec child: buildNumber 42 from BUILD_APP_ASC_MAX_BUILD=41, no App Store Connect call, Linux stages only" || bad "child: rc=$(rc) $(tail -8 "$T/out")"
+
+# ---------------------------------------------------------------- deploy (Linux -> fake App Store Connect)
+# A separate signing key for the Mac (App Manager key on Linux, Admin key for signing).
+cat "$CFG" >"$T/sign.cfg"; printf 'ios_signing_key_id=SIGN99\nios_signing_key_issuer_id=99999999-0000-0000-0000-000000000000\nios_signing_key_path=%s\n' "$T/keys/AuthKey_SIGN99.p8" >>"$T/sign.cfg"
+run ./build_app --archive -c "$T/sign.cfg"
+[ "$(rc)" -eq 0 ] && [ "$(git -C "$P" log -1 --format=%s)" = "buildNumber 8 (app store build)" ] \
+  && grep -q "xcodebuild archive .*-authenticationKeyPath private_keys/AuthKey_SIGN99.p8 -authenticationKeyID SIGN99 -authenticationKeyIssuerID 99999999-0000-0000-0000-000000000000 .*CURRENT_PROJECT_VERSION=8 " "$M/xcodebuild.log" \
+  && ok "ios_signing_* key signs on the Mac; App Store Connect wins over a higher buildNumber.txt (42 -> 8)" || bad "signing key archive: rc=$(rc) $(tail -8 "$T/out")"
 run ./deploy -c "$CFG"
 [ "$(rc)" -eq 2 ] && has 'say what to do' && ok "deploy without --testflight: exit 2" || bad "deploy no action: rc=$(rc) $(out)"
-: >"$M/altool.log"
+: >"$T/asc/log"; : >"$T/ssh.log"
 run ./deploy --testflight --dry-run -c "$CFG"
-[ "$(rc)" -eq 0 ] && grep -q '^altool --validate-app -f Demo.ipa -t ios --apiKey ABC123 --apiIssuer 11111111-2222-3333-4444-555555555555 | keys=AuthKey_ABC123.p8$' "$M/altool.log" \
-  && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null && [ -z "$(ls -A "$M/ios-hybrid/uploads")" ] \
-  && ok "deploy --dry-run: altool --validate-app, no tag, upload dir removed" || bad "deploy dry: rc=$(rc) $(out) $(cat "$M/altool.log")"
+[ "$(rc)" -eq 0 ] && has 'ipa: hm.lang.demo 1.0.0 (8)' && has 'build 8 not used yet' && has 'nothing uploaded' \
+  && ! grep -qE '^(POST|PUT|PATCH) ' "$T/asc/log" && grep -q '^GET /v1/apps/1234567890$' "$T/asc/log" && [ ! -s "$T/ssh.log" ] \
+  && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null \
+  && ok "deploy --dry-run: .ipa, bundle id and build number checked against App Store Connect; nothing sent, no Mac, no tag" || bad "deploy dry: rc=$(rc) $(out) $(cat "$T/asc/log")"
 run ./deploy --testflight -c "$CFG"
-find "$M" -name 'AuthKey_*' >"$T/keys.left"
-[ "$(rc)" -eq 0 ] && grep -q "^altool --upload-package Demo.ipa --type ios --apple-id 1234567890 --bundle-id hm.lang.demo --bundle-short-version-string 1.0.0 --bundle-version $N --apiKey ABC123 " "$M/altool.log" \
-  && [ "$(git -C "$P" rev-parse testflight)" = "$(git -C "$P" rev-parse HEAD)" ] && [ -z "$(ls -A "$M/ios-hybrid/uploads")" ] && [ ! -s "$T/keys.left" ] \
-  && ok "deploy --testflight: altool --upload-package with app id, bundle id, version, build; testflight tag; key removed" || bad "deploy: rc=$(rc) $(out) $(tail -2 "$M/altool.log")"
+if [ "$(rc)" -eq 0 ] && has 'uploaded part 1/2' && has 'uploaded part 2/2' && has 'state: COMPLETE' \
+   && grep -q '^POST /v1/buildUploads$' "$T/asc/log" && grep -q '^POST /v1/buildUploadFiles$' "$T/asc/log" && grep -q '^PATCH /v1/buildUploadFiles/f1$' "$T/asc/log" \
+   && cmp -s "$T/asc/uploaded.ipa" "$P/ios-build/archive/export/Demo.ipa" && [ ! -s "$T/ssh.log" ] \
+   && [ "$(git -C "$P" rev-parse testflight)" = "$(git -C "$P" rev-parse HEAD)" ]; then
+  ok "deploy --testflight: build upload, both slices (byte-identical .ipa), committed, COMPLETE, testflight tag; no Mac"
+else
+  bad "deploy: rc=$(rc) $(tail -12 "$T/out") $(cat "$T/asc/log")"
+fi
+grep -qF -- "$KEYLINE" "$T/out" && bad "deploy printed the key" || ok "deploy does not print the key"
 git -C "$P" tag -d testflight >/dev/null
-FAKE_ALTOOL_FAIL=1 run ./deploy --testflight -c "$CFG"
-[ "$(rc)" -eq 1 ] && has 'fake upload failure' && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null && [ -z "$(ls -A "$M/ios-hybrid/uploads")" ] \
-  && ok "upload failure: exit 1, no tag, upload dir removed" || bad "upload failure: rc=$(rc) $(out)"
+run ./deploy --testflight -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'build number 8 is already used' && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null \
+  && ok "deploying the same build again: refused (used in App Store Connect), no tag" || bad "re-upload: rc=$(rc) $(out)"
+# The next archive sees the upload: 9.
+run ./build_app --archive -c "$CFG"
+[ "$(rc)" -eq 0 ] && [ "$(git -C "$P" log -1 --format=%s)" = "buildNumber 9 (app store build)" ] && ok "after the upload the next --archive is build 9" || bad "build 9: rc=$(rc) $(tail -5 "$T/out")"
+asc_state "${ASC_OK/\"page_size\":2/\"page_size\":2,\"final_state\":\"FAILED\"}"
+run ./deploy --testflight -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'rejected build 9' && has '90062 fake rejection' && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null \
+  && ok "processing FAILED: exit 1 with Apple's errors, no tag" || bad "failed state: rc=$(rc) $(out)"
+asc_state "${ASC_OK/hm.lang.demo/hm.lang.other}"
+run ./deploy --testflight --dry-run -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'has bundle id hm.lang.other, the .ipa has hm.lang.demo' && ok "bundle id differs from the App Store Connect app: refused" || bad "bundle: rc=$(rc) $(out)"
+asc_state "$ASC_OK"
+run ./build_app --archive -c "$CFG"
+[ "$(rc)" -eq 0 ] || bad "re-archive: $(tail -5 "$T/out")"
 cp "$P/ios-build/archive/export/Demo.ipa" "$T/ipa.bak"; echo tampered >>"$P/ios-build/archive/export/Demo.ipa"
 run ./deploy --testflight -c "$CFG"
 [ "$(rc)" -eq 1 ] && has 'changed since build_app recorded it' && ok "changed .ipa: refused" || bad "tampered: rc=$(rc) $(out)"
 cp "$T/ipa.bak" "$P/ios-build/archive/export/Demo.ipa"
+python3 - "$P/ios-build/archive.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["version"] = "9.9.9"; json.dump(d, open(sys.argv[1], "w"))
+PY
+run ./deploy --testflight --dry-run -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'expects 9.9.9' && ok ".ipa Info.plist disagrees with archive.json: refused" || bad "expect version: rc=$(rc) $(out)"
 git -C "$P" commit -q --allow-empty -m later
 run ./deploy --testflight -c "$CFG"
 [ "$(rc)" -eq 1 ] && has 'run ./build_app --archive again' && ok "archive not from HEAD: refused" || bad "stale archive: rc=$(rc) $(out)"
-grep -v '^ios_asc_app_id=' "$CFG" >"$T/noapp.cfg"
 git -C "$P" reset -q --hard HEAD~1
 run ./deploy --testflight -c "$T/noapp.cfg"
 [ "$(rc)" -eq 1 ] && has 'needs these keys: ios_asc_app_id' && ok "upload without ios_asc_app_id: refused" || bad "no app id: rc=$(rc) $(out)"
+[ ! -s "$M/xcrun.log" ] && ok "nothing ran xcrun on the Mac (no altool)" || bad "xcrun on the Mac: $(cat "$M/xcrun.log")"
 
 # ---------------------------------------------------------------- ios-mac check
 run ./ios-mac check -H fakemac
-[ "$(rc)" -eq 0 ] && has 'Mac ready for build, archive and upload' && has 'iOS SDK .*iphoneos27.0' && [ ! -e "$M/out" ] \
+[ "$(rc)" -eq 0 ] && has 'Mac ready for build and archive' && has 'iOS SDK .*iphoneos27.0' && [ ! -e "$M/out" ] \
   && ok "ios-mac check -H HOST from Linux: runs on the Mac, reports ready, writes nothing there" || bad "check: rc=$(rc) $(out)"
 run ./ios-mac build --xcodegen x
 [ "$(rc)" -eq 1 ] && has 'runs on the Mac' && ok "ios-mac build on Linux: refused" || bad "ios-mac build on linux: rc=$(rc) $(out)"
@@ -336,10 +558,41 @@ facts=$(
 _frc=$?
 [ "$_frc" -eq 0 ] && printf '%s\n' "$facts" | grep -qx -- '- \*\*Build type:\*\* ios-hybrid' \
   && printf '%s\n' "$facts" | grep -q 'Build: `./build_app --standard`' && printf '%s\n' "$facts" | grep -q 'Never `--mac-build`, `--archive` or `./deploy`' \
-  && ok "clone: ios-hybrid is a build type; facts say ./build_app --standard, never the Mac stages" || bad "clone facts (rc=$_frc): $facts"
+  && printf '%s\n' "$facts" | grep -q 'load the ios-hybrid skill' \
+  && ok "clone: ios-hybrid is a build type; facts say ./build_app --standard, never the Mac stages, and point at the skill" || bad "clone facts (rc=$_frc): $facts"
+CD="$T/clonedest"; mkdir -p "$CD"; newproj "$CD/master" || bad "clone: master"
+printf '.build/\nsandbox\n' >"$CD/master/.gitignore"
+printf 'orch_root=x\nios_asc_app_id=999\nios_team_id=T\n' >"$CD/project.config"
+cloned=$(
+  exec 2>&1
+  source "$canon/clone-orchestration-project" || exit 3
+  SOURCE=$canon BUILD_TYPE=ios-hybrid DRY=0 PRIMARY_USER=$(id -un) DEST=$CD NAME=vehicle-expenses
+  IOS_APP_ARG="" IOS_BUNDLE_ARG=hm.lang.vehicleexpenses
+  choose_ios_app
+  echo "app=$IOS_APP bundle=$IOS_BUNDLE"
+  upsert_config_key "$DEST/project.config" ios_asc_app_id ""
+  setup_ios_app
+)
+_crc=$?
+if [ "$_crc" -eq 0 ] && printf '%s\n' "$cloned" | grep -q 'app=VehicleExpenses bundle=hm.lang.vehicleexpenses' \
+   && grep -q 'PRODUCT_BUNDLE_IDENTIFIER: hm.lang.vehicleexpenses' "$CD/master/project.yml" \
+   && [ -f "$CD/master/Packages/VehicleExpensesCore/Package.swift" ] && [ -f "$CD/master/App/Main/PrivacyInfo.xcprivacy" ] \
+   && [ "$(cat "$CD/master/buildNumber.txt")" = 0 ] && grep -qx 'sandbox' "$CD/master/.gitignore" && grep -qx '/\.swiftpm-home/' "$CD/master/.gitignore" \
+   && grep -qx 'ios_asc_app_id=' "$CD/project.config" && grep -qx 'ios_team_id=T' "$CD/project.config" \
+   && printf '%s\n' "$cloned" | grep -q 'created project.yml' && ! printf '%s\n' "$cloned" | grep -q 'Next:'; then
+  ok "clone ios setup: NEW-NAME -> VehicleExpenses, ios-new-app run in master, .gitignore merged, ios_asc_app_id blanked"
+else
+  bad "clone ios setup (rc=$_crc): $cloned"
+fi
+for c in 'IOS_BUNDLE_ARG="" choose_ios_app </dev/null|pass --ios-bundle-id' 'IOS_APP_ARG=lower IOS_BUNDLE_ARG=a.b choose_ios_app|must be letters and digits' \
+         'BUILD_TYPE=none IOS_APP_ARG=X IOS_BUNDLE_ARG=a.b choose_ios_app|are for the ios-hybrid build type'; do
+  out=$(exec 2>&1; source "$canon/clone-orchestration-project"; SOURCE=$canon BUILD_TYPE=ios-hybrid NAME=my-app IOS_APP_ARG="" IOS_BUNDLE_ARG=""; eval "${c%%|*}")
+  _crc=$?
+  [ "$_crc" -eq 1 ] && printf '%s\n' "$out" | grep -q -- "${c#*|}" && ok "clone: ${c#*|} (exit 1)" || bad "clone '$c' rc=$_crc: $out"
+done
 
 # ---------------------------------------------------------------- no error swallowing
-for f in build_app deploy ios-mac ios-new-app; do
+for f in build_app deploy asc-publish ios-mac ios-new-app; do
   grep -nE '\|\| true|2>/dev/null' "$E/$f" >"$T/sw" && bad "$f swallows errors: $(cat "$T/sw")" || ok "$f: no '|| true', no '2>/dev/null'"
 done
 

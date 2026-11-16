@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""asc-publish: App Store Connect API calls of the ios-hybrid build type, run on Linux.
+
+  asc-publish --max-build-number --app-id N KEY-OPTIONS
+  asc-publish --upload --ipa FILE --app-id N [--expect-bundle-id ID] [--expect-version V]
+              [--expect-build N] [--dry-run] [--wait-minutes M] KEY-OPTIONS
+  KEY-OPTIONS: --key-id ID --issuer UUID --key AuthKey_<ID>.p8
+
+Standard library plus the openssl binary (ES256 signature of the API token); nothing else.
+Every failure prints one ERROR line and exits 1.
+
+--max-build-number prints the highest build number (CFBundleVersion) App Store Connect has
+for the app, over its builds and its build uploads (also ones still processing or failed), as
+the line "max-build-number N" (0 if there are none). build_app --archive uses N + 1. Build
+numbers that are not plain integers are listed as a warning and ignored.
+
+--upload uploads the .ipa through the App Store Connect API build-upload resources
+(POST /v1/buildUploads, POST /v1/buildUploadFiles, the returned upload operations, PATCH
+uploaded=true), then waits up to --wait-minutes (default 30; 0 = do not wait) for the upload
+state COMPLETE or FAILED. Before anything is created it reads the bundle id, version and
+build from the .ipa's Info.plist, checks them against --expect-*, checks that the app record
+has that bundle id and that the build number is not used yet. --dry-run stops after those
+checks (nothing uploaded).
+
+The API key needs a role that may upload builds (App Manager or Admin). ASC_API_BASE
+overrides https://api.appstoreconnect.apple.com (tests).
+Apple: https://developer.apple.com/documentation/appstoreconnectapi/build-uploads
+"""
+import argparse, base64, json, os, plistlib, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
+
+BASE = os.environ.get("ASC_API_BASE", "https://api.appstoreconnect.apple.com").rstrip("/")
+POLL = float(os.environ.get("ASC_POLL_SECONDS", "30"))
+KEY = {}
+_TOKEN = [None, 0.0]
+
+
+def die(msg):
+    print("asc-publish: ERROR: %s" % msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def b64url(b):
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def der_to_raw(der):
+    """ECDSA DER signature (SEQUENCE of two INTEGERs) -> r||s, 32 bytes each (JWS ES256)."""
+    def read_len(b, i):
+        n = b[i]; i += 1
+        if n & 0x80:
+            k = n & 0x7F; n = int.from_bytes(b[i:i + k], "big"); i += k
+        return n, i
+    if not der or der[0] != 0x30:
+        die("openssl returned an unexpected signature format")
+    _, i = read_len(der, 1)
+    out = b""
+    for _ in range(2):
+        if der[i] != 0x02:
+            die("openssl returned an unexpected signature format")
+        n, i = read_len(der, i + 1)
+        v = der[i:i + n].lstrip(b"\0"); i += n
+        if len(v) > 32:
+            die("openssl returned an unexpected signature format")
+        out += v.rjust(32, b"\0")
+    return out
+
+
+def token():
+    """Bearer token: ES256 JWT, 15 minutes (Apple allows at most 20), renewed after 10."""
+    now = time.time()
+    if _TOKEN[0] and now - _TOKEN[1] < 600:
+        return _TOKEN[0]
+    head = b64url(json.dumps({"alg": "ES256", "kid": KEY["id"], "typ": "JWT"}, separators=(",", ":")).encode())
+    body = b64url(json.dumps({"iss": KEY["issuer"], "iat": int(now), "exp": int(now) + 900,
+                              "aud": "appstoreconnect-v1"}, separators=(",", ":")).encode())
+    msg = ("%s.%s" % (head, body)).encode()
+    try:
+        p = subprocess.run(["openssl", "dgst", "-sha256", "-sign", KEY["path"]], input=msg, capture_output=True)
+    except FileNotFoundError:
+        die("openssl is not on PATH (it signs the App Store Connect API token)")
+    if p.returncode != 0:
+        die("openssl could not sign with %s: %s" % (KEY["path"], p.stderr.decode(errors="replace").strip()))
+    _TOKEN[0] = "%s.%s" % (msg.decode(), b64url(der_to_raw(p.stdout)))
+    _TOKEN[1] = now
+    return _TOKEN[0]
+
+
+def http(method, url, data=None, headers=None, auth=True):
+    h = dict(headers or {})
+    if auth:
+        h["Authorization"] = "Bearer " + token()
+    req = urllib.request.Request(url, data=data, method=method, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="replace")
+        detail = body[:500]
+        try:
+            errs = json.loads(body).get("errors") or []
+            if errs:
+                detail = "; ".join("%s: %s" % (x.get("title", ""), x.get("detail", "")) for x in errs)
+        except ValueError:
+            pass
+        die("%s %s -> HTTP %d: %s" % (method, url.split("?")[0], e.code, detail))
+    except urllib.error.URLError as e:
+        die("%s %s failed: %s" % (method, url.split("?")[0], e.reason))
+
+
+def api(method, path, body=None):
+    url = path if path.startswith("http") else BASE + path
+    data = None
+    headers = {}
+    if body is not None:
+        data = json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
+    _, raw = http(method, url, data, headers)
+    if not raw:
+        return {}
+    try:
+        return json.loads(raw)
+    except ValueError:
+        die("%s %s returned no JSON" % (method, path.split("?")[0]))
+
+
+def all_pages(path):
+    out, nxt = [], path
+    while nxt:
+        d = api("GET", nxt)
+        out.extend(d.get("data") or [])
+        nxt = (d.get("links") or {}).get("next")
+    return out
+
+
+def used_build_numbers(app_id):
+    """{build number string: where} over the app's builds and build uploads."""
+    q = urllib.parse.quote
+    used = {}
+    for b in all_pages("/v1/builds?filter%5Bapp%5D=" + q(app_id) + "&fields%5Bbuilds%5D=version&limit=200"):
+        v = (b.get("attributes") or {}).get("version")
+        if v:
+            used.setdefault(v, "build")
+    for u in all_pages("/v1/apps/" + q(app_id) + "/buildUploads?limit=200"):
+        a = u.get("attributes") or {}
+        v = a.get("cfBundleVersion")
+        if v:
+            used.setdefault(v, "upload (%s)" % ((a.get("state") or {}).get("state") or "?"))
+    return used
+
+
+def max_build_number(app_id):
+    used = used_build_numbers(app_id)
+    nums = [int(v) for v in used if re.fullmatch(r"[0-9]+", v)]
+    odd = sorted(v for v in used if not re.fullmatch(r"[0-9]+", v))
+    if odd:
+        print("asc-publish: WARNING: ignoring build numbers that are not plain integers: %s" % ", ".join(odd[:10]), file=sys.stderr)
+    return max(nums) if nums else 0
+
+
+def ipa_info(path):
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = [n for n in z.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", n)]
+            if len(names) != 1:
+                die("%s has %d Payload/*.app/Info.plist (need exactly 1)" % (path, len(names)))
+            pl = plistlib.loads(z.read(names[0]))
+    except (zipfile.BadZipFile, OSError) as e:
+        die("cannot read %s as an .ipa: %s" % (path, e))
+    except plistlib.InvalidFileException as e:
+        die("bad Info.plist in %s: %s" % (path, e))
+    out = {}
+    for k in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion"):
+        v = pl.get(k)
+        if not isinstance(v, str) or not v:
+            die("%s: Info.plist has no %s" % (path, k))
+        out[k] = v
+    return out
+
+
+def upload(a):
+    info = ipa_info(a.ipa)
+    bid, ver, build = info["CFBundleIdentifier"], info["CFBundleShortVersionString"], info["CFBundleVersion"]
+    for opt, want, got in (("--expect-bundle-id", a.expect_bundle_id, bid), ("--expect-version", a.expect_version, ver),
+                           ("--expect-build", a.expect_build, build)):
+        if want is not None and want != got:
+            die("the .ipa has %s, %s expects %s" % (got, opt, want))
+    print("ipa: %s %s (%s), %d bytes" % (bid, ver, build, os.path.getsize(a.ipa)))
+    app = api("GET", "/v1/apps/" + urllib.parse.quote(a.app_id) + "?fields%5Bapps%5D=bundleId,name")
+    attrs = (app.get("data") or {}).get("attributes") or {}
+    if attrs.get("bundleId") != bid:
+        die("App Store Connect app %s has bundle id %s, the .ipa has %s" % (a.app_id, attrs.get("bundleId"), bid))
+    used = used_build_numbers(a.app_id)
+    if build in used:
+        die("build number %s is already used in App Store Connect (%s); run ./build_app --archive again" % (build, used[build]))
+    print("App Store Connect: app %s (%s), build %s not used yet" % (a.app_id, attrs.get("name", "?"), build))
+    if a.dry_run:
+        print("Dry run: checks passed; nothing uploaded.")
+        return 0
+    size = os.path.getsize(a.ipa)
+    bu = api("POST", "/v1/buildUploads", {"data": {"type": "buildUploads",
+        "attributes": {"cfBundleShortVersionString": ver, "cfBundleVersion": build, "platform": "IOS"},
+        "relationships": {"app": {"data": {"type": "apps", "id": a.app_id}}}}})
+    bu_id = (bu.get("data") or {}).get("id") or die("POST /v1/buildUploads returned no id")
+    f = api("POST", "/v1/buildUploadFiles", {"data": {"type": "buildUploadFiles",
+        "attributes": {"fileName": os.path.basename(a.ipa), "fileSize": size, "assetType": "ASSET", "uti": "com.apple.ipa"},
+        "relationships": {"buildUpload": {"data": {"type": "buildUploads", "id": bu_id}}}}})
+    fd = f.get("data") or {}
+    f_id = fd.get("id") or die("POST /v1/buildUploadFiles returned no id")
+    ops = (fd.get("attributes") or {}).get("uploadOperations") or die("POST /v1/buildUploadFiles returned no uploadOperations")
+    if sum(int(o["length"]) for o in ops) != size:
+        die("the upload operations cover %d bytes, the .ipa has %d" % (sum(int(o["length"]) for o in ops), size))
+    with open(a.ipa, "rb") as fh:
+        for n, o in enumerate(ops, 1):
+            fh.seek(int(o["offset"]))
+            chunk = fh.read(int(o["length"]))
+            hdrs = {h["name"]: h["value"] for h in (o.get("requestHeaders") or [])}
+            http(o.get("method") or "PUT", o["url"], chunk, hdrs, auth=False)
+            print("uploaded part %d/%d (%d bytes)" % (n, len(ops), len(chunk)))
+    api("PATCH", "/v1/buildUploadFiles/" + f_id, {"data": {"type": "buildUploadFiles", "id": f_id, "attributes": {"uploaded": True}}})
+    print("Upload of %s %s (%s) committed (build upload %s)." % (bid, ver, build, bu_id))
+    if a.wait_minutes <= 0:
+        print("Not waiting for processing (--wait-minutes 0).")
+        return 0
+    end = time.time() + a.wait_minutes * 60
+    last = None
+    while True:
+        st = ((api("GET", "/v1/buildUploads/" + bu_id).get("data") or {}).get("attributes") or {}).get("state") or {}
+        s = st.get("state")
+        if s != last:
+            print("state: %s" % s)
+            last = s
+            for kind in ("warnings", "infos"):
+                for x in st.get(kind) or []:
+                    print("%s: %s %s" % (kind[:-1], x.get("code", ""), x.get("description", "")))
+        if s == "COMPLETE":
+            print("App Store Connect processed build %s; TestFlight lists it." % build)
+            return 0
+        if s == "FAILED":
+            die("App Store Connect rejected build %s: %s" % (build, "; ".join(
+                "%s %s" % (x.get("code", ""), x.get("description", "")) for x in st.get("errors") or []) or "no details"))
+        if time.time() >= end:
+            print("WARNING: build %s is still %s after %d minutes; App Store Connect keeps processing it (check TestFlight)."
+                  % (build, s, a.wait_minutes))
+            return 0
+        time.sleep(POLL)
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
+    ap = argparse.ArgumentParser(prog="asc-publish", description="App Store Connect API from Linux: highest build number, or upload an .ipa.",
+                                 epilog="Details: the docstring at the top of asc-publish.")
+    m = ap.add_mutually_exclusive_group()
+    m.add_argument("--max-build-number", action="store_true", help="print the app's highest build number")
+    m.add_argument("--upload", action="store_true", help="upload --ipa (checks first)")
+    ap.add_argument("--app-id", metavar="N", help="the app's Apple ID (App Store Connect, App Information)")
+    ap.add_argument("--key-id", metavar="ID", help="API key ID")
+    ap.add_argument("--issuer", metavar="UUID", help="API key issuer ID")
+    ap.add_argument("--key", metavar="FILE", help="the API key .p8")
+    ap.add_argument("--ipa", metavar="FILE", help="with --upload: the .ipa")
+    ap.add_argument("--expect-bundle-id", metavar="ID")
+    ap.add_argument("--expect-version", metavar="V")
+    ap.add_argument("--expect-build", metavar="N")
+    ap.add_argument("--dry-run", action="store_true", help="with --upload: checks only, nothing uploaded")
+    ap.add_argument("--wait-minutes", type=int, default=30, metavar="M", help="wait for processing (default 30; 0 = no)")
+    a = ap.parse_args()
+    if not (a.max_build_number or a.upload):
+        ap.error("say what to do: --max-build-number or --upload")
+    missing = [o for o, v in (("--app-id", a.app_id), ("--key-id", a.key_id), ("--issuer", a.issuer), ("--key", a.key)) if not v]
+    if missing:
+        ap.error("missing: " + " ".join(missing))
+    if not re.fullmatch(r"[0-9]+", a.app_id):
+        die("--app-id %s is not the numeric Apple ID" % a.app_id)
+    if not (os.path.isfile(a.key) and os.access(a.key, os.R_OK)):
+        die("API key %s is missing or not readable" % a.key)
+    KEY.update(id=a.key_id, issuer=a.issuer, path=a.key)
+    if a.max_build_number:
+        print("max-build-number %d" % max_build_number(a.app_id))
+        return 0
+    if not a.ipa:
+        die("--upload needs --ipa")
+    if not os.path.isfile(a.ipa):
+        die("no .ipa at %s" % a.ipa)
+    return upload(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

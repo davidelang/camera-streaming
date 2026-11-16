@@ -2,7 +2,7 @@
 # ios-mac: the only code that runs on the Mac for the ios-hybrid build type.
 # Authoritative copy: orchestration-example/build-examples/ios-hybrid/ios-mac
 #
-# build_app and deploy copy the committed project (git archive of the built commit), this script
+# build_app copies the committed project (git archive of the built commit), this script
 # included, into a fresh run directory on the Mac over ssh, run one subcommand there, copy out/
 # back and delete the run directory (and the API key in it). Nothing is installed on the Mac:
 # XcodeGen is copied per run from the Linux install (tools/install-ios-tools) into
@@ -21,8 +21,7 @@
 #                            App Store Connect API key, -allowProvisioningUpdates), export for
 #                            App Store Connect to out/export/*.ipa; out/archive-info.env records
 #                            bundle id, version and build of the archive
-#   upload   --ipa FILE --key-id ID --issuer ID --key-file FILE --app-id N [--validate-only]
-#                            xcrun altool --upload-package (or --validate-app) with the API key
+# The Mac only archives, signs and exports: ./deploy uploads the .ipa from Linux (asc-publish).
 # Logs go to out/logs/<step>.log; on failure the last 40 lines are printed.
 #
 # From Linux:  ./ios-mac check [-H HOST]   runs the check on HOST (default: ios_mac_host= from
@@ -30,19 +29,18 @@
 
 set -euo pipefail
 
-usage_line='usage: ./ios-mac [-h] check [-H HOST] | build ... | archive ... | upload ...'
+usage_line='usage: ./ios-mac [-h] check [-H HOST] | build ... | archive ...'
 usage() {
   cat <<USAGE
 $usage_line
 
-The Mac side of the ios-hybrid build type. build_app and deploy run it on the Mac over ssh;
+The Mac side of the ios-hybrid build type. build_app runs it on the Mac over ssh;
 run './ios-mac check' from Linux to see what the Mac has and lacks.
 
 subcommands:
   check      report Xcode, license, iOS platform, keychain, signing identities, disk (installs nothing)
   build      xcodegen + unsigned iOS Simulator build (build_app --mac-build)
   archive    xcodegen + signed archive + App Store export (build_app --archive)
-  upload     altool upload or validation of an .ipa (deploy --testflight)
 
 options:
   -h, --help   show this help message and exit
@@ -57,12 +55,12 @@ bad_usage() { echo "$usage_line" >&2; echo "ios-mac: error: $1" >&2; exit 2; }
 [ "$#" -ge 1 ] || bad_usage "a subcommand is required"
 case "$1" in
   -h|--help) usage; exit 0 ;;
-  check|build|archive|upload) CMD=$1; shift ;;
+  check|build|archive) CMD=$1; shift ;;
   -*) bad_usage "unrecognized option: $1" ;;
   *) bad_usage "unknown subcommand: $1" ;;
 esac
 
-XCODEGEN="" DERIVED="" BUILD_NUMBER="" DESCRIBE="" TEAM="" KEY_ID="" ISSUER="" KEY_FILE="" IPA="" APP_ID="" VALIDATE=0 HOST=""
+XCODEGEN="" DERIVED="" BUILD_NUMBER="" DESCRIBE="" TEAM="" KEY_ID="" ISSUER="" KEY_FILE="" HOST=""
 need_val() { [ "$#" -ge 2 ] && [ -n "$2" ] || bad_usage "$1 needs a value"; }
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -76,9 +74,6 @@ while [ "$#" -gt 0 ]; do
     --key-id) need_val "$@"; KEY_ID=$2; shift 2 ;;
     --issuer) need_val "$@"; ISSUER=$2; shift 2 ;;
     --key-file) need_val "$@"; KEY_FILE=$2; shift 2 ;;
-    --ipa) need_val "$@"; IPA=$2; shift 2 ;;
-    --app-id) need_val "$@"; APP_ID=$2; shift 2 ;;
-    --validate-only) VALIDATE=1; shift ;;
     *) bad_usage "unrecognized option: $1" ;;
   esac
 done
@@ -160,7 +155,7 @@ check)
     if p=$(command -v "$t"); then item "$t" "$p"; else missing "$t" "not on PATH"; fi
   done
   [ "$miss" -eq 0 ] || { echo "Missing items above."; exit 1; }
-  echo "Mac ready for build, archive and upload."
+  echo "Mac ready for build and archive."
   ;;
 build)
   need XCODEGEN DERIVED BUILD_NUMBER DESCRIBE
@@ -208,24 +203,5 @@ PLIST
   [ "$bld" = "$BUILD_NUMBER" ] || die "archive build number is $bld, expected $BUILD_NUMBER"
   printf 'ipa=%s\nbundle_id=%s\nversion=%s\nbuild=%s\nname=%s\n' "${1#out/}" "$bid" "$ver" "$bld" "$name" >out/archive-info.env
   echo "Archive of $name OK: $bid $ver ($bld), ${1#out/}"
-  ;;
-upload)
-  need IPA KEY_ID ISSUER KEY_FILE
-  [ -f "$IPA" ] || die "no .ipa at $IPA"
-  [ -r "$KEY_FILE" ] || die "API key $KEY_FILE is not readable"
-  case "$(basename "$KEY_FILE")" in "AuthKey_$KEY_ID.p8") ;; *) die "key file must be named AuthKey_$KEY_ID.p8 (altool looks it up by name)" ;; esac
-  keys_dir=$(cd "$(dirname "$KEY_FILE")" && pwd)
-  if [ "$VALIDATE" -eq 1 ]; then
-    API_PRIVATE_KEYS_DIR=$keys_dir run_logged validate xcrun altool --validate-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
-    echo "Validated $IPA (nothing uploaded)"
-  else
-    need APP_ID
-    [ -f archive-info.env ] || die "no archive-info.env next to the upload"
-    bid=$(sed -n 's/^bundle_id=//p' archive-info.env); ver=$(sed -n 's/^version=//p' archive-info.env); bld=$(sed -n 's/^build=//p' archive-info.env)
-    API_PRIVATE_KEYS_DIR=$keys_dir run_logged upload xcrun altool --upload-package "$IPA" --type ios \
-      --apple-id "$APP_ID" --bundle-id "$bid" --bundle-short-version-string "$ver" --bundle-version "$bld" \
-      --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
-    echo "Uploaded $bid $ver ($bld) to App Store Connect; TestFlight shows it after processing"
-  fi
   ;;
 esac

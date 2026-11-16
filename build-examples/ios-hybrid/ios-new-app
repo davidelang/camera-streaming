@@ -12,11 +12,16 @@
 #   project.yml                       XcodeGen spec (the Xcode project is generated on the Mac)
 #   Packages/NAMECore/                pure-Swift logic + tests (built and tested on Linux)
 #   App/Package.swift, App/Sources/NAMEUI/   the SwiftUI layer as a package
-#   App/Main/                         the @main app and Assets.xcassets (add a 1024x1024 AppIcon PNG)
+#   App/Main/                         the @main app, Assets.xcassets (add a 1024x1024 AppIcon PNG)
+#                                     and PrivacyInfo.xcprivacy (the privacy manifest; fill it in)
+#   buildNumber.txt                   0; build_app --archive sets it from App Store Connect
 #   .swift-format                     lint settings used by build_app
 #   .gitignore                        the generated paths are appended (lines already there are kept)
 # Refuses to overwrite: any target file that already exists stops it before anything is written.
 # Nothing is committed: it prints the build_app command that commits the new files.
+# clone-orchestration-project --build-type ios-hybrid runs it in master and commits the result.
+# The rest (porting Android code, icon, permission strings, privacy manifest, store metadata) is
+# in the ios-hybrid skill: .grok/skills/ios-hybrid/SKILL.md.
 
 set -euo pipefail
 USAGE_LINE='usage: ./ios-new-app [-h] NAME BUNDLE_ID'
@@ -91,6 +96,6 @@ for f in "${FILES[@]}"; do
 done
 printf 'created: %s\n' "${created[@]}"
 echo
-echo "Next: add a 1024x1024 PNG to App/Main/Assets.xcassets/AppIcon.appiconset (and its filename to"
-echo "Contents.json) before --archive, then commit and build on Linux:"
+echo "Next: commit and build on Linux:"
 echo "  ./build_app --standard \"iOS skeleton for $NAME\" ${created[*]}"
+echo "Before --archive: app icon, permission strings, privacy manifest (the ios-hybrid skill)."

@@ -29,13 +29,19 @@
 #   coder_user to ios_mac_users and give it an ssh login to the Mac and read access to the key.
 #
 # Versions: CFBundleShortVersionString is MARKETING_VERSION in project.yml (edit it to release a
-# new version). The build number (CURRENT_PROJECT_VERSION) is 'git rev-list --count HEAD' of the
-# built commit, so it rises with history and needs no commit. 'git describe' is passed as the
-# build setting IOS_HYBRID_DESCRIBE (the template puts it in Info.plist as GitDescribe).
+# new version). The build number (CFBundleVersion) is the integer in the tracked buildNumber.txt.
+# --archive takes it from App Store Connect, like the Android Play build takes versionCode from
+# Play: before any re-exec, the invoker (who can read the API key) asks App Store Connect for the
+# app's highest build number over all builds and uploads (./asc-publish --max-build-number); the
+# Linux stages then set buildNumber.txt to that plus one and commit it alone as
+# "buildNumber N (app store build)" when it changed, so archives from several machines never
+# reuse a number. If a later step fails that commit stays (gaps are fine). --mac-build uses the
+# file as it is. 'git describe' is passed as IOS_HYBRID_DESCRIBE (Info.plist GitDescribe).
 #
 # Order of work: checks (config, Mac access when a Mac stage is selected, toolchain, permissions),
-# commit phase (the named files; generated paths are never committed), integrity check (clean
-# tree), Linux stages, builds tag (builds / <branch>/builds), then the Mac stages.
+# --archive: App Store Connect build-number query, commit phase (the named files; generated
+# paths are never committed), integrity check (clean tree), --archive: buildNumber.txt bump
+# commit, Linux stages, builds tag (builds / <branch>/builds), then the Mac stages.
 #
 # Multi-user mode (a smudged project.config): the Linux stages run as coder_user (re-exec through
 # 'sudo -n -u <coder_user> /usr/bin/env', carrying the invoker's git identity); SwiftPM's outputs
@@ -50,8 +56,10 @@
 #
 # project.config keys (see project.config.example): ios_tools_dir (else swift on PATH),
 # ios_swift_sdks_dir (--ui), ios_mac_host, ios_mac_dir (default ios-hybrid), ios_mac_users,
-# ios_team_id, ios_asc_key_id, ios_asc_issuer_id, ios_asc_key_path (--archive), plus
-# coder_user, primary_user, planning_user.
+# ios_team_id, ios_asc_key_id, ios_asc_issuer_id, ios_asc_key_path, ios_asc_app_id (--archive:
+# build-number query; also the signing key unless ios_signing_key_id, ios_signing_key_issuer_id,
+# ios_signing_key_path name another key for the Mac, e.g. an Admin key for cloud signing while
+# the Linux key is App Manager), plus coder_user, primary_user, planning_user.
 
 set -uo pipefail
 XCODEGEN_VERSION=2.46.0   # keep in sync with tools/install-ios-tools
@@ -115,7 +123,7 @@ elif grep -Eq '^[A-Za-z_][A-Za-z0-9_]*=.*@@[A-Za-z_][A-Za-z0-9_]*@@' project.con
   SINGLE_USER=true; SINGLE_USER_WHY="project.config has unsmudged @@TOKEN@@ values (not set up by setup-project)"
 fi
 cfg() { [ -f project.config ] || return 0; sed -n "s/^$1=//p" project.config | tr -d '\r' | head -1; }
-IOS_KEYS="ios_tools_dir ios_swift_sdks_dir ios_mac_host ios_mac_dir ios_mac_users ios_team_id ios_asc_key_id ios_asc_issuer_id ios_asc_key_path ios_asc_app_id"
+IOS_KEYS="ios_tools_dir ios_swift_sdks_dir ios_mac_host ios_mac_dir ios_mac_users ios_team_id ios_asc_key_id ios_asc_issuer_id ios_asc_key_path ios_asc_app_id ios_signing_key_id ios_signing_key_issuer_id ios_signing_key_path"
 if [ -n "$IOS_CONFIG" ]; then
   [ "$SINGLE_USER" = true ] || die "--ios-config is for single-user mode; this worktree's project.config holds the iOS keys"
   [ -f "$IOS_CONFIG" ] && [ -r "$IOS_CONFIG" ] || die "--ios-config $IOS_CONFIG is not a readable file"
@@ -152,7 +160,7 @@ in_list() { local x; IFS=, read -r -a _il <<<"$2"; for x in "${_il[@]}"; do [ "$
 require_named_branch "the builds tag (builds / <branch>/builds)" >/dev/null
 
 # --- Mac stage preflight (invoker side), before anything is committed or built.
-MAC_HOST="" MAC_DIR="" XCODEGEN_LOCAL="" ASC_KEY="" ASC_KEY_ID="" ASC_ISSUER="" TEAM_ID=""
+MAC_HOST="" MAC_DIR="" XCODEGEN_LOCAL="" SIGN_KEY="" SIGN_KEY_ID="" SIGN_ISSUER="" TEAM_ID="" ASC_MAX=""
 if [ "$MAC_STAGES" = true ] && [ "$LINUX_ONLY" != 1 ]; then
   if [ "$SINGLE_USER" = false ]; then
     _users=$(cfg ios_mac_users); _users=${_users:-$(cfg primary_user)}
@@ -168,13 +176,26 @@ if [ "$MAC_STAGES" = true ] && [ "$LINUX_ONLY" != 1 ]; then
   [ -f "$XCODEGEN_LOCAL/bin/xcodegen" ] || die "no XcodeGen $XCODEGEN_VERSION at $XCODEGEN_LOCAL (run tools/install-ios-tools)"
   command -v ssh >/dev/null || die "ssh is not on PATH"
   if [ "$ARCHIVE" = true ]; then
-    TEAM_ID=$(icfg ios_team_id); ASC_KEY_ID=$(icfg ios_asc_key_id); ASC_ISSUER=$(icfg ios_asc_issuer_id); ASC_KEY=$(icfg ios_asc_key_path)
     _miss=""
-    for _k in ios_team_id ios_asc_key_id ios_asc_issuer_id ios_asc_key_path; do [ -n "$(icfg $_k)" ] || _miss="$_miss $_k"; done
+    for _k in ios_team_id ios_asc_key_id ios_asc_issuer_id ios_asc_key_path ios_asc_app_id; do [ -n "$(icfg $_k)" ] || _miss="$_miss $_k"; done
     [ -z "$_miss" ] || die "--archive needs these keys:$_miss"
-    [[ "$ASC_KEY" == /* ]] || die "ios_asc_key_path must be absolute: $ASC_KEY"
-    [ -f "$ASC_KEY" ] && [ -r "$ASC_KEY" ] || die "ios_asc_key_path $ASC_KEY is missing or not readable by $(id -un)"
-    _m=$(stat -L -c %a "$ASC_KEY"); [ "${_m: -1}" = 0 ] || echo "WARNING: $ASC_KEY is mode $_m (world-accessible)" >&2
+    TEAM_ID=$(icfg ios_team_id)
+    check_key() {  # check_key CONFIG-KEY PATH
+      [[ "$2" == /* ]] || die "$1 must be absolute: $2"
+      [ -f "$2" ] && [ -r "$2" ] || die "$1 $2 is missing or not readable by $(id -un)"
+      local m; m=$(stat -L -c %a "$2") || die "cannot stat $2"
+      [ "${m: -1}" = 0 ] || echo "WARNING: $2 is mode $m (world-accessible)" >&2
+    }
+    check_key ios_asc_key_path "$(icfg ios_asc_key_path)"
+    SIGN_KEY_ID=$(icfg ios_signing_key_id); SIGN_ISSUER=$(icfg ios_signing_key_issuer_id); SIGN_KEY=$(icfg ios_signing_key_path)
+    if [ -n "$SIGN_KEY_ID$SIGN_ISSUER$SIGN_KEY" ]; then
+      [ -n "$SIGN_KEY_ID" ] && [ -n "$SIGN_ISSUER" ] && [ -n "$SIGN_KEY" ] || die "set all three of ios_signing_key_id, ios_signing_key_issuer_id, ios_signing_key_path, or none"
+      check_key ios_signing_key_path "$SIGN_KEY"
+    else
+      SIGN_KEY_ID=$(icfg ios_asc_key_id); SIGN_ISSUER=$(icfg ios_asc_issuer_id); SIGN_KEY=$(icfg ios_asc_key_path)
+    fi
+    [ -f "$_BA_DIR/asc-publish" ] || die "$_BA_DIR/asc-publish missing (ships with the ios-hybrid build type)"
+    for _bin in python3 openssl; do command -v "$_bin" >/dev/null || die "--archive needs $_bin on PATH (App Store Connect query)"; done
     _b=$(require_named_branch "--archive") || exit 1
     if git rev-parse -q --verify "refs/tags/${_b}-start" >/dev/null; then
       die "branch '$_b' has tag ${_b}-start, so this is a testing version; archive from a branch without one (e.g. master)"
@@ -183,6 +204,19 @@ if [ "$MAC_STAGES" = true ] && [ "$LINUX_ONLY" != 1 ]; then
   echo "Checking ssh to $MAC_HOST"
   _out=$(ssh -o BatchMode=yes "$MAC_HOST" 'uname -s' 2>&1) || die "ssh $MAC_HOST failed: $_out"
   [ "$_out" = Darwin ] || die "$MAC_HOST is not a Mac (uname -s: $_out)"
+  if [ "$ARCHIVE" = true ]; then
+    # Build number from App Store Connect, as the invoker (coder_user never opens the key).
+    echo "Querying App Store Connect for the highest build number as $(id -un)..."
+    _line=$("$_BA_DIR/asc-publish" --max-build-number --app-id "$(icfg ios_asc_app_id)" --key-id "$(icfg ios_asc_key_id)" \
+      --issuer "$(icfg ios_asc_issuer_id)" --key "$(icfg ios_asc_key_path)") || die "could not query App Store Connect for the build number (see above); nothing built or committed"
+    [[ "$_line" =~ ^max-build-number\ ([0-9]+)$ ]] || die "unexpected answer from asc-publish: $_line"
+    ASC_MAX=${BASH_REMATCH[1]}
+    echo "App Store Connect highest build number is $ASC_MAX; this archive will be build $((ASC_MAX + 1))."
+  fi
+fi
+if [ "$LINUX_ONLY" = 1 ] && [ "$ARCHIVE" = true ]; then
+  ASC_MAX=${BUILD_APP_ASC_MAX_BUILD:-}
+  [[ "$ASC_MAX" =~ ^[0-9]+$ ]] || die "BUILD_APP_ASC_MAX_BUILD is missing or not an integer (got '$ASC_MAX'): the App Store Connect query runs as the invoker before the re-exec"
 fi
 
 # --- Multi-user: the Linux stages run as coder_user.
@@ -201,7 +235,7 @@ else
     _child=(sudo -n -u "$CODER_USER" /usr/bin/env
       GIT_AUTHOR_NAME="$INVOKER_NAME" GIT_AUTHOR_EMAIL="$INVOKER_EMAIL"
       GIT_COMMITTER_NAME="$INVOKER_NAME" GIT_COMMITTER_EMAIL="$INVOKER_EMAIL"
-      BUILD_APP_INVOKER="$(id -un)" BUILD_APP_LINUX_ONLY=1 "$0" ${_BA_ARGV[@]+"${_BA_ARGV[@]}"})
+      BUILD_APP_INVOKER="$(id -un)" BUILD_APP_LINUX_ONLY=1 ${ASC_MAX:+BUILD_APP_ASC_MAX_BUILD="$ASC_MAX"} "$0" ${_BA_ARGV[@]+"${_BA_ARGV[@]}"})
     if [ "$MAC_STAGES" = false ]; then exec "${_child[@]}"; fi
     "${_child[@]}" || exit $?
     LINUX_DONE=true
@@ -341,6 +375,23 @@ if [ "${LINUX_DONE:-false}" != true ]; then
     exit 1
   fi
 
+  # --archive: buildNumber.txt = App Store Connect's highest + 1, committed alone when it changed.
+  if [ "$ARCHIVE" = true ]; then
+    [ -n "$(git ls-files -- buildNumber.txt)" ] || die "--archive needs a tracked buildNumber.txt (one integer; ./ios-new-app creates it)"
+    _old=$(tr -d '[:space:]' <buildNumber.txt) || die "cannot read buildNumber.txt"
+    [[ "$_old" =~ ^[0-9]+$ ]] || die "buildNumber.txt is '$_old', not an integer"
+    NEW_BUILD=$((ASC_MAX + 1))
+    [ "$_old" -le "$NEW_BUILD" ] || echo "NOTE: buildNumber.txt is $_old, higher than App Store Connect's $ASC_MAX; using App Store Connect as truth ($NEW_BUILD)."
+    if [ "$_old" != "$NEW_BUILD" ]; then
+      printf '%s\n' "$NEW_BUILD" >buildNumber.txt || die "cannot write buildNumber.txt"
+      git add -- buildNumber.txt || die "git add buildNumber.txt failed"
+      git commit -q -m "buildNumber $NEW_BUILD (app store build)" -- buildNumber.txt || die "could not commit buildNumber.txt"
+      echo "Committed $(git rev-parse --short HEAD): buildNumber $NEW_BUILD (app store build)"
+    else
+      echo "buildNumber.txt is already $NEW_BUILD."
+    fi
+  fi
+
   mapfile -t PKGS < <(git ls-files -- 'Packages/*/Package.swift' | sed 's#/Package.swift$##' | grep -E '^Packages/[^/]+$')
   [ "${#PKGS[@]}" -gt 0 ] || die "no tracked Packages/<Name>/Package.swift (create the skeleton with ./ios-new-app)"
   if [ "$UI" = true ]; then
@@ -388,7 +439,9 @@ fi
 TAG_NAME=$(moving_tag_name builds) || exit 1
 [ "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG_NAME^{commit}")" ] || die "HEAD is not the commit the Linux stages just built ($TAG_NAME)"
 SHA=$(git rev-parse HEAD) || exit 1
-BUILD_NUMBER=$(git rev-list --count HEAD) || exit 1
+BUILD_NUMBER=$(git show HEAD:buildNumber.txt) || die "the Mac stages need a committed buildNumber.txt (./ios-new-app creates it)"
+BUILD_NUMBER=${BUILD_NUMBER//[[:space:]]/}
+[[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || die "buildNumber.txt at HEAD is '$BUILD_NUMBER', not an integer"
 DESCRIBE=$(git describe --always --exclude '*+*') || exit 1
 APP_NAME=$(git show HEAD:project.yml | sed -n 's/^name:[[:space:]]*//p' | head -1 | tr -d "\"'\r")
 [[ "$APP_NAME" =~ ^[A-Za-z0-9_-]+$ ]] || die "project.yml (committed) has no plain 'name:' line"
@@ -442,9 +495,9 @@ if [ "$MAC_BUILD" = true ]; then
 fi
 if [ "$ARCHIVE" = true ]; then
   echo "=== Mac: archive of $APP_NAME (build $BUILD_NUMBER, $DESCRIBE) ==="
-  _kf="private_keys/AuthKey_$ASC_KEY_ID.p8"
-  mac "umask 077 && mkdir -p '$RUN/private_keys' && cat > '$RUN/$_kf'" <"$ASC_KEY" || die "copying the API key to $MAC_HOST failed"
-  mac_tty "cd '$RUN' && bash ./ios-mac archive $(q "${COMMON[@]}" --team "$TEAM_ID" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER" --key-file "$_kf")"; _rc=$?
+  _kf="private_keys/AuthKey_$SIGN_KEY_ID.p8"
+  mac "umask 077 && mkdir -p '$RUN/private_keys' && cat > '$RUN/$_kf'" <"$SIGN_KEY" || die "copying the signing API key to $MAC_HOST failed"
+  mac_tty "cd '$RUN' && bash ./ios-mac archive $(q "${COMMON[@]}" --team "$TEAM_ID" --key-id "$SIGN_KEY_ID" --issuer "$SIGN_ISSUER" --key-file "$_kf")"; _rc=$?
   mac "rm -f '$RUN/$_kf'" || echo "ERROR: could not remove the API key copy now; the run directory is removed below" >&2
   fetch_out archive
   [ "$_rc" -eq 0 ] || die "Mac archive failed (logs in ios-build/archive/logs)"
