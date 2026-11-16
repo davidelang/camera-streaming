@@ -34,7 +34,8 @@
 # PREFIX defaults to ~/.local/share/ios-hybrid. build_app (which runs as coder_user) needs every
 # directory on the way to PREFIX to be searchable by that user; the script warns when an
 # existing directory on the way is not searchable by others.
-# --dry-run prints the plan, sizes, space and package checks, writes and downloads nothing, and
+# --dry-run prints the plan, sizes, space and package checks, downloads nothing, writes nothing
+# but a short-lived PREFIX/.check (TMPDIR for checking an existing install), and
 # exits 1 when the real run would stop.
 # After a run, set ios_tools_dir=PREFIX in project.config (see project.config.example).
 
@@ -159,10 +160,20 @@ SCRATCH="$PREFIX/.scratch"
 # --- what is already there
 # A toolchain unpacked by an earlier run carries .verified (the signing key fingerprint). It is
 # not downloaded again; if it does not run (usually missing distro packages) the run stops here.
+# swift and xtool leave files in TMPDIR (else /tmp), even for --version and 'sdk status'; checks
+# of an existing install point TMPDIR at PREFIX/.check and remove it afterwards.
+in_check_tmp() {  # in_check_tmp CMD [ARG...]
+  local d="$PREFIX/.check" rc
+  mkdir -p -- "$d" || { echo "install-ios-tools: ERROR: cannot create $d" >&2; return 1; }
+  TMPDIR="$d" XTL_TMPDIR="$d" "$@"
+  rc=$?
+  rm -rf -- "$d" || { echo "install-ios-tools: ERROR: could not remove $d" >&2; return 1; }
+  return "$rc"
+}
 SWIFT_OUT=""
 swift_ok() {
   [ -f "$SWIFT_DIR/.verified" ] && [ -x "$SWIFT_DIR/usr/bin/swift" ] || return 1
-  if ! SWIFT_OUT=$("$SWIFT_DIR/usr/bin/swift" --version 2>&1); then
+  if ! SWIFT_OUT=$(in_check_tmp "$SWIFT_DIR/usr/bin/swift" --version 2>&1); then
     return 2
   fi
   case "$SWIFT_OUT" in *"Swift version $SWIFT_VERSION "*) return 0 ;; esac
@@ -179,7 +190,7 @@ SDK_STATUS=""
 if [ -n "$XIP" ]; then
   NEED_SDK=1
   if xtool_ok && [ "$NEED_SWIFT" -eq 0 ]; then
-    SDK_STATUS=$(PATH="$SWIFT_DIR/usr/bin:$PATH" "$XTOOL_DIR/AppRun" sdk status)
+    SDK_STATUS=$(PATH="$SWIFT_DIR/usr/bin:$PATH" in_check_tmp "$XTOOL_DIR/AppRun" sdk status) || die "xtool sdk status failed: $SDK_STATUS"
     case "$SDK_STATUS" in "Not installed"*) ;; *) NEED_SDK=0 ;; esac
   fi
 fi
@@ -354,8 +365,10 @@ printf 'public func greet() -> String { "hello" }\n' >"$H/Sources/Hello/Hello.sw
 printf 'import Testing\n@testable import Hello\n\n@Test func greets() { #expect(greet() == "hello") }\n' >"$H/Tests/HelloTests/HelloTests.swift"
 SW="$SWIFT_DIR/usr/bin/swift"
 SPM_PATHS=(--package-path "$H" --scratch-path "$H/.build" --cache-path "$SCRATCH/spm-cache" --config-path "$SCRATCH/spm-config" --security-path "$SCRATCH/spm-security")
-"$SW" build "${SPM_PATHS[@]}" || die "swift build of a one-file package failed (missing distro packages? see above)"
-"$SW" test "${SPM_PATHS[@]}" || die "swift test of a one-file package failed"
+# --build-system native: the default Swift Build engine starts the compiler without TMPDIR, so
+# macro expansions (#expect) would land in /tmp/swift-generated-sources.
+"$SW" build --build-system native "${SPM_PATHS[@]}" || die "swift build of a one-file package failed (missing distro packages? see above)"
+"$SW" test --build-system native "${SPM_PATHS[@]}" || die "swift test of a one-file package failed"
 "$SW" format lint --strict --recursive "$H/Sources" || die "swift format lint failed on a one-line file"
 echo "Toolchain ok: $("$SW" --version 2>&1 | head -1)"
 
@@ -389,7 +402,7 @@ if [ "$WITH_XTOOL" -eq 1 ]; then
 fi
 
 if [ "$NEED_SDK" -eq 1 ]; then
-  SDK_STATUS=$(PATH="$SWIFT_DIR/usr/bin:$PATH" "$XTOOL_DIR/AppRun" sdk status)
+  SDK_STATUS=$(PATH="$SWIFT_DIR/usr/bin:$PATH" "$XTOOL_DIR/AppRun" sdk status) || die "xtool sdk status failed: $SDK_STATUS"
   case "$SDK_STATUS" in
     "Not installed"*)
       mkdir -m 700 -- "$SCRATCH/xtool-tmp"
@@ -398,7 +411,7 @@ if [ "$NEED_SDK" -eq 1 ]; then
       if [ "$SLIM" -eq 1 ]; then slim=(--slim); fi
       PATH="$SWIFT_DIR/usr/bin:$PATH" XTL_TMPDIR="$SCRATCH/xtool-tmp" TMPDIR="$SCRATCH/xtool-tmp" \
         "$XTOOL_DIR/AppRun" sdk install ${slim[@]+"${slim[@]}"} "$XIP" || die "xtool sdk install failed ($XIP kept)"
-      SDK_STATUS=$(PATH="$SWIFT_DIR/usr/bin:$PATH" "$XTOOL_DIR/AppRun" sdk status)
+      SDK_STATUS=$(PATH="$SWIFT_DIR/usr/bin:$PATH" "$XTOOL_DIR/AppRun" sdk status) || die "xtool sdk status failed: $SDK_STATUS"
       case "$SDK_STATUS" in "Not installed"*) die "xtool sdk install finished but xtool sdk status says: $SDK_STATUS" ;; esac
       ;;
   esac
