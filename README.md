@@ -26,8 +26,10 @@ Create `git_home/<new-name>/` on branch `orchestration` (this managing tree, wit
 The script copies the app framework into it: `run-*`, the rules, `TODO.md`,
 and `ENGINEERING_LOG.md`. It asks the build type (`android-gradle`, `ios-hybrid`,
 `makefile`, or `none`; `other` means `none`). Android copies `build_app` and
-`deploy` into `master/`. iOS copies `build_app`, `deploy`, `ios-mac`,
-`ios-new-app` and `ios-template/` (see `build-examples/ios-hybrid/README.md`;
+`deploy` into `master/`. iOS copies `build_app`, `deploy`, `asc-publish`, `ios-mac`,
+`ios-new-app`, `ios-template/` and the ios-hybrid skill, then creates the app in `master/`
+with `ios-new-app` (`--ios-app NAME`, default the new name in CamelCase; `--ios-bundle-id ID`,
+asked when omitted) and blanks `ios_asc_app_id` (see `build-examples/ios-hybrid/README.md`;
 Linux tools: `tools/install-ios-tools`). Makefile copies a skeleton `Makefile`.
 `setup_agent.sh` stays on the orchestration root.
 Pass `--build-type` to skip the question.

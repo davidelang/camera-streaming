@@ -5,13 +5,21 @@
 # (Grok role launchers, packs, Landlock, setup_agent, fix-perms).
 #
 # Usage:
-#   ./clone-orchestration-project [-n|--dry-run] [-s|--source DIR] [-g|--git-home DIR] [-t|--build-type TYPE] <new-name>
+#   ./clone-orchestration-project [-n|--dry-run] [-s|--source DIR] [-g|--git-home DIR] [-t|--build-type TYPE]
+#                                 [--ios-app NAME] [--ios-bundle-id ID] <new-name>
 #   ./clone-orchestration-project [-n|--dry-run] [-r|--repair DIR]
 #
 # Build type: asked on a terminal when --build-type is omitted. android-gradle,
 # ios-hybrid and makefile each copy that build-examples directory (except
 # README.md) into master/. none (also accepted as "other") copies no build tools. The choice
 # is recorded in project-facts.md.
+#
+# ios-hybrid also creates the app in master/: ./ios-new-app NAME BUNDLE_ID (project.yml,
+# Packages/NAMECore, App/, privacy manifest, buildNumber.txt), committed with the framework.
+# NAME: --ios-app, default the new-name in CamelCase (my-app -> MyApp). BUNDLE_ID:
+# --ios-bundle-id, asked on a terminal when omitted. ios_asc_app_id is blanked in the new
+# project.config (the source's app is not this app); set it once the app exists in App Store
+# Connect. The rest of the iOS work is the ios-hybrid skill (.grok/skills/ios-hybrid/SKILL.md).
 #
 # Dest root is the managing tree, branch orchestration: a clone of this
 # template with project.config filled in for this machine. master/ is not that
@@ -68,8 +76,12 @@ REPAIR_ARG=""
 BUILD_TYPE_ARG=""
 BUILD_TYPE=""
 NAME=""
+IOS_APP_ARG=""
+IOS_BUNDLE_ARG=""
+IOS_APP=""
+IOS_BUNDLE=""
 
-USAGE_LINE="usage: ./clone-orchestration-project [-h] [-n] [-s DIR] [-g DIR] [-t TYPE] NEW-NAME | [-n] -r DIR"
+USAGE_LINE="usage: ./clone-orchestration-project [-h] [-n] [-s DIR] [-g DIR] [-t TYPE] [--ios-app NAME] [--ios-bundle-id ID] NEW-NAME | [-n] -r DIR"
 usage() {
   cat <<EOF
 $USAGE_LINE
@@ -84,6 +96,8 @@ options:
   -s, --source DIR       the orchestration-example to clone (default: this script's dir)
   -g, --git-home DIR     git_home to clone into (default: the source's git_home)
   -t, --build-type TYPE  a build-examples directory, none, or other (other means none)
+  --ios-app NAME         ios-hybrid: the app's Swift name (default: NEW-NAME in CamelCase)
+  --ios-bundle-id ID     ios-hybrid: bundle identifier, e.g. hm.lang.myapp (asked when omitted)
   -r, --repair DIR       bring an existing clone DIR up to date instead of cloning
 
 Details: the comment at the top of ./clone-orchestration-project.
@@ -596,7 +610,8 @@ facts_build_lines() {
       "- **Build type:** ${BUILD_TYPE}" \
       '- Build: `./build_app --standard` (Swift packages under Packages/ on Linux: build, test, lint). Never `--mac-build`, `--archive` or `./deploy`: they run on the Mac as David.' \
       '- Commit: `./build_app --standard "<message>"|@<msg_file> <paths...>` (commits exactly the named paths, builds, and tags builds). Do not push.' \
-      '- New app skeleton (once): `./ios-new-app <Name> <bundle.id>`.'
+      '- App skeleton: made by the clone (`./ios-new-app`); never rerun it.' \
+      '- Any other iOS work (porting Android code, icon, permission strings, privacy manifest, store metadata, what agents may run): load the ios-hybrid skill.'
   elif git -C "$SOURCE" ls-files -- "build-examples/$BUILD_TYPE/build_app" | grep -q .; then
     printf '%s\n' \
       "- **Build type:** ${BUILD_TYPE}" \
@@ -651,6 +666,54 @@ choose_build_type() {
     fi
     echo "Choose one of: $known (other means none)" >&2
   done
+}
+
+# ios-hybrid (any type that ships ios-new-app): the app's Swift name and bundle id.
+type_has_ios_app() {
+  [ "$BUILD_TYPE" != none ] && [ -n "$(git -C "$SOURCE" ls-files -- "build-examples/$BUILD_TYPE/ios-new-app")" ]
+}
+camel_name() {  # my-app.v2 -> MyAppV2; a leading digit gets an App prefix
+  local out="" part
+  local -a parts
+  IFS='._-' read -r -a parts <<<"$1"
+  for part in "${parts[@]}"; do
+    part=${part//[^A-Za-z0-9]/}
+    [ -n "$part" ] && out+="$(printf '%s' "${part:0:1}" | tr '[:lower:]' '[:upper:]')${part:1}"
+  done
+  [[ "$out" =~ ^[0-9] ]] && out="App$out"
+  printf '%s\n' "$out"
+}
+IOS_NAME_RX='^[A-Z][A-Za-z0-9]{1,40}$'
+IOS_BUNDLE_RX='^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z0-9][A-Za-z0-9-]*)+$'
+choose_ios_app() {
+  if ! type_has_ios_app; then
+    [ -z "$IOS_APP_ARG$IOS_BUNDLE_ARG" ] || die "--ios-app and --ios-bundle-id are for the ios-hybrid build type, not $BUILD_TYPE"
+    return 0
+  fi
+  IOS_APP=${IOS_APP_ARG:-$(camel_name "$NAME")}
+  [[ "$IOS_APP" =~ $IOS_NAME_RX ]] || die "iOS app name '$IOS_APP' must be letters and digits, starting upper-case (pass --ios-app NAME)"
+  IOS_BUNDLE=$IOS_BUNDLE_ARG
+  if [ -z "$IOS_BUNDLE" ]; then
+    [ -t 0 ] || die "pass --ios-bundle-id (e.g. hm.lang.$(printf '%s' "$IOS_APP" | tr '[:upper:]' '[:lower:]')). stdin is not a terminal"
+    while true; do
+      read -r -p "Bundle id for $IOS_APP (must match the App ID in App Store Connect, e.g. hm.lang.$(printf '%s' "$IOS_APP" | tr '[:upper:]' '[:lower:]')): " IOS_BUNDLE || die "no bundle id read"
+      [[ "$IOS_BUNDLE" =~ $IOS_BUNDLE_RX ]] && break
+      echo "Not a reverse-DNS bundle id: $IOS_BUNDLE" >&2
+    done
+  fi
+  [[ "$IOS_BUNDLE" =~ $IOS_BUNDLE_RX ]] || die "--ios-bundle-id '$IOS_BUNDLE' is not a reverse-DNS bundle identifier"
+}
+
+# Run master's ./ios-new-app (installed by install_build_type) before the framework commit.
+setup_ios_app() {
+  type_has_ios_app || return 0
+  step primary "cd $DEST/master && ./ios-new-app $IOS_APP $IOS_BUNDLE"
+  [ "$DRY" -eq 0 ] || return 0
+  local out
+  out=$(as_primary bash -c 'cd "$1" && ./ios-new-app "$2" "$3"' bash "$DEST/master" "$IOS_APP" "$IOS_BUNDLE" 2>&1) \
+    || die "ios-new-app failed in $DEST/master:
+$out"
+  printf '%s\n' "$out" | sed -n 's/^created: /    created /p'
 }
 
 # Tracked paths that belong on a new app branch. Not the managing tree:
@@ -786,6 +849,9 @@ print_header() {
   if [ -n "$BUILD_TYPE" ]; then
     echo "build type:   $BUILD_TYPE"
   fi
+  if [ -n "$IOS_APP" ]; then
+    echo "iOS app:      $IOS_APP ($IOS_BUNDLE)"
+  fi
   echo "sandbox:      $DEST/$SANDBOX_REL"
   if [ "$DRY" -eq 1 ]; then
     echo "mode:         dry-run (no writes, no sudo)"
@@ -883,6 +949,9 @@ do_clone_layout() {
     as_primary cp "$SOURCE/project.config" "$DEST/project.config"
   fi
   upsert_config_key "$DEST/project.config" orch_root "$DEST"
+  if type_has_ios_app; then
+    upsert_config_key "$DEST/project.config" ios_asc_app_id ""
+  fi
   if [ -n "$GIT_HOME_ARG" ]; then
     upsert_config_key "$DEST/project.config" git_home "$GIT_HOME"
   fi
@@ -954,6 +1023,7 @@ EOF
 App branch. The managing tree is \`${DEST}/\` on branch \`orchestration\`.
 Build type: ${BUILD_TYPE}.
 EOF
+    setup_ios_app
     git_primary -C "$DEST/master" add -A -- .
     git_primary -C "$DEST/master" commit -m "App framework for $NAME"
     as_primary test -f "$DEST/master/run-grok-orchestrator" \
@@ -972,6 +1042,8 @@ EOF
       as_primary test -f "$DEST/master/Makefile" \
         || die "master worktree has no Makefile for build type $BUILD_TYPE"
     fi
+  else
+    setup_ios_app
   fi
   smudge_and_verify "$DEST/master"
   verify_dest_orch_root
@@ -1048,7 +1120,7 @@ fi
 
 # --- args ---
 # getopt errors go to a variable, not a temp file (stdout is discarded only here; the parse below keeps it).
-if ! _cl_err=$(getopt -o hns:g:r:t: -l help,dry-run,source:,git-home:,repair:,build-type: -- "$@" 2>&1 >/dev/null); then
+if ! _cl_err=$(getopt -o hns:g:r:t: -l help,dry-run,source:,git-home:,repair:,build-type:,ios-app:,ios-bundle-id: -- "$@" 2>&1 >/dev/null); then
   if printf '%s\n' "$_cl_err" | grep -q 'requires an argument'; then
     _cl_opt=$(printf '%s\n' "$_cl_err" | sed -n "s/.*'\\(--[^']*\\)'.*/\\1/p; s/.*option requires an argument -- '\\([^']*\\)'.*/-\\1/p" | head -1)
     case "$_cl_opt" in
@@ -1056,6 +1128,8 @@ if ! _cl_err=$(getopt -o hns:g:r:t: -l help,dry-run,source:,git-home:,repair:,bu
       --git-home|-g) die "--git-home requires a directory" ;;
       --repair|-r) die "--repair requires a directory" ;;
       --build-type|-t) die "--build-type requires a type (a build-examples directory, none, or other)" ;;
+      --ios-app) die "--ios-app requires a name" ;;
+      --ios-bundle-id) die "--ios-bundle-id requires a bundle id" ;;
       *) die "${_cl_opt:-option} requires an argument" ;;
     esac
   fi
@@ -1064,7 +1138,7 @@ if ! _cl_err=$(getopt -o hns:g:r:t: -l help,dry-run,source:,git-home:,repair:,bu
   echo "clone-orchestration-project: error: unrecognized option: ${_cl_bad:-?}" >&2
   exit 2
 fi
-parsed=$(getopt -o hns:g:r:t: -l help,dry-run,source:,git-home:,repair:,build-type: -- "$@")
+parsed=$(getopt -o hns:g:r:t: -l help,dry-run,source:,git-home:,repair:,build-type:,ios-app:,ios-bundle-id: -- "$@")
 eval set -- "$parsed"
 while true; do
   case "$1" in
@@ -1082,6 +1156,12 @@ while true; do
     -t|--build-type)
       [ -n "${2:-}" ] || die "--build-type requires a type (a build-examples directory, none, or other)"
       BUILD_TYPE_ARG="$2"; shift 2 ;;
+    --ios-app)
+      [ -n "${2:-}" ] || die "--ios-app requires a name"
+      IOS_APP_ARG="$2"; shift 2 ;;
+    --ios-bundle-id)
+      [ -n "${2:-}" ] || die "--ios-bundle-id requires a bundle id"
+      IOS_BUNDLE_ARG="$2"; shift 2 ;;
     --) shift; break ;;
     *) echo "$USAGE_LINE" >&2; echo "clone-orchestration-project: error: unrecognized option: $1" >&2; exit 2 ;;
   esac
@@ -1097,6 +1177,7 @@ done
 
 if [ -n "$REPAIR_ARG" ]; then
   [ -z "$BUILD_TYPE_ARG" ] || die "do not pass --build-type with --repair"
+  [ -z "$IOS_APP_ARG$IOS_BUNDLE_ARG" ] || die "do not pass --ios-app or --ios-bundle-id with --repair"
   [ -z "$NAME" ] || die "do not pass <new-name> with --repair"
   resolve_source
   load_source_config
@@ -1142,6 +1223,7 @@ resolve_git_home
 load_source_config
 require_users
 choose_build_type
+choose_ios_app
 
 DEST="$GIT_HOME/$NAME"
 
@@ -1163,4 +1245,7 @@ else
   echo "Created $DEST"
   echo "  HEAD should be orchestration; master worktree at $DEST/master"
   echo "  Next: cd $DEST && source ./orch/env"
+  if [ -n "$IOS_APP" ]; then
+    echo "  iOS: create $IOS_BUNDLE in App Store Connect, then set ios_asc_app_id= (its Apple ID) in $DEST/project.config"
+  fi
 fi
