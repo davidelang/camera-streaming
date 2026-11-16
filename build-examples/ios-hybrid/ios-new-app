@@ -21,7 +21,7 @@
 # Nothing is committed: it prints the build_app command that commits the new files.
 # clone-orchestration-project --build-type ios-hybrid runs it in master and commits the result.
 # The rest (porting Android code, icon, permission strings, privacy manifest, store metadata) is
-# in the ios-hybrid skill: .grok/skills/ios-hybrid/SKILL.md.
+# in the ios-hybrid skill: .grok/skills/ios-hybrid/SKILL.md (Cursor: .cursor/skills/ios-hybrid/).
 
 set -euo pipefail
 USAGE_LINE='usage: ./ios-new-app [-h] NAME BUNDLE_ID'

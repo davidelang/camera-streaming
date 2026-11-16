@@ -57,9 +57,10 @@
 # project.config keys (see project.config.example): ios_tools_dir (else swift on PATH),
 # ios_swift_sdks_dir (--ui), ios_mac_host, ios_mac_dir (default ios-hybrid), ios_mac_users,
 # ios_team_id, ios_asc_key_id, ios_asc_issuer_id, ios_asc_key_path, ios_asc_app_id (--archive:
-# build-number query; also the signing key unless ios_signing_key_id, ios_signing_key_issuer_id,
-# ios_signing_key_path name another key for the Mac, e.g. an Admin key for cloud signing while
-# the Linux key is App Manager), plus coder_user, primary_user, planning_user.
+# the build-number query, an App Manager key), ios_signing_key_id, ios_signing_key_issuer_id,
+# ios_signing_key_path (--archive: the signing key copied to the Mac, an Admin key used for
+# nothing else; when unset the ios_asc_* key signs, with a NOTE, and needs Admin itself),
+# plus coder_user, primary_user, planning_user.
 
 set -uo pipefail
 XCODEGEN_VERSION=2.46.0   # keep in sync with tools/install-ios-tools
@@ -160,7 +161,7 @@ in_list() { local x; IFS=, read -r -a _il <<<"$2"; for x in "${_il[@]}"; do [ "$
 require_named_branch "the builds tag (builds / <branch>/builds)" >/dev/null
 
 # --- Mac stage preflight (invoker side), before anything is committed or built.
-MAC_HOST="" MAC_DIR="" XCODEGEN_LOCAL="" SIGN_KEY="" SIGN_KEY_ID="" SIGN_ISSUER="" TEAM_ID="" ASC_MAX=""
+MAC_HOST="" MAC_DIR="" XCODEGEN_LOCAL="" SIGN_KEY="" SIGN_KEY_ID="" SIGN_ISSUER="" TEAM_ID="" ASC_MAX="" SIGN_FALLBACK=0
 if [ "$MAC_STAGES" = true ] && [ "$LINUX_ONLY" != 1 ]; then
   if [ "$SINGLE_USER" = false ]; then
     _users=$(cfg ios_mac_users); _users=${_users:-$(cfg primary_user)}
@@ -193,6 +194,9 @@ if [ "$MAC_STAGES" = true ] && [ "$LINUX_ONLY" != 1 ]; then
       check_key ios_signing_key_path "$SIGN_KEY"
     else
       SIGN_KEY_ID=$(icfg ios_asc_key_id); SIGN_ISSUER=$(icfg ios_asc_issuer_id); SIGN_KEY=$(icfg ios_asc_key_path)
+      SIGN_FALLBACK=1
+      echo "NOTE: no ios_signing_* key: the ios_asc_* key ($SIGN_KEY_ID) also signs on the Mac. Cloud signing needs"
+      echo "  an Admin key; the standard setup is an Admin key in ios_signing_* and App Manager in ios_asc_*."
     fi
     [ -f "$_BA_DIR/asc-publish" ] || die "$_BA_DIR/asc-publish missing (ships with the ios-hybrid build type)"
     for _bin in python3 openssl; do command -v "$_bin" >/dev/null || die "--archive needs $_bin on PATH (App Store Connect query)"; done
@@ -500,6 +504,10 @@ if [ "$ARCHIVE" = true ]; then
   mac_tty "cd '$RUN' && bash ./ios-mac archive $(q "${COMMON[@]}" --team "$TEAM_ID" --key-id "$SIGN_KEY_ID" --issuer "$SIGN_ISSUER" --key-file "$_kf")"; _rc=$?
   mac "rm -f '$RUN/$_kf'" || echo "ERROR: could not remove the API key copy now; the run directory is removed below" >&2
   fetch_out archive
+  if [ "$_rc" -ne 0 ] && [ "$SIGN_FALLBACK" = 1 ]; then
+    echo "NOTE: the archive was signed with the ios_asc_* key ($SIGN_KEY_ID). If the log shows a signing, certificate or" >&2
+    echo "  permission error, that key lacks the Admin role: set ios_signing_key_id/_issuer_id/_path to an Admin key." >&2
+  fi
   [ "$_rc" -eq 0 ] || die "Mac archive failed (logs in ios-build/archive/logs)"
   [ -f ios-build/archive/archive-info.env ] || die "the archive brought back no archive-info.env"
   IPA=$(sed -n 's/^ipa=//p' ios-build/archive/archive-info.env)

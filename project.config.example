@@ -102,16 +102,17 @@ java_home=/usr/lib/jvm/java-17-openjdk-amd64
 # ios_mac_host=mac-mini
 # ios_mac_dir=ios-hybrid
 # ios_mac_users=@@PRIMARY_USER@@
-# --archive and deploy: Apple team, App Store Connect team API key (.p8, not world-readable).
-# Used on Linux for the build number and the upload (App Manager role is enough there).
+# --archive and deploy: Apple team, and the App Manager team API key (.p8, not world-readable),
+# used on Linux only: build-number query and upload.
 # ios_team_id=ABCDE12345
 # ios_asc_key_id=XYZ123ABCD
 # ios_asc_issuer_id=00000000-0000-0000-0000-000000000000
 # ios_asc_key_path=/home/@@PRIMARY_USER@@/keys/AuthKey_XYZ123ABCD.p8
 # --archive (build number) and deploy --testflight: the app's numeric Apple ID in App Store Connect.
 # ios_asc_app_id=1234567890
-# Optional: another key for signing on the Mac (default the ios_asc_* key), e.g. Admin for
-# cloud signing while the Linux key stays App Manager. All three or none.
+# --archive: the signing key, an Admin team key used only for cloud signing on the Mac (copied
+# into the run directory for the run). Standard setup; all three or none. Unset = the ios_asc_*
+# key signs too and must then be Admin (build_app prints a NOTE).
 # ios_signing_key_id=ABC987ZYXW
 # ios_signing_key_issuer_id=00000000-0000-0000-0000-000000000000
 # ios_signing_key_path=/home/@@PRIMARY_USER@@/keys/AuthKey_ABC987ZYXW.p8

@@ -199,11 +199,12 @@ for f in ios_files:
     os.makedirs(os.path.dirname(os.path.join(canon, "build-examples/ios-hybrid", f)), exist_ok=True)
     shutil.copy2(os.path.join(src, f), os.path.join(canon, "build-examples/ios-hybrid", f))
 # canon publishes its own skills with the real manifest line; the ios skill is not under canon's .grok/
-write(canon + "/rules.manifest", "shared AGENTS.md\nroot setup_agent.sh\nlaw .grok/skills/*/SKILL.md\n")
+write(canon + "/rules.manifest", "shared AGENTS.md\nroot setup_agent.sh\nlaw .grok/skills/*/SKILL.md\nlaw .cursor/skills/*/SKILL.md\n")
 write(canon + "/.grok/skills/review/SKILL.md", "---\nname: review\n---\n")
+write(canon + "/.cursor/skills/review/SKILL.md", "---\nname: review\n---\n")
 commit(canon, "ios-hybrid")
 pi = mkproj("p-ios", facts("ios-hybrid"))
-write(pi + "/rules.manifest", "shared AGENTS.md\nlaw .grok/skills/*/SKILL.md\n"); commit(pi, "manifest: skills")
+write(pi + "/rules.manifest", "shared AGENTS.md\nlaw .grok/skills/*/SKILL.md\nlaw .cursor/skills/*/SKILL.md\n"); commit(pi, "manifest: skills")
 r = deploy("--apply", "--repos", "p-ios")
 check(r.returncode == 0, "apply ios-hybrid exits 0 (%s)" % r.stdout[-300:].replace("\n", " | "))
 inst = [f for f in ios_files if f != "README.md"]
@@ -216,16 +217,19 @@ lm = open(pi + "/rules.manifest.local").read()
 check(all(("local %s\n" % f) in lm for f in inst), "rules.manifest.local lists each ios-hybrid file")
 check(all(os.path.isfile(os.path.join(pi, "master", f)) for f in inst), "worktree receives every ios-hybrid file")
 skill = ".grok/skills/ios-hybrid/SKILL.md"
-check(skill in inst and "name: ios-hybrid" in open(os.path.join(pi, skill)).read(), "ios-hybrid skill installed in the root")
-check(all(os.path.isfile(os.path.join(pi, w, ".grok/skills", n, "SKILL.md")) for w in ("", "master") for n in ("ios-hybrid", "review")),
-      "root and worktree have the ios-hybrid skill and canon's law skill")
+cskill = ".cursor/skills/ios-hybrid/SKILL.md"
+check(skill in inst and cskill in inst and all("name: ios-hybrid" in open(os.path.join(pi, f)).read() for f in (skill, cskill)),
+      "ios-hybrid skill installed in the root for Grok and Cursor")
+check(all(os.path.isfile(os.path.join(pi, w, t, "skills", n, "SKILL.md")) for w in ("", "master") for t in (".grok", ".cursor") for n in ("ios-hybrid", "review")),
+      "root and worktree have the ios-hybrid skill and canon's law skills, for Grok and Cursor")
 h_ios = head(pi)
 r = deploy("--apply", "--repos", "p-ios")
-check(r.returncode == 0 and head(pi) == h_ios and os.path.isfile(os.path.join(pi, "master", skill)),
+check(r.returncode == 0 and head(pi) == h_ios and all(os.path.isfile(os.path.join(pi, "master", f)) for f in (skill, cskill)),
       "ios-hybrid rerun: up-to-date, no commit, skill kept")
 r = deploy("--apply", "--repos", "p-and")
-check(r.returncode == 0 and os.path.isfile(pa + "/.grok/skills/review/SKILL.md") and not os.path.exists(pa + "/.grok/skills/ios-hybrid"),
-      "an android project gets canon's skills but not the ios-hybrid skill")
+check(r.returncode == 0 and all(os.path.isfile(pa + "/%s/skills/review/SKILL.md" % t) and not os.path.exists(pa + "/%s/skills/ios-hybrid" % t)
+                                for t in (".grok", ".cursor")),
+      "an android project gets canon's skills but not the ios-hybrid skill (Grok or Cursor)")
 
 # --- --host-only does not run the build stage
 write(pa + "/project-facts.md", facts("bogus")); commit(pa, "facts: bogus")

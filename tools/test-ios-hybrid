@@ -130,7 +130,7 @@ import base64, http.server, json, os, subprocess, sys, urllib.parse
 STATE, PORTFILE, LOG, PUB, WORK = sys.argv[1:6]
 S = json.load(open(STATE))
 def reload():
-    S.update(json.load(open(STATE)))
+    new = json.load(open(STATE)); S.clear(); S.update(new)
 UP = {}   # build upload id -> dict
 FILES = {}
 PARTS = {}
@@ -224,11 +224,13 @@ class H(http.server.BaseHTTPRequestHandler):
             UP[FILES["f1"]["bu"]]["state"] = "PROCESSING"
             return self.send(200, {"data": {"type": "buildUploadFiles", "id": "f1"}})
         if m == "GET" and p.startswith("/v1/buildUploads/"):
-            k = p.rsplit("/", 1)[1]; u = UP[k]; u["polls"] += 1
+            k = p.rsplit("/", 1)[1]
+            if k not in UP: return self.err(404, "no build upload " + k)
+            u = UP[k]; u["polls"] += 1
             if u["state"] == "PROCESSING" and u["polls"] >= 2: u["state"] = S.get("final_state", "COMPLETE")
             st = {"state": u["state"], "errors": [], "warnings": []}
             if u["state"] == "FAILED": st["errors"] = [{"code": "90062", "description": "fake rejection"}]
-            return self.send(200, {"data": {"type": "buildUploads", "id": k, "attributes": {"state": st}}})
+            return self.send(200, {"data": {"type": "buildUploads", "id": k, "attributes": {"cfBundleVersion": u["v"], "cfBundleShortVersionString": u["ver"], "state": st}}})
         return self.err(404, "fake: no route %s %s" % (m, p))
     def do_GET(self): self.handle_any("GET")
     def do_POST(self): self.handle_any("POST")
@@ -249,7 +251,7 @@ python3 "$T/fake-asc.py" "$T/asc/state.json" "$T/asc/port" "$T/asc/log" "$T/keys
 ASC_PID=$!
 for _i in $(seq 50); do [ -s "$T/asc/port" ] && break; sleep 0.1; done
 [ -s "$T/asc/port" ] || { echo "fake App Store Connect did not start: $(cat "$T/asc/server.out")"; exit 1; }
-export ASC_API_BASE="http://127.0.0.1:$(cat "$T/asc/port")" ASC_POLL_SECONDS=0
+export ASC_API_BASE="http://127.0.0.1:$(cat "$T/asc/port")" ASC_POLL_SECONDS=0 ASC_WAIT_MINUTES=0.5   # a stuck wait fails in 30 s
 CFG="$T/ios.cfg"
 cat >"$CFG" <<CFG
 # test keys
@@ -441,6 +443,7 @@ grep -q "xcodebuild archive .*-allowProvisioningUpdates -authenticationKeyPath p
 find "$M" -name 'AuthKey_*' >"$T/keys.left"; [ -z "$(ls -A "$M/ios-hybrid/runs")" ] && [ ! -s "$T/keys.left" ] \
   && ok "--archive: run dir and API key removed from the Mac" || bad "left on the Mac: $(ls "$M/ios-hybrid/runs") $(cat "$T/keys.left")"
 grep -qF -- "$KEYLINE" "$T/out" && bad "the key content was printed" || ok "the key content is not printed"
+has 'NOTE: no ios_signing_\* key: the ios_asc_\* key (ABC123) also signs' && ok "no ios_signing_* key: --archive notes the fallback (needs Admin)" || bad "fallback note missing"
 
 # Nothing uploaded yet: the next --archive gets 8 again and commits nothing.
 H0=$(git -C "$P" rev-parse HEAD)
@@ -448,7 +451,8 @@ FAKE_XCB_FAIL=archive run ./build_app --archive -c "$CFG"
 find "$M" -name 'AuthKey_*' >"$T/keys.left"
 [ "$(rc)" -eq 1 ] && has 'Mac archive failed' && has 'fake archive failure' && [ -f "$P/ios-build/archive/logs/archive.log" ] \
   && [ -z "$(ls -A "$M/ios-hybrid/runs")" ] && [ ! -s "$T/keys.left" ] \
-  && ok "archive failure: exit 1, log tail shown and fetched, run dir and key removed" || bad "archive failure: rc=$(rc) $(tail -8 "$T/out")"
+  && has 'that key lacks the Admin role: set ios_signing_key_id' \
+  && ok "archive failure: exit 1, log tail shown and fetched, run dir and key removed, signing-key hint" || bad "archive failure: rc=$(rc) $(tail -8 "$T/out")"
 [ "$(git -C "$P" rev-parse HEAD)" = "$H0" ] && has 'buildNumber.txt is already 8' && ok "same App Store Connect max: buildNumber.txt already 8, no commit" || bad "re-bump: $(git -C "$P" log -2 --format=%s)"
 
 # Refusals before anything is committed.
@@ -485,7 +489,8 @@ cat "$CFG" >"$T/sign.cfg"; printf 'ios_signing_key_id=SIGN99\nios_signing_key_is
 run ./build_app --archive -c "$T/sign.cfg"
 [ "$(rc)" -eq 0 ] && [ "$(git -C "$P" log -1 --format=%s)" = "buildNumber 8 (app store build)" ] \
   && grep -q "xcodebuild archive .*-authenticationKeyPath private_keys/AuthKey_SIGN99.p8 -authenticationKeyID SIGN99 -authenticationKeyIssuerID 99999999-0000-0000-0000-000000000000 .*CURRENT_PROJECT_VERSION=8 " "$M/xcodebuild.log" \
-  && ok "ios_signing_* key signs on the Mac; App Store Connect wins over a higher buildNumber.txt (42 -> 8)" || bad "signing key archive: rc=$(rc) $(tail -8 "$T/out")"
+  && ! has 'NOTE: no ios_signing_' \
+  && ok "ios_signing_* key signs on the Mac (no fallback note); App Store Connect wins over a higher buildNumber.txt (42 -> 8)" || bad "signing key archive: rc=$(rc) $(tail -8 "$T/out")"
 run ./deploy -c "$CFG"
 [ "$(rc)" -eq 2 ] && has 'say what to do' && ok "deploy without --testflight: exit 2" || bad "deploy no action: rc=$(rc) $(out)"
 : >"$T/asc/log"; : >"$T/ssh.log"
@@ -494,20 +499,45 @@ run ./deploy --testflight --dry-run -c "$CFG"
   && ! grep -qE '^(POST|PUT|PATCH) ' "$T/asc/log" && grep -q '^GET /v1/apps/1234567890$' "$T/asc/log" && [ ! -s "$T/ssh.log" ] \
   && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null \
   && ok "deploy --dry-run: .ipa, bundle id and build number checked against App Store Connect; nothing sent, no Mac, no tag" || bad "deploy dry: rc=$(rc) $(out) $(cat "$T/asc/log")"
-run ./deploy --testflight -c "$CFG"
-if [ "$(rc)" -eq 0 ] && has 'uploaded part 1/2' && has 'uploaded part 2/2' && has 'state: COMPLETE' \
+# Processing still running at the time limit: exit 1, no tag; the bytes are uploaded and recorded.
+asc_state "${ASC_OK/\"page_size\":2/\"page_size\":2,\"final_state\":\"PROCESSING\"}"
+ASC_WAIT_MINUTES=0.002 run ./deploy --testflight -c "$CFG"
+UPREC="$P/ios-build/archive/upload.json"
+if [ "$(rc)" -eq 1 ] && has 'uploaded part 1/2' && has 'uploaded part 2/2' && has 'state: PROCESSING' \
+   && has 'build 8 is uploaded (build upload bu1) but still PROCESSING after 0.002 minutes' && has 'Run the same command again' \
+   && has 'not moved' && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null \
    && grep -q '^POST /v1/buildUploads$' "$T/asc/log" && grep -q '^POST /v1/buildUploadFiles$' "$T/asc/log" && grep -q '^PATCH /v1/buildUploadFiles/f1$' "$T/asc/log" \
    && cmp -s "$T/asc/uploaded.ipa" "$P/ios-build/archive/export/Demo.ipa" && [ ! -s "$T/ssh.log" ] \
-   && [ "$(git -C "$P" rev-parse testflight)" = "$(git -C "$P" rev-parse HEAD)" ]; then
-  ok "deploy --testflight: build upload, both slices (byte-identical .ipa), committed, COMPLETE, testflight tag; no Mac"
+   && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["build_upload_id"]=="bu1" and d["build"]=="8" and d["app_id"]=="1234567890"' "$UPREC"; then
+  ok "deploy: both slices uploaded (byte-identical .ipa), still PROCESSING at the limit -> exit 1, no tag, upload recorded; no Mac"
 else
-  bad "deploy: rc=$(rc) $(tail -12 "$T/out") $(cat "$T/asc/log")"
+  bad "deploy timeout: rc=$(rc) $(tail -12 "$T/out") $(cat "$T/asc/log")"
 fi
 grep -qF -- "$KEYLINE" "$T/out" && bad "deploy printed the key" || ok "deploy does not print the key"
+# Rerun: same .ipa, recorded upload -> no second upload, waits again, COMPLETE, tag.
+asc_state "$ASC_OK"; : >"$T/asc/log"
+run ./deploy --testflight --dry-run -c "$CFG"
+[ "$(rc)" -eq 0 ] && has 'uploaded already (build upload bu1, state ' && ! grep -qE '^(POST|PUT|PATCH) ' "$T/asc/log" \
+  && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null \
+  && ok "deploy --dry-run after the timeout: reports the recorded upload, sends nothing, no tag" || bad "dry resume: rc=$(rc) $(out)"
+run ./deploy --testflight -c "$CFG"
+[ "$(rc)" -eq 0 ] && has 'not uploading it again' && has 'state: COMPLETE' && ! grep -qE '^(POST|PUT|PATCH) ' "$T/asc/log" \
+  && [ "$(git -C "$P" rev-parse testflight)" = "$(git -C "$P" rev-parse HEAD)" ] \
+  && ok "deploy rerun: resumes the recorded upload (no second upload, no used-number error), COMPLETE, testflight tag" || bad "resume: rc=$(rc) $(out) $(cat "$T/asc/log")"
 git -C "$P" tag -d testflight >/dev/null
 run ./deploy --testflight -c "$CFG"
+[ "$(rc)" -eq 0 ] && has 'state COMPLETE' && [ "$(git -C "$P" rev-parse testflight)" = "$(git -C "$P" rev-parse HEAD)" ] \
+  && ok "deploy again after COMPLETE: nothing uploaded, tag set" || bad "rerun complete: rc=$(rc) $(out)"
+git -C "$P" tag -d testflight >/dev/null
+mv "$UPREC" "$T/upload.json.bak"
+run ./deploy --testflight -c "$CFG"
 [ "$(rc)" -eq 1 ] && has 'build number 8 is already used' && ! git -C "$P" rev-parse -q --verify refs/tags/testflight >/dev/null \
-  && ok "deploying the same build again: refused (used in App Store Connect), no tag" || bad "re-upload: rc=$(rc) $(out)"
+  && ok "used build number without this .ipa's upload record: refused, no tag" || bad "re-upload: rc=$(rc) $(out)"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["ipa_sha256"]="0"*64; json.dump(d,open(sys.argv[2],"w"))' "$T/upload.json.bak" "$UPREC"
+run ./deploy --testflight -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'build number 8 is already used' && ok "an upload record of another .ipa is ignored: refused" || bad "other record: rc=$(rc) $(out)"
+ASC_WAIT_MINUTES=0 run ./deploy --testflight --dry-run -c "$CFG"
+[ "$(rc)" -eq 1 ] && has 'must be more than 0' && ok "a wait limit of 0 is refused (no upload without waiting)" || bad "wait 0: rc=$(rc) $(out)"
 # The next archive sees the upload: 9.
 run ./build_app --archive -c "$CFG"
 [ "$(rc)" -eq 0 ] && [ "$(git -C "$P" log -1 --format=%s)" = "buildNumber 9 (app store build)" ] && ok "after the upload the next --archive is build 9" || bad "build 9: rc=$(rc) $(tail -5 "$T/out")"
@@ -590,6 +620,28 @@ for c in 'IOS_BUNDLE_ARG="" choose_ios_app </dev/null|pass --ios-bundle-id' 'IOS
   _crc=$?
   [ "$_crc" -eq 1 ] && printf '%s\n' "$out" | grep -q -- "${c#*|}" && ok "clone: ${c#*|} (exit 1)" || bad "clone '$c' rc=$_crc: $out"
 done
+
+# ---------------------------------------------------------------- Cursor copy of the skill (generated)
+GS="$E/.grok/skills/ios-hybrid/SKILL.md"
+"$canon/tools/gen-cursor-skill" --check "$GS" >"$T/out" 2>&1 && ok "canon's .cursor ios-hybrid skill is the generated copy of the .grok one (not stale)" || bad "Cursor skill stale: $(out)"
+[ -f "$P/.cursor/skills/ios-hybrid/SKILL.md" ] && [ -f "$P/.grok/skills/ios-hybrid/SKILL.md" ] && ok "the build type installs the skill for Grok and Cursor" || bad "skill copies not installed"
+G="$T/gen/.grok/skills/ios-hybrid"; mkdir -p "$G" && cp "$GS" "$G/SKILL.md"
+(cd "$T/gen" && "$canon/tools/gen-cursor-skill" .grok/skills/ios-hybrid/SKILL.md) >"$T/out" 2>&1
+C="$T/gen/.cursor/skills/ios-hybrid/SKILL.md"
+if [ -f "$C" ] && ! grep -qE '^(when-to-use|user-invocable):' "$C" && grep -qx 'name: ios-hybrid' "$C" && grep -q '^description: >' "$C" \
+   && grep -q 'Generated by tools/gen-cursor-skill from .grok/skills/ios-hybrid/SKILL.md' "$C" \
+   && [ -s "$T/gen.body" ] || sed '1,/^---$/d' "$G/SKILL.md" >"$T/gen.body" && [ "$(wc -l <"$T/gen.body")" -gt 40 ] \
+   && cmp -s "$T/gen.body" <(sed '1,/^---$/d' "$C" | sed 1d); then
+  ok "gen-cursor-skill: same body, Grok-only keys dropped, source named"
+else
+  bad "gen-cursor-skill output: $(out) $(head -8 "$C")"
+fi
+echo "- hand edit" >>"$C"
+(cd "$T/gen" && "$canon/tools/gen-cursor-skill" --check .grok/skills/ios-hybrid/SKILL.md) >"$T/out" 2>&1; _g=$?
+[ "$_g" -eq 1 ] && has 'STALE: .cursor/skills/ios-hybrid/SKILL.md (differs)' && ok "gen-cursor-skill --check: a hand-edited copy fails" || bad "check drift: rc=$_g $(out)"
+(cd "$T/gen" && "$canon/tools/gen-cursor-skill" .grok/skills/ios-hybrid/SKILL.md && echo "- new rule" >>.grok/skills/ios-hybrid/SKILL.md \
+  && "$canon/tools/gen-cursor-skill" --check .grok/skills/ios-hybrid/SKILL.md) >"$T/out" 2>&1; _g=$?
+[ "$_g" -eq 1 ] && has 'STALE' && ok "gen-cursor-skill --check: an edited source without regenerating fails" || bad "check source edit: rc=$_g $(out)"
 
 # ---------------------------------------------------------------- no error swallowing
 for f in build_app deploy asc-publish ios-mac ios-new-app; do

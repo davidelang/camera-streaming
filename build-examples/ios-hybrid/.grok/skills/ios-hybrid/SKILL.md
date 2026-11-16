@@ -18,8 +18,10 @@ Layout (from ./ios-new-app; details in build-examples/ios-hybrid/README.md of ca
 - Run `./build_app` (Linux stages: swift build, swift test, swift format lint on every package).
   `--ui` only when `ios_swift_sdks_dir` is set. That is the only build/test command.
 - Never run `--mac-build`, `--archive` or `./deploy`; they are David's (ios_mac_users) and refuse
-  others. Never read or copy the App Store Connect keys, never edit `buildNumber.txt`
-  (`--archive` sets it from App Store Connect), never commit generated paths.
+  others. Keys (David's): ios_asc_* = App Manager key on Linux (build number, upload);
+  ios_signing_* = Admin key, only for signing on the Mac. Never read or copy either key, never
+  edit `buildNumber.txt` (`--archive` sets it from App Store Connect), never commit generated
+  paths.
 - Core packages run on Linux: Foundation and Observation only (swift-corelibs-foundation). No
   UIKit, SwiftUI, Combine, SwiftData, CoreData, os.log there; such code goes in the UI package.
   New SwiftPM dependencies need David's approval and must build on Linux.

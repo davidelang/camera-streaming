@@ -14,7 +14,10 @@
 #                     Then waits (up to 30 minutes) for App Store Connect to process it: COMPLETE ->
 #                     the local testflight tag (testflight / <branch>/testflight; lightweight, never
 #                     pushed) moves to that commit; FAILED -> exit 1 with Apple's errors; still
-#                     processing at the limit -> warning, tag moved (the bytes are uploaded).
+#                     processing at the limit -> exit 1, tag not moved (the bytes are uploaded).
+#                     ios-build/archive/upload.json records the upload: running deploy again with
+#                     the same .ipa does not upload twice, it waits for that upload again (and
+#                     moves the tag once it is COMPLETE).
 #   -n, --dry-run     with --testflight: all of the checks above (they query App Store Connect),
 #                     nothing uploaded, the tag does not move.
 #   -c, --ios-config FILE
@@ -117,7 +120,8 @@ for _bin in python3 openssl; do command -v "$_bin" >/dev/null || die "deploy nee
 
 echo "${R_bundle_id} ${R_version} (${R_build_number}) from ${R_commit:0:12} ($R_describe)"
 args=(--upload --ipa "$R_ipa" --app-id "$APPID" --key-id "$KID" --issuer "$ISS" --key "$KEY"
-  --expect-bundle-id "$R_bundle_id" --expect-version "$R_version" --expect-build "$R_build_number")
+  --expect-bundle-id "$R_bundle_id" --expect-version "$R_version" --expect-build "$R_build_number"
+  --record "$(dirname "$INFO")/upload.json")
 [ "$DRY" -eq 0 ] || args+=(--dry-run)
 python3 ./asc-publish "${args[@]}" || die "the App Store Connect upload failed (see above); $TAG not moved"
 if [ "$DRY" -eq 1 ]; then

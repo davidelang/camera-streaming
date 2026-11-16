@@ -17,8 +17,9 @@
 #                            (generic destination: no simulator runtime needed)
 #   archive  --xcodegen DIR --derived DIR --build-number N --describe S --team ID
 #            --key-id ID --issuer ID --key-file FILE
-#                            xcodegen generate, signed Release archive (automatic signing with the
-#                            App Store Connect API key, -allowProvisioningUpdates), export for
+#                            xcodegen generate, signed Release archive (automatic, cloud signing
+#                            with the signing API key: an Admin-role key, ios_signing_* in
+#                            project.config; -allowProvisioningUpdates), export for
 #                            App Store Connect to out/export/*.ipa; out/archive-info.env records
 #                            bundle id, version and build of the archive
 # The Mac only archives, signs and exports: ./deploy uploads the .ipa from Linux (asc-publish).
@@ -146,7 +147,7 @@ check)
   if k=$(security show-keychain-info login.keychain 2>&1); then item keychain "login keychain unlocked"
   else item keychain "locked ($k): archive asks for its password on a terminal"; fi
   if ids=$(security find-identity -v -p codesigning 2>&1); then
-    item "signing identities" "$(echo "$ids" | tail -1) (automatic signing creates what it needs with the API key)"
+    item "signing identities" "$(echo "$ids" | tail -1) (usually none needed: archive cloud-signs with the Admin signing key, ios_signing_*)"
   else
     missing "signing identities" "security find-identity failed: $ids"
   fi

@@ -19,6 +19,7 @@ Installed into the project root by `deploy-orchestration` (project-facts.md
 | `ios-new-app` | Linux | clone, once | creates the app from `ios-template/` (clone runs it in master) |
 | `ios-template/` | - | - | skeleton files (copied once; the project owns its copy) |
 | `.grok/skills/ios-hybrid/SKILL.md` | - | agents, on demand | porting, icon, permission strings, privacy manifest, store metadata |
+| `.cursor/skills/ios-hybrid/SKILL.md` | - | Cursor agents | the same skill, generated: edit the .grok file, run canon's `tools/gen-cursor-skill`, commit both |
 
 Linux tools: `tools/install-ios-tools` in orchestration-example (Swift toolchain with
 swift-format, the macOS XcodeGen binary for the Mac, optionally xtool and its Darwin SDK). It
@@ -28,7 +29,10 @@ and openssl (as `play-publish` does), nothing to install.
 
 The skill: iOS knowledge agents need only sometimes (porting Android code, icon, Info.plist
 permission strings, privacy manifest, store metadata, what agents may run) is the ios-hybrid
-skill, loaded on demand; project-facts.md carries a one-line pointer to it.
+skill, loaded on demand; project-facts.md carries a one-line pointer to it. Grok and Cursor
+agents get the same text: the Cursor copy is generated from the Grok file by canon's
+`tools/gen-cursor-skill` (which drops the Grok-only frontmatter keys), and tools/test-ios-hybrid
+fails if the copy is stale.
 
 ## Project layout (ios-new-app NAME BUNDLE_ID; clone-orchestration-project runs it in master)
 
@@ -77,7 +81,9 @@ the ios-hybrid skill (`.grok/skills/ios-hybrid/SKILL.md`).
    bundle id in App Store Connect, the build number unused), then uploads it with the App Store
    Connect API (`POST /v1/buildUploads`, `POST /v1/buildUploadFiles`, the returned upload
    operations, `PATCH` uploaded=true) and polls the build upload until COMPLETE or FAILED (30
-   minutes at most). The dry run stops after the checks. deploy refuses an archive that is not
+   minutes at most; still processing then is a failure: exit 1, no tag). The upload is recorded
+   in `ios-build/archive/upload.json`, so running deploy again with the same .ipa waits for that
+   upload instead of uploading twice. The dry run stops after the checks. deploy refuses an archive that is not
    from HEAD or whose .ipa changed, and moves the local `testflight` tag after the upload.
 
 Version numbers: `MARKETING_VERSION` in project.yml is the user-visible version (edit and
@@ -101,11 +107,11 @@ ios_mac_host=mac-mini            # ssh destination; user, port, key in ~/.ssh/co
 ios_mac_dir=ios-hybrid           # on the Mac, relative to its home (default ios-hybrid)
 ios_mac_users=dlang              # who may run --mac-build, --archive, deploy (default primary_user)
 ios_team_id=ABCDE12345           # Apple Developer team ID (--archive)
-ios_asc_key_id=XYZ123ABCD        # App Store Connect team API key ID (build number, upload; Linux)
+ios_asc_key_id=XYZ123ABCD        # App Manager team API key ID (build number, upload; Linux only)
 ios_asc_issuer_id=69a6de7e-...   # its issuer ID
 ios_asc_key_path=/home/dlang/keys/AuthKey_XYZ123ABCD.p8   # the .p8, not world-readable
 ios_asc_app_id=1234567890        # the app's Apple ID (App Information page; --archive, deploy)
-# optional: a different key for signing on the Mac (default: the ios_asc_* key)
+# the signing key: an Admin team key, only for signing on the Mac (see Roles)
 ios_signing_key_id=ABC987ZYXW
 ios_signing_key_issuer_id=69a6de7e-...
 ios_signing_key_path=/home/dlang/keys/AuthKey_ABC987ZYXW.p8
@@ -122,23 +128,32 @@ and no further permissions):
   (https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds, with "You can
   upload your app binary with the App Store Connect API"), and App Manager can view builds
   (https://developer.apple.com/help/app-store-connect/reference/account-management/role-permissions).
-- Signing on the Mac: **App Manager is probably not enough.** `--archive` uses automatic signing
-  with the key, which signs with a cloud-managed distribution certificate; Apple: "Additional
+- Signing on the Mac: **a separate Admin key, used for nothing else** (David's decision). Cloud
+  signing with an API key needs a role Apple names for cloud-managed certificates: "Additional
   permissions are available in App Store Connect to enable Admins and Developers to sign apps
   and software with these certificates"
-  (https://developer.apple.com/help/account/certificates/cloud-managed-certificates). App
-  Manager is not named. Options: (a) an Admin key used only for signing, via the ios_signing_*
-  keys, with the App Manager key for everything on Linux; (b) an Apple Distribution certificate
-  (made once by an Admin or the Account Holder) imported into the Mac's login keychain, so
-  signing needs no certificate creation (not verified that an App Manager key then suffices
-  for the provisioning profile). Neither is tested yet: no key exists.
+  (https://developer.apple.com/help/account/certificates/cloud-managed-certificates); App
+  Manager is not named.
+
+Standard setup, two team keys:
+
+| key | role | config keys | used by | where |
+|---|---|---|---|---|
+| upload key | App Manager | `ios_asc_key_id`, `ios_asc_issuer_id`, `ios_asc_key_path` | build-number query, upload | Linux only |
+| signing key | Admin | `ios_signing_key_id`, `ios_signing_key_issuer_id`, `ios_signing_key_path` | automatic (cloud) signing in `--archive` | copied to the Mac run dir for the run, then deleted |
+
+If the ios_signing_* keys are unset, `--archive` signs with the ios_asc_* key and prints a NOTE
+that it must then be Admin; when that archive fails it prints a hint to set ios_signing_*. The
+fallback stays for single-key setups; the role cannot be read beforehand (team keys show their
+role only in App Store Connect). Not tested against Apple yet: no key exists.
 
 ## The Mac
 
 Needs: macOS with Xcode (license accepted: open Xcode once on the Mac; iOS platform installed: Xcode > Settings > Components or
 `xcodebuild -downloadPlatform iOS`), an ssh login with a key (BatchMode: no password prompts),
 and a login keychain that can be unlocked (archive prompts once on a terminal if it is locked).
-Signing certificates and profiles come from automatic signing with the signing key (see Roles). Check it
+Signing certificates and profiles come from automatic (cloud) signing with the Admin signing key
+(see Roles); the keychain needs no distribution certificate. Check it
 from Linux: `./ios-mac check -H <host>` (runs over ssh, writes nothing on the Mac).
 
 Disk on the Mac (plan 30-40 GB free):

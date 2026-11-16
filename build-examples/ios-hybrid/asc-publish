@@ -3,7 +3,7 @@
 
   asc-publish --max-build-number --app-id N KEY-OPTIONS
   asc-publish --upload --ipa FILE --app-id N [--expect-bundle-id ID] [--expect-version V]
-              [--expect-build N] [--dry-run] [--wait-minutes M] KEY-OPTIONS
+              [--expect-build N] [--record FILE] [--dry-run] [--wait-minutes M] KEY-OPTIONS
   KEY-OPTIONS: --key-id ID --issuer UUID --key AuthKey_<ID>.p8
 
 Standard library plus the openssl binary (ES256 signature of the API token); nothing else.
@@ -16,11 +16,17 @@ numbers that are not plain integers are listed as a warning and ignored.
 
 --upload uploads the .ipa through the App Store Connect API build-upload resources
 (POST /v1/buildUploads, POST /v1/buildUploadFiles, the returned upload operations, PATCH
-uploaded=true), then waits up to --wait-minutes (default 30; 0 = do not wait) for the upload
-state COMPLETE or FAILED. Before anything is created it reads the bundle id, version and
-build from the .ipa's Info.plist, checks them against --expect-*, checks that the app record
-has that bundle id and that the build number is not used yet. --dry-run stops after those
-checks (nothing uploaded).
+uploaded=true), then waits up to --wait-minutes (default 30, or ASC_WAIT_MINUTES) for the
+upload state COMPLETE (exit 0) or FAILED (exit 1 with Apple's errors). Still processing at
+the limit is a failure too (exit 1): the bytes are uploaded, App Store Connect keeps going.
+Before anything is created it reads the bundle id, version and build from the .ipa's
+Info.plist, checks them against --expect-*, checks that the app record has that bundle id and
+that the build number is not used yet. --dry-run stops after those checks (nothing uploaded).
+
+--record FILE: after the upload is committed, FILE records the app, the build upload id and
+the .ipa's sha256. A rerun with the same .ipa (same sha256, app and build) does not upload
+again: it reports or waits for that build upload (COMPLETE -> exit 0), so a timed-out wait is
+resumed by running the same command again. Any other .ipa with a used build number is refused.
 
 The API key needs a role that may upload builds (App Manager or Admin). ASC_API_BASE
 overrides https://api.appstoreconnect.apple.com (tests).
@@ -189,6 +195,19 @@ def upload(a):
     attrs = (app.get("data") or {}).get("attributes") or {}
     if attrs.get("bundleId") != bid:
         die("App Store Connect app %s has bundle id %s, the .ipa has %s" % (a.app_id, attrs.get("bundleId"), bid))
+    sha = ipa_sha256(a.ipa)
+    rec = read_record(a.record, a.app_id, sha, build)
+    if rec:
+        bu_id = rec["build_upload_id"]
+        attrs = (api("GET", "/v1/buildUploads/" + urllib.parse.quote(bu_id)).get("data") or {}).get("attributes") or {}
+        if attrs.get("cfBundleVersion") not in (None, build):
+            die("%s names build upload %s, which App Store Connect has as build %s, not %s" % (a.record, bu_id, attrs.get("cfBundleVersion"), build))
+        state = (attrs.get("state") or {}).get("state")
+        print("This .ipa was uploaded already (build upload %s, state %s); not uploading it again." % (bu_id, state))
+        if a.dry_run:
+            print("Dry run: nothing uploaded; a run without --dry-run waits for that build upload.")
+            return 0
+        return wait(a, bu_id, build)
     used = used_build_numbers(a.app_id)
     if build in used:
         die("build number %s is already used in App Store Connect (%s); run ./build_app --archive again" % (build, used[build]))
@@ -218,13 +237,47 @@ def upload(a):
             print("uploaded part %d/%d (%d bytes)" % (n, len(ops), len(chunk)))
     api("PATCH", "/v1/buildUploadFiles/" + f_id, {"data": {"type": "buildUploadFiles", "id": f_id, "attributes": {"uploaded": True}}})
     print("Upload of %s %s (%s) committed (build upload %s)." % (bid, ver, build, bu_id))
-    if a.wait_minutes <= 0:
-        print("Not waiting for processing (--wait-minutes 0).")
-        return 0
+    if a.record:
+        try:
+            with open(a.record + ".new", "w") as fh:
+                json.dump({"app_id": a.app_id, "build_upload_id": bu_id, "ipa_sha256": sha, "bundle_id": bid,
+                           "version": ver, "build": build}, fh, indent=1)
+            os.replace(a.record + ".new", a.record)
+        except OSError as e:
+            die("build upload %s is committed, but %s could not be written (%s); a rerun would refuse the used build number"
+                % (bu_id, a.record, e))
+    return wait(a, bu_id, build)
+
+
+def ipa_sha256(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def read_record(path, app_id, sha, build):
+    """The --record of an earlier upload of this very .ipa, else None (no file, or another .ipa)."""
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        rec = json.load(open(path))
+    except (OSError, ValueError) as e:
+        die("cannot read %s: %s" % (path, e))
+    if not isinstance(rec, dict) or not isinstance(rec.get("build_upload_id"), str):
+        die("%s is not an upload record (remove it)" % path)
+    if (rec.get("app_id"), rec.get("ipa_sha256"), rec.get("build")) != (app_id, sha, build):
+        return None
+    return rec
+
+
+def wait(a, bu_id, build):
     end = time.time() + a.wait_minutes * 60
     last = None
     while True:
-        st = ((api("GET", "/v1/buildUploads/" + bu_id).get("data") or {}).get("attributes") or {}).get("state") or {}
+        st = ((api("GET", "/v1/buildUploads/" + urllib.parse.quote(bu_id)).get("data") or {}).get("attributes") or {}).get("state") or {}
         s = st.get("state")
         if s != last:
             print("state: %s" % s)
@@ -239,16 +292,16 @@ def upload(a):
             die("App Store Connect rejected build %s: %s" % (build, "; ".join(
                 "%s %s" % (x.get("code", ""), x.get("description", "")) for x in st.get("errors") or []) or "no details"))
         if time.time() >= end:
-            print("WARNING: build %s is still %s after %d minutes; App Store Connect keeps processing it (check TestFlight)."
-                  % (build, s, a.wait_minutes))
-            return 0
+            die("build %s is uploaded (build upload %s) but still %s after %g minutes. Run the same command again to "
+                "wait again (it does not upload twice), or watch TestFlight in App Store Connect." % (build, bu_id, s, a.wait_minutes))
         time.sleep(POLL)
 
 
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)
-    ap = argparse.ArgumentParser(prog="asc-publish", description="App Store Connect API from Linux: highest build number, or upload an .ipa.",
+    ap = argparse.ArgumentParser(prog="asc-publish", usage="%(prog)s [-h] --max-build-number | --upload --ipa FILE [options]",
+                                 description="App Store Connect API from Linux: highest build number, or upload an .ipa.",
                                  epilog="Details: the docstring at the top of asc-publish.")
     m = ap.add_mutually_exclusive_group()
     m.add_argument("--max-build-number", action="store_true", help="print the app's highest build number")
@@ -261,8 +314,10 @@ def main():
     ap.add_argument("--expect-bundle-id", metavar="ID")
     ap.add_argument("--expect-version", metavar="V")
     ap.add_argument("--expect-build", metavar="N")
+    ap.add_argument("--record", metavar="FILE", help="with --upload: upload record; a rerun of the same .ipa resumes")
     ap.add_argument("--dry-run", action="store_true", help="with --upload: checks only, nothing uploaded")
-    ap.add_argument("--wait-minutes", type=int, default=30, metavar="M", help="wait for processing (default 30; 0 = no)")
+    ap.add_argument("--wait-minutes", type=float, default=float(os.environ.get("ASC_WAIT_MINUTES", "30")), metavar="M",
+                    help="processing limit, then exit 1 (default 30)")
     a = ap.parse_args()
     if not (a.max_build_number or a.upload):
         ap.error("say what to do: --max-build-number or --upload")
@@ -277,6 +332,8 @@ def main():
     if a.max_build_number:
         print("max-build-number %d" % max_build_number(a.app_id))
         return 0
+    if not a.wait_minutes > 0:
+        die("--wait-minutes (or ASC_WAIT_MINUTES) must be more than 0")
     if not a.ipa:
         die("--upload needs --ipa")
     if not os.path.isfile(a.ipa):
