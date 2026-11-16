@@ -329,7 +329,8 @@ facts=$(
   # shellcheck source=/dev/null
   source "$canon/clone-orchestration-project" || exit 3
   SOURCE=$canon BUILD_TYPE=ios-hybrid
-  list_build_types | grep -qx ios-hybrid || exit 4
+  types=$(list_build_types) || exit 4   # captured: the sourced script sets pipefail, grep -q would SIGPIPE it
+  [[ $'\n'"$types"$'\n' == *$'\n'ios-hybrid$'\n'* ]] || exit 5
   facts_build_lines
 )
 _frc=$?
