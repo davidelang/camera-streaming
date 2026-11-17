@@ -47,7 +47,12 @@ printf 'swift %s | TMPDIR=%s HOME=%s\n' "$*" "${TMPDIR:-}" "$HOME" >>"$FAKE_ROOT
 case "$1" in
   --version) echo "Swift version 6.4.2 (fake)" ;;
   build|test)
-    [ "${FAKE_SWIFT_FAIL:-}" != "$1" ] || { echo "error: fake $1 failure"; exit 1; }
+    pp=""; prev=""; for a in "$@"; do [ "$prev" = --package-path ] && pp="$a"; prev="$a"; done
+    if [ "${FAKE_SWIFT_FAIL:-}" = "$1" ] || [[ " ${FAKE_SWIFT_FAIL:-} " == *" $1:$pp "* ]]; then
+      echo "error: fake $1 failure"
+      [ "$1" = test ] && echo "✘ Test fake() recorded an issue at Fake.swift:3:5: Expectation failed: in $pp"
+      exit 1
+    fi
     while [ "$#" -gt 0 ]; do [ "$1" = --scratch-path ] && mkdir -p "$2/debug"; shift; done ;;
   format) [ "${FAKE_SWIFT_FAIL:-}" != format ] || { echo "a.swift:1:1: error: [LineLength] fake"; exit 1; } ;;
   *) echo "fake swift: unexpected $1" >&2; exit 3 ;;
@@ -352,6 +357,21 @@ B0=$(git -C "$P" rev-parse builds)
 FAKE_SWIFT_FAIL=test run ./build_app -c "$CFG" "test change" Packages/DemoCore/Tests/DemoCoreTests/DemoCoreModelTests.swift
 [ "$(rc)" -eq 1 ] && has 'swift test failed in Packages/DemoCore' && [ "$(git -C "$P" rev-parse builds)" = "$B0" ] \
   && ok "swift test failure: exit 1, builds tag not moved" || bad "test failure: rc=$(rc) $(out)"
+# Two packages, both failing (build in one, test in the other), plus lint: every package is
+# still built and tested, all failures listed together with the failing-test line.
+mkdir -p "$P/Packages/Extra/Sources/Extra" "$P/Packages/Extra/Tests/ExtraTests"
+printf '// swift-tools-version:6.0\nimport PackageDescription\nlet package = Package(name: "Extra", targets: [.target(name: "Extra"), .testTarget(name: "ExtraTests", dependencies: ["Extra"])])\n' >"$P/Packages/Extra/Package.swift"
+echo 'public struct Extra {}' >"$P/Packages/Extra/Sources/Extra/Extra.swift"
+echo 'import Testing' >"$P/Packages/Extra/Tests/ExtraTests/ExtraTests.swift"
+: >"$T/swift.log"
+FAKE_SWIFT_FAIL="build:Packages/DemoCore test:Packages/Extra" run ./build_app -c "$CFG" "extra package" Packages/Extra
+[ "$(rc)" -eq 1 ] && has 'swift build failed in Packages/DemoCore' && has 'swift test failed in Packages/Extra (full output: Packages/Extra/.build/build_app-test.log)' \
+  && has 'recorded an issue at Fake.swift:3:5: Expectation failed: in Packages/Extra' && grep -q '^swift format lint' "$T/swift.log" \
+  && grep -q '^swift test .*--package-path Packages/Extra' "$T/swift.log" && [ "$(git -C "$P" rev-parse builds)" = "$B0" ] \
+  && ok "a failing package does not stop the others: build + test failures listed together, lint ran, tag not moved" || bad "all packages: rc=$(rc) $(out)"
+grep -q '^swift test .*--package-path Packages/DemoCore' "$T/swift.log" && bad "tested a package whose build failed" || ok "a package whose build failed is not tested"
+[ -f "$P/Packages/Extra/.build/build_app-test.log" ] && grep -q 'Expectation failed' "$P/Packages/Extra/.build/build_app-test.log" \
+  && ok "swift test output kept in <pkg>/.build/build_app-test.log" || bad "test log missing"
 FAKE_SWIFT_FAIL=format run ./build_app -c "$CFG"
 [ "$(rc)" -eq 1 ] && has 'swift format lint found problems' && [ "$(git -C "$P" rev-parse builds)" = "$B0" ] \
   && ok "lint failure: exit 1, builds tag not moved" || bad "lint failure: rc=$(rc) $(out)"
@@ -661,6 +681,7 @@ if [ -n "$RT" ] && [ -x "$RT/swift/current/usr/bin/swift" ]; then
   sed -i 's/== \["Oil change"\]/== ["Wrong"]/' "$R/Packages/DemoCore/Tests/DemoCoreTests/DemoCoreModelTests.swift"
   run ./build_app -c "$T/real.cfg" "break a test" Packages/DemoCore/Tests/DemoCoreTests/DemoCoreModelTests.swift
   [ "$(rc)" -eq 1 ] && has 'swift test failed' && ok "real swift: a failing test fails the build" || bad "real failing test: rc=$(rc) $(tail -10 "$T/out")"
+  has 'recorded an issue' && ok "real swift: the failing test's issue line is in the failure list" || bad "real failing test lines: $(tail -12 "$T/out")"
 else
   skipt "real swift build/test of the skeleton: no toolchain (set IOS_TEST_TOOLS_DIR or ios_tools_dir; tools/install-ios-tools)"
 fi

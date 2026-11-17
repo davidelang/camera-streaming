@@ -11,6 +11,8 @@
 #     has a Tests/ directory; then 'swift format lint --strict' on every tracked *.swift file
 #     (with .swift-format when tracked; ios-template/ is skipped). Pure Swift only: these packages must not import UIKit or
 #     SwiftUI (the Linux toolchain has neither).
+#     Every package is built and tested even after one fails; then all failures (failing test
+#     lines from <pkg>/.build/build_app-test.log, lint) are listed together and the run exits 1.
 #   -u, --ui   also cross-compile App/Package.swift (the SwiftUI package) for iOS on Linux with the
 #     Darwin Swift SDK that tools/install-ios-tools --xcode-xip builds (xtool). Needs
 #     ios_swift_sdks_dir=. Optional: the Mac stages compile the UI anyway.
@@ -413,25 +415,47 @@ if [ "${LINUX_DONE:-false}" != true ]; then
     repair_perms
     return "$rc"
   }
+  # Every package is built and tested even when an earlier one fails; the failures are listed
+  # together at the end. swift test's output is kept in <pkg>/.build/build_app-test.log and its
+  # failing-test lines are repeated in that list. Nothing after the packages (the iOS
+  # cross-compile) runs when one failed; the lint always runs, so its problems are listed too.
+  FAILED=()
   for pkg in "${PKGS[@]}"; do
     echo "=== $pkg: swift build ==="
-    spm build "$pkg" "$pkg/.build" || die "swift build failed in $pkg"
+    if ! spm build "$pkg" "$pkg/.build"; then
+      FAILED+=("swift build failed in $pkg")
+      continue
+    fi
     if git ls-files -- "$pkg/Tests/" | grep -q .; then
       echo "=== $pkg: swift test ==="
-      spm test "$pkg" "$pkg/.build" || die "swift test failed in $pkg"
+      _log="$pkg/.build/build_app-test.log"
+      spm test "$pkg" "$pkg/.build" > >(tee "$_log") 2>&1
+      _rc=$?
+      wait $! || die "could not write $_log"
+      if [ "$_rc" -ne 0 ]; then
+        FAILED+=("swift test failed in $pkg (full output: $_log)")
+        _lines=$(awk '/recorded an issue|^Test Case .* failed|: error: / { if (n++ < 30) print "    " $0 }' "$_log") \
+          || die "could not read $_log"
+        [ -z "$_lines" ] || FAILED+=("$_lines")
+      fi
     else
       echo "=== $pkg: no Tests/ directory: build only ==="
     fi
   done
-  if [ "$UI" = true ]; then
+  if [ "$UI" = true ] && [ "${#FAILED[@]}" -eq 0 ]; then
     echo "=== App: swift build for iOS (Darwin SDK) ==="
-    spm build App App/.build-ios --swift-sdk arm64-apple-ios --swift-sdks-path "$SDKS" || die "iOS cross-compile of App/ failed"
+    spm build App App/.build-ios --swift-sdk arm64-apple-ios --swift-sdks-path "$SDKS" || FAILED+=("iOS cross-compile of App/ failed")
   fi
   mapfile -t SWIFT_FILES < <(git ls-files -- '*.swift' ':!:ios-template/')
   _fmt=()
   if [ -n "$(git ls-files -- .swift-format)" ]; then _fmt=(--configuration .swift-format); fi
   echo "=== swift format lint (${#SWIFT_FILES[@]} files) ==="
-  sw format lint --strict --parallel "${_fmt[@]}" "${SWIFT_FILES[@]}" || die "swift format lint found problems (fix them, or run: swift format --in-place <files>)"
+  sw format lint --strict --parallel "${_fmt[@]}" "${SWIFT_FILES[@]}" || FAILED+=("swift format lint found problems (fix them, or run: swift format --in-place <files>)")
+  if [ "${#FAILED[@]}" -gt 0 ]; then
+    echo "ERROR: the Linux stages failed (builds tag not moved; nothing else built):" >&2
+    printf '  %s\n' "${FAILED[@]}" >&2
+    exit 1
+  fi
 
   TAG_NAME=$(moving_tag_name builds) || exit 1
   git tag -f "$TAG_NAME" >/dev/null || die "could not move tag $TAG_NAME"

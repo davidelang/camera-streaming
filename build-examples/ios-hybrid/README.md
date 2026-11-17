@@ -62,7 +62,10 @@ the ios-hybrid skill (`.grok/skills/ios-hybrid/SKILL.md`).
 1. Agents (coder_user): `./build_app --standard "msg" <paths>` commits the paths, then for every
    tracked `Packages/<Name>/Package.swift`: `swift build`, `swift test` (when `Tests/` exists),
    then `swift format lint --strict` on all tracked `*.swift` (not `ios-template/`), then moves
-   the `builds` tag (`<branch>/builds` off master). Never `--mac-build`, `--archive` or `deploy`.
+   the `builds` tag (`<branch>/builds` off master). A failing package does not stop the others:
+   every package is built and tested, the lint runs, and then every failure is listed together
+   (with the failing-test lines from `<pkg>/.build/build_app-test.log`) and the run exits 1
+   with the tag unmoved; `--ui` and the Mac stages do not run. Never `--mac-build`, `--archive` or `deploy`.
 2. A person (in ios_mac_users, default primary_user), on master:
    `./build_app --mac-build` (optional check that the whole app compiles) and
    `./build_app --archive`. Both run the Linux stages first (as coder_user in multi-user mode),
