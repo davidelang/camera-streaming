@@ -19,6 +19,7 @@ line each:
 ```
 - **Standard build:** debug
 - **Test build:** qa
+- **Unit tests:** testDebugUnitTest
 ```
 
 - `Standard build`: a Gradle build type (`assemble<Type>`, every enabled flavor).
@@ -28,6 +29,12 @@ line each:
   - `instrumentation:<variant>`, e.g. `instrumentation:x86_64Debug`: that variant's app plus
     its androidTest APK (`assemble<Variant> assemble<Variant>AndroidTest`).
   - `none`: the app has no test build; `--test` is refused.
+- `Unit tests` (optional): the Gradle unit-test tasks, comma-separated, e.g.
+  `testDebugUnitTest` or `testX86_64DebugUnitTest` (one ABI flavor instead of all), or project
+  paths such as `:lib:test`. Without the line it is `test`: every module's unit tests for every
+  variant that has them (AGP 9: the tested build type, debug). `none` and packaging tasks
+  (`assemble*`, `bundle*`, `install*`, `package*`, `build`) are refused: every run tests.
+  Instrumentation (androidTest) tests are not unit tests and are not run here.
 - Parsing is strict: a missing, duplicate or malformed line (also outside the section) stops
   build_app before anything happens. The committed file counts, not the working copy.
 - No `apk_*` keys: which APKs came out is read from Gradle's `output-metadata.json`
@@ -119,13 +126,31 @@ line each:
      new tag. Pass `--release-tag` on the Play run when the upload must read `v1.0.0`.
    - If a build fails, the tag this run created is deleted. A versionCode bump commit
      stays.
-7. **Builds:** they run in sequence (standard, test, play), all from that one HEAD (the bump
+7. **Unit tests, before any packaging, on every run** (also `--play` alone: a Play build does
+   not mean the standard or test build ran on this source). One gradle call runs the
+   `Unit tests` tasks with `--continue`, so every test task runs even when one fails, and no
+   packaging task is in that call. An init script that build_app writes turns off
+   `ignoreFailures` and `failFast` on every Test task and marks the tasks that ran, so only
+   this run's JUnit XML is read. Any failure prints every failing test with the first line of
+   its message and the HTML report path (also written to
+   `app/build/outputs/build_app/unit-tests.txt`), then exits 1: no APK, no bundle, no deploy
+   record, builds tag unchanged. The commit-phase commit and a versionCode bump stay (gaps are
+   fine for Play); a release tag this run created is deleted. A task whose inputs did not
+   change since it passed is up to date and not rerun.
+   - Why a separate call and not packaging tasks that depend on the tests: with `--continue`
+     Gradle still runs every task whose own dependencies succeeded (resource merging, dex, R8
+     of the other variants), which is the compile time a failing test should save; and the Play
+     call carries its own signing environment. The builds below use the same daemon, so what
+     the test call compiled (debug sources) is up to date for them.
+   - JVM test temp files go to `.gradle-home/build-app-tmp.<pid>` (java.io.tmpdir and TMPDIR),
+     removed when the run ends; never /tmp.
+8. **Builds:** they run in sequence (standard, test, play), all from that one HEAD (the bump
    commit when `--play` is selected), so every record shares one commit and is current for
    deploy. The first failure stops everything.
    - versionName is the `<branch>-start` describe when that tag exists, otherwise
      `git describe --always --exclude '*+*'` of that commit. An exact `--release-tag` on
      that commit is the whole versionName.
-8. **Tag:** the builds tag (`builds` / `<branch>/builds`) moves to the built commit only after
+9. **Tag:** the builds tag (`builds` / `<branch>/builds`) moves to the built commit only after
    every selected build succeeded.
 
 For a release whose upload must read `v1.0.0`:

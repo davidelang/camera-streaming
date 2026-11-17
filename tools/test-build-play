@@ -36,6 +36,14 @@ S
 set -e
 printf '%s\n' "\$*" >>"$T/gradle-calls"
 [ -f "$T/fail-stop" ] && [[ " \$* " == *" --stop "* ]] && { echo "stand-in gradle: stop failed" >&2; exit 1; }
+# build_app's unit-test call: answer as its init script would (one passing test task)
+if [[ " \$* " == *unit-tests.init.gradle* ]]; then
+  d=app/build/test-results/testDebugUnitTest; mkdir -p "\$d"
+  printf ':app:testDebugUnitTest\t%s\t%s\n' "\$PWD/\$d" "\$PWD/app/build/reports/tests/testDebugUnitTest" >"\$BUILD_APP_UNIT_DIR/graph"
+  : >"\$BUILD_APP_UNIT_DIR/ran._app_testDebugUnitTest"
+  printf '<testsuite tests="1"><testcase classname="ex.T" name="t"/></testsuite>\n' >"\$d/TEST-ex.T.xml"
+  exit 0
+fi
 [ -f "$T/fail-gradle" ] && { echo "stand-in gradle: forced failure" >&2; exit 1; }
 for a in "\$@"; do
   case "\$a" in

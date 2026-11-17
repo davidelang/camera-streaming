@@ -150,5 +150,74 @@ g commit -q --allow-empty -m newer; info stamp standard; info select test
 rm -rf $R/app/build/outputs/apk/androidTest; info stamp test
 [[ $rc -ne 0 ]] && grep -q 'no instrumentation output for instrumentation:x86_64Debug' $T/out && ok "liveimap: missing androidTest output fails the test build" || bad "li noinstr: $(cat $T/out)"
 
+# ---- Unit tests declaration
+TB='- **Test build:** none'
+facts "$STD" "$TB"; info tasks unit
+[[ $rc -eq 0 ]] && grep -qx test $T/out && ok "unit: no line = 'test'" || bad "unit default: $(cat $T/out)"
+info decl; grep -qx unit=test $T/out && ok "decl prints unit=test" || bad "decl unit: $(cat $T/out)"
+facts "$STD" "$TB" '- **Unit tests:** testX86_64DebugUnitTest, :lib:testDebugUnitTest'; info tasks unit
+[[ $rc -eq 0 ]] && grep -qx 'testX86_64DebugUnitTest :lib:testDebugUnitTest' $T/out && ok "unit: comma list, project paths allowed" || bad "unit list: $(cat $T/out)"
+facts "$STD" "$TB" '- **Unit tests:** none'; info tasks unit
+[[ $rc -ne 0 ]] && grep -q "Unit tests:\*\* none' is not allowed" $T/out && ok "unit: 'none' refused" || bad "unit none: rc=$rc $(cat $T/out)"
+facts "$STD" "$TB" '- **Unit tests:** assembleDebug'; info tasks unit
+[[ $rc -ne 0 ]] && grep -q 'is a packaging task' $T/out && ok "unit: a packaging task refused" || bad "unit packaging: rc=$rc $(cat $T/out)"
+facts "$STD" "$TB" '- **Unit tests:** :app:bundle'; info tasks unit
+[[ $rc -ne 0 ]] && grep -q 'is a packaging task' $T/out && ok "unit: :app:bundle refused" || bad "unit bundle: rc=$rc $(cat $T/out)"
+facts "$STD" "$TB" '- **Unit tests:** test --tests Foo'; info tasks unit
+[[ $rc -ne 0 ]] && grep -q 'is not a Gradle task name' $T/out && ok "unit: not a task name refused" || bad "unit name: rc=$rc $(cat $T/out)"
+facts "$STD" "$TB" '- **Unit tests:** test' '- **Unit tests:** test'; info tasks unit
+[[ $rc -ne 0 ]] && grep -q "at most one '- \*\*Unit tests:\*\*' line" $T/out && ok "unit: two lines refused" || bad "unit dup line: rc=$rc $(cat $T/out)"
+facts "$STD" "$TB" '- **Unit tests:** test, test'; info tasks unit
+[[ $rc -ne 0 ]] && grep -q 'lists a task twice' $T/out && ok "unit: a task twice refused" || bad "unit dup task: rc=$rc $(cat $T/out)"
+facts "$STD" "$TB" '- Unit tests: testDebugUnitTest'; info tasks unit
+[[ $rc -ne 0 ]] && grep -q "build-declaration item" $T/out && ok "unit: malformed label refused" || bad "unit stray: rc=$rc $(cat $T/out)"
+facts "$STD" "$TB" '- unit tests run in CI as well'; info tasks unit
+[[ $rc -eq 0 ]] && grep -qx test $T/out && ok "unit: prose mentioning unit tests is not a label" || bad "unit prose: rc=$rc $(cat $T/out)"
+
+# ---- unit-report (JUnit XML as Gradle writes it)
+facts "$STD" "$TB"
+U=$T/unit; rm -rf $U; mkdir -p $U $R/x1 $R/x2
+printf ':app:testDebugUnitTest\t%s\t%s\n:lib:test\t%s\t%s\n' $R/x1 $R/app/build/reports/tests/testDebugUnitTest $R/x2 $R/lib/build/reports/tests/test >$U/graph
+: >$U/ran._app_testDebugUnitTest; : >$U/ran._lib_test
+cat >$R/x1/TEST-ex.A.xml <<'X'
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ex.A" tests="3" skipped="1" failures="1" errors="0">
+  <testcase name="ok" classname="ex.A"/>
+  <testcase name="skip" classname="ex.A"><skipped/></testcase>
+  <testcase name="two" classname="ex.A"><failure message="java.lang.AssertionError: two expected:&lt;3&gt; but was:&lt;2&gt;" type="java.lang.AssertionError">java.lang.AssertionError: two
+	at ex.A.two(A.java:5)</failure></testcase>
+</testsuite>
+X
+cat >$R/x2/TEST-ex.B.xml <<'X'
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ex.B" tests="2" failures="1">
+  <testcase name="boom" classname="ex.B"><failure message="java.lang.IllegalStateException: kaboom&#10;second line" type="java.lang.IllegalStateException">trace</failure></testcase>
+  <testcase name="link" classname="ex.B"><error message="no liveimap in java.library.path" type="java.lang.UnsatisfiedLinkError">trace</error></testcase>
+</testsuite>
+X
+info unit-report $U 1 :app:testDebugUnitTest :lib:test
+[[ $rc -eq 1 ]] && grep -qx 'UNIT TESTS FAILED: 3 of 5 tests in :app:testDebugUnitTest, :lib:test. Nothing was packaged.' $T/out \
+  && grep -qx '  ex.A.two: two expected:<3> but was:<2>' $T/out && grep -qx '  ex.B.boom: java.lang.IllegalStateException: kaboom' $T/out \
+  && grep -qx '  ex.B.link: java.lang.UnsatisfiedLinkError: no liveimap in java.library.path' $T/out \
+  && grep -qx 'Report: app/build/reports/tests/testDebugUnitTest/index.html' $T/out && grep -qx 'Report: lib/build/reports/tests/test/index.html' $T/out \
+  && ok "unit-report: every failure and error with its message, both reports, rc 1" || bad "report: rc=$rc $(cat $T/out)"
+cmp -s $T/out $R/app/build/outputs/build_app/unit-tests.txt && ok "unit-report: same text in unit-tests.txt" || bad "unit-tests.txt differs"
+rm $U/ran._lib_test; info unit-report $U 1 :app:testDebugUnitTest :lib:test
+[[ $rc -eq 1 ]] && grep -q 'FAILED: 1 of 3 tests in :app:testDebugUnitTest\.' $T/out && ! grep -q 'kaboom' $T/out \
+  && ok "unit-report: XML of a task that did not run this time is never read" || bad "stale: rc=$rc $(cat $T/out)"
+rm $R/x1/TEST-ex.A.xml; printf '<testsuite><testcase name="ok" classname="ex.A"/></testsuite>\n' >$R/x1/TEST-ex.A.xml
+info unit-report $U 0 :app:testDebugUnitTest :lib:test
+[[ $rc -eq 0 ]] && grep -qx 'Unit tests passed: 1 tests (0 skipped) in :app:testDebugUnitTest; up to date (passed before, inputs unchanged): :lib:test.' $T/out \
+  && ok "unit-report: pass, with the up-to-date task named" || bad "pass: rc=$rc $(cat $T/out)"
+info unit-report $U 1 :app:testDebugUnitTest :lib:test
+[[ $rc -eq 1 ]] && grep -q 'Gradle failed (exit 1); the test tasks that ran (:app:testDebugUnitTest) have no failing test' $T/out \
+  && ok "unit-report: Gradle failed without a failing test -> rc 1" || bad "gradle fail: rc=$rc $(cat $T/out)"
+rm $U/ran.*; info unit-report $U 1 :app:testDebugUnitTest
+[[ $rc -eq 1 ]] && grep -q 'before any unit test ran' $T/out && ok "unit-report: nothing ran and Gradle failed -> rc 1" || bad "none ran: rc=$rc $(cat $T/out)"
+: >$U/graph; info unit-report $U 0 :app:jar
+[[ $rc -eq 1 ]] && grep -q 'the unit-test tasks (:app:jar) include no test task' $T/out && ok "unit-report: no test task in the graph -> rc 1" || bad "empty graph: rc=$rc $(cat $T/out)"
+rm $U/graph; info unit-report $U 1 test
+[[ $rc -eq 1 ]] && grep -q 'Gradle stopped before its task graph was ready (exit 1' $T/out && ok "unit-report: no graph -> rc 1" || bad "no graph: rc=$rc $(cat $T/out)"
+
 grep -qE '\|\| true|2>/dev/null|except:|except Exception' $I && bad "helper swallows errors" || ok "helper: no swallowed errors"
 echo "passed $pass failed $fail"; [[ $fail -eq 0 ]]

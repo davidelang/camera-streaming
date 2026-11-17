@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+# Tests for the unit-test gate in build-examples/android-gradle/build_app with a REAL Gradle:
+# a tiny offline two-module Java project (no AGP) stands in for the app. Its assemble*/bundle
+# tasks write the APK/AAB files Android would, so build_app's whole flow runs: the unit-test
+# call first (init script, --continue, no packaging), the failure report, the shared daemon,
+# the Play bump and signing (passwords typed into a pty by script(1)). Play itself is a stub
+# play-publish that prints a versionCode. Single-user mode, no sudo, scratch from
+# tools/scratch-dir (never /tmp), Gradle home inside the scratch worktree, --offline.
+# Needs a Gradle 9 distribution already on disk (UNIT_TEST_GRADLE_HOME, else the newest
+# ~/.gradle/wrapper/dists/gradle-9.*) and /usr/share/java/junit4.jar + hamcrest-core.jar;
+# without them the real-Gradle part is skipped (SKIP line), nothing is downloaded.
+set -uo pipefail
+canon="$(git rev-parse --show-toplevel)" || exit 1
+pass=0 fail=0 skip=0
+ok()  { pass=$((pass+1)); echo "ok   $*"; }
+bad() { fail=$((fail+1)); echo "FAIL $*"; }
+skipt() { skip=$((skip+1)); echo "SKIP $*"; }
+finish() { echo "passed $pass, failed $fail, skipped $skip"; [ "$fail" -eq 0 ]; exit $?; }
+
+GD="${UNIT_TEST_GRADLE_HOME:-}"
+if [ -z "$GD" ]; then
+  for d in "$HOME"/.gradle/wrapper/dists/gradle-9.*/*/gradle-9.*; do
+    [ -x "$d/bin/gradle" ] && GD="$d"
+  done
+fi
+JARS=(/usr/share/java/junit4.jar /usr/share/java/hamcrest-core.jar)
+if [ -z "$GD" ] || [ ! -x "$GD/bin/gradle" ] || [ ! -f "${JARS[0]}" ] || [ ! -f "${JARS[1]}" ]; then
+  skipt "real Gradle unit-test gate: need a Gradle 9 distribution (UNIT_TEST_GRADLE_HOME or ~/.gradle/wrapper/dists/gradle-9.*) and ${JARS[*]}"
+  finish
+fi
+JDK=""
+for j in /usr/lib/jvm/java-17-openjdk-amd64 /usr/lib/jvm/default-java; do
+  [ -x "$j/bin/jarsigner" ] && [ -x "$j/bin/jshell" ] && { JDK="$j"; break; }
+done
+[ -n "$JDK" ] || { skipt "real Gradle unit-test gate: no JDK with jarsigner and jshell"; finish; }
+
+T="$("$canon/tools/scratch-dir" build-unit-tests)" || exit 1
+export GIT_CEILING_DIRECTORIES="$(dirname "$T")"
+W="$T/wt"
+cleanup() {
+  if [ -d "$W/.gradle-home" ]; then
+    for r in "$W"/.gradle-home/daemon-run.*; do
+      [ -d "$r" ] || continue
+      "$GD/bin/gradle" -Dorg.gradle.daemon.registry.base="$r" --stop >/dev/null
+    done
+  fi
+  chmod -R u+rwx "$T"; rm -rf "$T"
+}
+trap cleanup EXIT
+export JAVA_HOME="$JDK" PATH="$JDK/bin:$PATH"
+tmp_mine() { find /tmp -maxdepth 1 -mindepth 1 -user "$(id -u)" ! -name 'hsperfdata_*' -printf '%f\n' | sort; }
+tmp_before=$(tmp_mine)
+
+KS="$T/keys/upload.jks"; mkdir -p "$T/keys"; chmod 750 "$T/keys"
+keytool -genkeypair -keystore "$KS" -storepass pw123456 -keypass pw123456 -alias upload \
+  -dname CN=test -keyalg RSA -keysize 2048 -validity 2 >"$T/kt" 2>&1 || { echo "keytool failed: $(cat "$T/kt")"; exit 1; }
+chmod 640 "$KS"; echo '{}' >"$T/keys/sa.json"
+printf '%s\n' "release_keystore=$KS" release_key_alias=upload release_bundle_task=bundleRelease \
+  release_bundle_path=app/build/outputs/bundle/release/app-release.aab \
+  "play_service_account_json=$T/keys/sa.json" play_application_id=com.ex.app >"$T/sign.cfg"
+
+g() { git -C "$W" -c user.name=t -c user.email=t@t "$@"; }
+facts() {  # facts [UNIT-LINE]: write project-facts.md
+  printf '%s\n' '## Build and commit' '- **Standard build:** debug' '- **Test build:** qa' ${1:+"$1"} >"$W/project-facts.md"
+}
+app_test() {  # app_test EXPECTED: AppTest asserts M.two() == EXPECTED
+  cat >"$W/app/src/test/java/ex/AppTest.java" <<J
+package ex;
+import org.junit.Test;
+import static org.junit.Assert.*;
+public class AppTest {
+  @Test public void two() { assertEquals("two", $1, M.two()); }
+  @Test public void scratch() throws Exception {
+    System.out.println("TMPDIR-SEEN " + java.nio.file.Files.createTempDirectory("ut"));
+  }
+}
+J
+}
+lib_test() {  # lib_test ok|throw
+  local body='assertTrue(true);'
+  [ "$1" = throw ] && body='throw new IllegalStateException("lib kaboom\nsecond line");'
+  cat >"$W/lib/src/test/java/ex/LibTest.java" <<J
+package ex;
+import org.junit.Test;
+import static org.junit.Assert.*;
+public class LibTest { @Test public void lib() { $body } }
+J
+}
+mk() {
+  mkdir -p "$W/orch" "$W/app/src/main/java/ex" "$W/app/src/test/java/ex" "$W/lib/src/test/java/ex"
+  cp "$canon/build-examples/android-gradle/build_app" "$canon/build-examples/android-gradle/android-build-info" "$W/"
+  cp "$canon/orch/perm-lib.sh" "$canon/orch/perm-engine.py" "$canon/orch/perm-model.tsv" "$W/orch/"
+  cat >"$W/orch/ve-resolve-orch" <<'S'
+ve_resolve_orch() { ORCH_ROOT="$1"; }
+ve_setup_worktree_build_homes() { mkdir -p "$1/.gradle-home"; export GRADLE_USER_HOME="$1/.gradle-home"; }
+ve_aapt2_from_sdk() { echo /bin/true; }
+ve_reset_gradle_daemon_dir() { return 0; }
+ve_wipe_foreign_app_build_outputs() { return 0; }
+S
+  printf '#!/bin/bash\nprintf "%%s\\n" "$*" >>"%s/gradle-calls"\nexec bash "%s/bin/gradle" --offline "$@"\n' "$T" "$GD" >"$W/gradlew"
+  printf '#!/bin/bash\n[ "$1" = --max-version-code ] || { echo "stub play-publish: $*" >&2; exit 2; }\necho "max-version-code 7"\n' >"$W/play-publish"
+  chmod 755 "$W/gradlew" "$W/play-publish"
+  printf "rootProject.name = 'ex'\ninclude 'app', 'lib'\n" >"$W/settings.gradle"
+  cat >"$W/lib/build.gradle" <<G
+plugins { id 'java' }
+dependencies { testImplementation files('${JARS[0]}', '${JARS[1]}') }
+test { useJUnit() }
+G
+  cat >"$W/app/build.gradle" <<G
+plugins { id 'java' }
+dependencies { testImplementation files('${JARS[0]}', '${JARS[1]}') }
+test { useJUnit() }
+// A project setting that would hide failing tests; build_app turns it off.
+tasks.register('testDebugUnitTest', Test) {
+    useJUnit()
+    ignoreFailures = true
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+}
+def writeApk(String variant, String appId) {
+    def d = file("build/outputs/apk/\$variant"); d.mkdirs()
+    new File(d, "app-\${variant}.apk").text = "apk \$variant\\n"
+    new File(d, 'output-metadata.json').text = '{"version":3,"artifactType":{"type":"APK","kind":"Directory"},"applicationId":"' + appId + '","variantName":"' + variant + '","elements":[{"type":"SINGLE","filters":[],"versionName":"1.0","outputFile":"app-' + variant + '.apk"}]}\\n'
+}
+tasks.register('assembleDebug') { dependsOn 'jar'; doLast { writeApk('debug', 'com.ex.app') } }
+tasks.register('assembleQa') { dependsOn 'jar'; doLast { writeApk('qa', 'com.ex.app.qa') } }
+tasks.register('bundleRelease') {
+    dependsOn 'jar'
+    doLast {
+        def aab = file('build/outputs/bundle/release/app-release.aab'); aab.parentFile.mkdirs()
+        new java.util.zip.ZipOutputStream(new FileOutputStream(aab)).withCloseable { z ->
+            z.putNextEntry(new java.util.zip.ZipEntry('base/manifest/AndroidManifest.xml')); z.write('x'.bytes); z.closeEntry()
+        }
+        def p = { k -> project.findProperty('android.injected.signing.' + k) }
+        def pr = new ProcessBuilder(System.getProperty('java.home') + '/bin/jarsigner', '-keystore', p('store.file'),
+            '-storepass', p('store.password'), '-keypass', p('key.password'), aab.path, p('key.alias')).inheritIO().start()
+        if (pr.waitFor() != 0) throw new GradleException('jarsigner failed')
+    }
+}
+G
+  echo 'package ex; public class M { public static int two() { return 2; } }' >"$W/app/src/main/java/ex/M.java"
+  app_test 2; lib_test ok
+  facts '- **Unit tests:** :app:testDebugUnitTest, :lib:test'
+  echo 1 >"$W/app/versionCode.txt"
+  ln -s app/build/outputs/bundle/release/app-release.aab "$W/play-bundle.aab"
+  printf '.gradle-home/\n.gradle/\nbuild/\n' >"$W/.gitignore"
+  git -C "$W" init -q -b master && g add -A && g commit -qm init
+}
+ba() {  # ba ARGS...: ./build_app ARGS, stdin not a terminal
+  : >"$T/gradle-calls"
+  (cd "$W" && GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t \
+    ./build_app "$@" </dev/null) >"$T/out" 2>&1
+  rc=$?
+}
+play() {  # play ARGS...: ./build_app --play -c sign.cfg ARGS in a pty, typing the password
+  : >"$T/gradle-calls"
+  printf 'pw123456\n\n' | (cd "$W" && GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t \
+    script -qec "./build_app --play -c $T/sign.cfg $*" /dev/null) >"$T/out" 2>&1
+  rc=$?
+}
+has() { grep -q -- "$1" "$T/out"; }
+calls() { grep -v -- ' --stop$' "$T/gradle-calls"; }
+tail_out() { tail -25 "$T/out"; }
+
+mk
+# ---- passing tests, --standard --test
+ba --standard --test
+first=$(calls | head -1)
+[ "$rc" -eq 0 ] && has 'Unit tests passed: 3 tests (0 skipped) in :app:testDebugUnitTest, :lib:test' \
+  && ok "--standard --test: unit tests pass (3 tests in both declared tasks), rc 0" || bad "pass: rc=$rc $(tail_out)"
+[[ "$first" == *--continue* && "$first" == *unit-tests.init.gradle* && "$first" == *':app:testDebugUnitTest :lib:test' && "$first" != *assemble* ]] \
+  && ok "first gradle call: the unit-test tasks alone, --continue, the unit init script" || bad "first call: $first"
+[ "$(calls | sed -n 2p)" != "" ] && [[ "$(calls | sed -n 2p)" == *assembleDebug ]] && [[ "$(calls | sed -n 3p)" == *assembleQa ]] && [ "$(calls | wc -l)" -eq 3 ] \
+  && ok "then the standard and test builds, one gradle call each" || bad "calls: $(cat "$T/gradle-calls")"
+[ "$(grep -c 'Starting a Gradle Daemon' "$T/out")" -eq 1 ] && has 'Gradle daemon stopped' \
+  && ok "one daemon for the unit tests and both builds, stopped at the end" || bad "daemons: $(grep -c 'Starting a Gradle Daemon' "$T/out")"
+x="$W/app/build/test-results/testDebugUnitTest/TEST-ex.AppTest.xml"
+grep -q "TMPDIR-SEEN $W/.gradle-home/build-app-tmp\.[0-9]*/ut" "$x" && [ -z "$(find "$W/.gradle-home" -maxdepth 1 -name 'build-app-tmp.*')" ] \
+  && ok "test JVM temp dir is .gradle-home/build-app-tmp.<pid>, removed after the run" || bad "tmpdir: $(grep -o 'TMPDIR-SEEN[^<]*' "$x")"
+[ -f "$W/app/build/outputs/build_app/standard.json" ] && [ -f "$W/app/build/outputs/build_app/test.json" ] \
+  && [ "$(g rev-parse builds)" = "$(g rev-parse HEAD)" ] && grep -q 'Unit tests passed' "$W/app/build/outputs/build_app/unit-tests.txt" \
+  && ok "APKs recorded, builds tag at HEAD, unit-tests.txt written" || bad "records: $(ls "$W/app/build/outputs/build_app")"
+B0=$(g rev-parse builds); S0=$(stat -c %Y "$W/app/build/outputs/build_app/standard.json")
+
+# ---- two failing tasks: every failure listed, nothing packaged, commit stays
+sleep 1
+app_test 3; lib_test throw
+ba --standard --test "break tests" app/src/test/java/ex/AppTest.java lib/src/test/java/ex/LibTest.java
+[ "$rc" -eq 1 ] && has 'UNIT TESTS FAILED: 2 of 3 tests in :app:testDebugUnitTest, :lib:test. Nothing was packaged.' \
+  && has '  ex.AppTest.two: two expected:<3> but was:<2>' && has '  ex.LibTest.lib: java.lang.IllegalStateException: lib kaboom' \
+  && ok "failures in both tasks (--continue): each failing test with its message, rc 1" || bad "fail: rc=$rc $(tail_out)"
+has 'Report: app/build/reports/tests/testDebugUnitTest/index.html' && has 'Report: lib/build/reports/tests/test/index.html' \
+  && ok "report paths for both failing tasks" || bad "report paths: $(tail_out)"
+grep -q 'lib kaboom' "$W/app/build/outputs/build_app/unit-tests.txt" && ok "unit-tests.txt holds the failure report" || bad "unit-tests.txt"
+[ "$(calls | wc -l)" -eq 1 ] && [ "$(stat -c %Y "$W/app/build/outputs/build_app/standard.json")" = "$S0" ] \
+  && ok "no packaging call after the failed unit tests; earlier records untouched" || bad "after failure: $(cat "$T/gradle-calls")"
+[ "$(g log -1 --format=%s)" = "break tests" ] && [ "$(g rev-parse builds)" = "$B0" ] && [ -z "$(g status --porcelain)" ] \
+  && ok "commit before compile stays, builds tag not moved" || bad "git: $(g log -1 --format=%s) builds=$(g rev-parse builds)"
+has 'Build failed (unit tests).' && ok "says 'Build failed (unit tests).'" || bad "message: $(tail_out)"
+
+# ---- --play alone runs the unit tests too; failure after the bump: no bundle, bump stays
+play
+[ "$rc" -eq 1 ] && has 'UNIT TESTS FAILED: 2 of 3' && [ "$(g log -1 --format=%s)" = "versionCode 8 (play build)" ] \
+  && has 'That commit stays' && [ ! -e "$W/app/build/outputs/bundle/release/app-release.aab" ] && ! grep -q bundleRelease "$T/gradle-calls" \
+  && ok "--play alone: unit tests fail after the bump, no bundle, bump commit stays (NOTE)" || bad "play fail: rc=$rc $(tail_out)"
+
+# ---- fixed: --play alone builds the signed bundle after the tests
+app_test 2; lib_test ok
+play "fix tests" app/src/test/java/ex/AppTest.java lib/src/test/java/ex/LibTest.java
+[ "$rc" -eq 0 ] && has 'Unit tests passed: 3 tests' && [[ "$(calls | head -1)" == *':lib:test' ]] && [[ "$(calls | sed -n 2p)" == *bundleRelease ]] \
+  && [ "$(calls | wc -l)" -eq 2 ] && has 'Play bundle ready for upload' \
+  && ok "--play alone: unit tests first, then the signed bundle" || bad "play pass: rc=$rc $(cat "$T/gradle-calls") $(tail_out)"
+
+# ---- a test that does not compile: no XML guessing, rc 1
+echo 'package ex; public class Broken { int x = ; }' >"$W/lib/src/test/java/ex/Broken.java"
+ba --standard "broken test source" lib/src/test/java/ex/Broken.java
+[ "$rc" -eq 1 ] && has 'Gradle failed (exit 1) before any unit test ran' \
+  && [ "$(calls | wc -l)" -eq 1 ] && ok "test compile error: named as a Gradle failure, nothing packaged" || bad "compile: rc=$rc $(tail_out)"
+g rm -q lib/src/test/java/ex/Broken.java && g commit -qm "remove Broken"
+
+# ---- Unit tests naming no Test task (the declaration is read before the commit phase, so it
+# is committed first, as on an app branch)
+facts '- **Unit tests:** :app:jar'; g commit -qm "unit tests jar" project-facts.md
+ba --standard
+[ "$rc" -eq 1 ] && has 'include no test task' && [ "$(calls | wc -l)" -eq 1 ] \
+  && ok "Unit tests naming no test task: refused after the graph, nothing packaged" || bad "no test task: rc=$rc $(tail_out)"
+
+# ---- default: no Unit tests line = 'test' (every module's test task)
+facts; g commit -qm "default unit tests" project-facts.md
+ba --standard
+[ "$rc" -eq 0 ] && has 'Unit tests passed: 2 tests (0 skipped) in :app:test; up to date (passed before, inputs unchanged): :lib:test.' \
+  && ok "no Unit tests line: 'test' = every module's test task (:lib:test up to date from its last pass)" || bad "default: rc=$rc $(tail_out)"
+
+[ "$(tmp_mine)" = "$tmp_before" ] && ok "nothing new of this user's in /tmp" || bad "/tmp: $(diff <(echo "$tmp_before") <(tmp_mine))"
+finish

@@ -59,6 +59,7 @@ java_home=/usr/lib/jvm/java-17-openjdk-amd64
 # branch's committed project-facts.md, '## Build and commit':
 #   - **Standard build:** debug
 #   - **Test build:** qa | instrumentation:<variant> | none   (a comma-separated list is allowed)
+#   - **Unit tests:** testDebugUnitTest   (optional, default 'test'; run first on every build)
 # and the APKs are read from Gradle's output-metadata.json. The Android SDK comes from sdk.dir in
 # local.properties, else ANDROID_HOME.
 # ./build_app builds standard, test (unless 'none') and Play by default; --standard / --test /
