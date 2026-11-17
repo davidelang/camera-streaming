@@ -1369,8 +1369,8 @@ export TMPDIR="$BUILD_APP_TMP" BUILD_APP_TMP
 cat > "$GRADLE_USER_HOME/test-tmpdir.init.gradle" << 'EOF' || exit 1
 def dir = System.getenv("BUILD_APP_TMP")
 if (dir != null && !dir.isEmpty()) {
-    gradle.taskGraph.whenReady {
-        allTasks.each { t ->
+    gradle.taskGraph.whenReady { g ->
+        g.allTasks.each { t ->
             if (t instanceof org.gradle.api.tasks.testing.Test) {
                 t.systemProperty("java.io.tmpdir", dir)
                 t.environment("TMPDIR", dir)
