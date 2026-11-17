@@ -8,9 +8,10 @@ fail=0
 ok() { pass=$((pass+1)); echo "ok   $*"; }
 bad() { fail=$((fail+1)); echo "FAIL $*"; }
 # Command substitution drops the trailing newline the filter writes. Compare files.
-tmp=$(mktemp)
-want=$(mktemp)
-trap 'rm -f "$tmp" "$want"' EXIT
+T="$("$(dirname "$0")/scratch-dir" json-pretty-filter)" || exit 1
+tmp=$T/out
+want=$T/want
+trap 'rm -rf "$T"' EXIT
 if ! printf '%s' '{"b":1,"a":{"c":[true,false]}}' | python3 "$f" clean > "$tmp"; then
   bad "clean exited $?"
 fi

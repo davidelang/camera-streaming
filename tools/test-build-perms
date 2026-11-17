@@ -37,6 +37,7 @@ S
 #!/bin/bash
 # stand-in gradle: records its umask, writes the outputs the tasks name
 [[ " $* " == *" --stop "* ]] && exit 0
+printf '%s\n' "$*" >>"$GRADLE_USER_HOME/gradle-args"
 umask >"$GRADLE_USER_HOME/gradle-umask"
 [ -f "$GRADLE_USER_HOME/fail" ] && exit 1
 for a in "$@"; do
@@ -72,6 +73,10 @@ mkdir -p "$W/app/build/outputs/apk/debug"; chmod 2770 "$W/app/build" "$W/app/bui
 build; rc=$?
 [[ $rc -eq 0 ]] && ok "standard build rc 0" || bad "standard build rc=$rc: $(tail -20 "$T/out")"
 [[ "$(cat "$W/.gradle-home/gradle-umask")" == 0002 ]] && ok "gradle ran with umask 0002" || bad "gradle umask $(cat "$W/.gradle-home/gradle-umask")"
+grep -q -- '--init-script' "$W/.gradle-home/gradle-args" && grep -q 'java.io.tmpdir=' "$W/.gradle-home/gradle-args" \
+  && ok "gradle temp dir is private" || bad "gradle args: $(cat "$W/.gradle-home/gradle-args")"
+find "$W/.gradle-home" -maxdepth 1 -name 'build-app-tmp.*' | grep -q . \
+  && bad "build-app-tmp left behind" || ok "build-app-tmp removed"
 [[ "$(stat -c %a "$W/app/build/outputs/apk/debug/app-debug.apk")" == 644 ]] && ok "APK is 644" || bad "APK mode $(stat -c %a "$W/app/build/outputs/apk/debug/app-debug.apk")"
 [[ "$(stat -c %a "$W/app/build/outputs/apk/debug/output-metadata.json")" == 644 ]] && ok "output-metadata.json is 644" || bad "metadata mode"
 [[ "$(stat -c %G "$W/app/build/outputs/apk/debug/app-debug.apk")" == ai-code ]] && ok "APK group ai-code" || bad "APK group $(stat -c %G "$W/app/build/outputs/apk/debug/app-debug.apk")"

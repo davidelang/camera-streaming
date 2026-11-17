@@ -58,13 +58,15 @@ while IFS= read -r f; do
 done < <(git -C "$canon" ls-files '*.json')
 [ "$json_bad" -eq 0 ] && ok "tracked json matches json-pretty"
 
-D=$(mktemp -d)
+S="$("$canon/tools/scratch-dir" clone-framework)" || exit 1
+export GIT_CEILING_DIRECTORIES="$(dirname "$S")"
+trap 'rm -rf "$S"' EXIT
+D="$S/canon"
 mkdir -p "$D/a/b"
 got=$(canon_dir "$D/a/b/../b")
 [ "$got" = "$(cd "$D/a/b" && pwd)" ] && ok "canon_dir collapses .." || bad "canon_dir left .. in $got"
-rm -rf "$D"
 
-M=$(mktemp -d)
+M="$S/make"
 mkdir -p "$M/build-examples/makefile"
 cp "$canon/build-examples/makefile/Makefile" "$M/build-examples/makefile/Makefile"
 git -C "$M" init -q -b orchestration
@@ -82,10 +84,8 @@ grep -q 'has no Makefile for build type' "$canon/clone-orchestration-project" &&
 tab=$(printf '\t')
 grep -q "^${tab}"'$(error fill in the test recipe)$' "$canon/build-examples/makefile/Makefile" \
   && ok "skeleton test recipe is a make error" || bad "skeleton Makefile recipe is not a tabbed error"
-rm -rf "$M"
 
-T=$(mktemp -d)
-trap 'rm -rf "$T"' EXIT
+T="$S/orphan"
 git init -q -b orchestration "$T/src"
 printf '%s\n' 'tool' > "$T/src/run-grok"
 git -C "$T/src" add -- run-grok

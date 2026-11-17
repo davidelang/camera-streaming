@@ -40,6 +40,8 @@
 #   project.config is optional. Without one (or with unsmudged @@TOKEN@@ values) build_app runs in
 #   single-user mode: no sudo re-exec, no group checks, no permission model, orch_root = this
 #   worktree, Gradle cache in ./.gradle-home. It says so when it starts.
+#   JVM unit tests use .gradle-home/build-app-tmp.<pid> (java.io.tmpdir and
+#   TMPDIR). That directory is removed when the run ends. /tmp is not used.
 #
 #   Order of work:
 #     1. Check the config for every selected build. If the Play build is selected (also by
@@ -1358,7 +1360,26 @@ if [ -e "$DAEMON_REGISTRY" ]; then
   exit 1
 fi
 mkdir "$DAEMON_REGISTRY" || exit 1
-DAEMON_PROPS=( -Dorg.gradle.daemon.registry.base="$DAEMON_REGISTRY" -Dorg.gradle.daemon.idletimeout=600000 )
+# Unit tests call createTempDirectory(), which uses java.io.tmpdir. On this JVM
+# that defaults to /tmp and ignores TMPDIR. Point both at a directory this run
+# removes. /tmp is a ram disk.
+BUILD_APP_TMP="$GRADLE_USER_HOME/build-app-tmp.$$"
+mkdir -p "$BUILD_APP_TMP" || exit 1
+export TMPDIR="$BUILD_APP_TMP" BUILD_APP_TMP
+cat > "$GRADLE_USER_HOME/test-tmpdir.init.gradle" << 'EOF' || exit 1
+def dir = System.getenv("BUILD_APP_TMP")
+if (dir != null && !dir.isEmpty()) {
+    gradle.taskGraph.whenReady {
+        allTasks.each { t ->
+            if (t instanceof org.gradle.api.tasks.testing.Test) {
+                t.systemProperty("java.io.tmpdir", dir)
+                t.environment("TMPDIR", dir)
+            }
+        }
+    }
+}
+EOF
+DAEMON_PROPS=( -Dorg.gradle.daemon.registry.base="$DAEMON_REGISTRY" -Dorg.gradle.daemon.idletimeout=600000 -Djava.io.tmpdir="$BUILD_APP_TMP" )
 stop_gradle_daemon() {
   local rc=$? out
   trap - EXIT INT TERM
@@ -1379,6 +1400,12 @@ stop_gradle_daemon() {
     echo "ERROR: cannot remove $DAEMON_REGISTRY" >&2
     if [ "$rc" -eq 0 ]; then exit 1; fi
   fi
+  if [ -n "${BUILD_APP_TMP:-}" ] && [ -d "$BUILD_APP_TMP" ]; then
+    if ! rm -rf "$BUILD_APP_TMP"; then
+      echo "ERROR: cannot remove $BUILD_APP_TMP" >&2
+      if [ "$rc" -eq 0 ]; then exit 1; fi
+    fi
+  fi
   exit "$rc"
 }
 trap stop_gradle_daemon EXIT
@@ -1386,6 +1413,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 GRADLE_BASE=( ./gradlew --daemon "${DAEMON_PROPS[@]}" --no-configuration-cache
+  --init-script "$GRADLE_USER_HOME/test-tmpdir.init.gradle"
   -Pandroid.aapt2FromMavenOverride="$_AAPT2"
   -Pkotlin.compiler.execution.strategy=in-process
   -Dkotlin.compiler.execution.strategy=in-process )
