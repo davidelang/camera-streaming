@@ -1,21 +1,28 @@
 package com.davidlang.cameracast
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
+import android.media.MediaRouter
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
+import android.view.Choreographer
+import android.view.Display
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
@@ -30,6 +37,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlin.math.min
 
 class MainActivity : AppCompatActivity() {
     private val store by lazy { SettingsStore(this) }
@@ -44,6 +52,13 @@ class MainActivity : AppCompatActivity() {
     private var trackingZoom = false
     private var lensSignature = ""
     private var lastToast: String? = null
+    private var presentation: CameraPresentation? = null
+    private var failedDisplayId: Int? = null
+    private var framesCopied = 0
+    private var pumping = false
+    private var resumed = false
+    private var facts = OutputFacts(false, false, false, false)
+    private var presentationMode: FrameSize? = null
 
     private val manualLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         requestNeededPermissions()
@@ -59,6 +74,7 @@ class MainActivity : AppCompatActivity() {
             bound.listener = { snapshot -> runOnUiThread { render(snapshot) } }
             bound.syncFlash = { durationMs -> runOnUiThread { showSyncFlash(durationMs) } }
             attachPreview()
+            refreshOutput()
             render(bound.snapshot())
         }
 
@@ -89,6 +105,13 @@ class MainActivity : AppCompatActivity() {
         })
         applyOrientation()
         hideBars()
+        findViewById<View>(R.id.root).viewTreeObserver.addOnGlobalLayoutListener(fitPreview)
+        displayManager().registerDisplayListener(displayListener, handler)
+        mediaRouter().addCallback(
+            MediaRouter.ROUTE_TYPE_LIVE_VIDEO,
+            routeCallback,
+            MediaRouter.CALLBACK_FLAG_UNFILTERED_EVENTS,
+        )
         if (!store.manualSeen) {
             manualLauncher.launch(Intent(this, ManualActivity::class.java))
         } else {
@@ -106,10 +129,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         applyOrientation()
         hideBars()
         service?.updateRotation(displayRotation())
+        refreshOutput()
+        if (presentation != null) startPump()
         latest?.let { render(it) }
+    }
+
+    override fun onPause() {
+        resumed = false
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -130,6 +161,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        stopPump()
+        closePresentation()
+        val root = findViewById<View>(R.id.root)
+        if (root != null) root.viewTreeObserver.removeOnGlobalLayoutListener(fitPreview)
+        displayManager().unregisterDisplayListener(displayListener)
+        mediaRouter().removeCallback(routeCallback)
         if (isFinishing) {
             val phase = latest?.phase
             if (phase != Phase.Recording && phase != Phase.Paused && phase != Phase.Finalizing) {
@@ -142,6 +179,7 @@ class MainActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         service?.updateRotation(displayRotation())
+        fitPhonePreview()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -178,6 +216,7 @@ class MainActivity : AppCompatActivity() {
             S("Start and Stop are separate. Volume Up double-press starts, pauses, or resumes. Volume Up long-press stops and does not start a recording."),
             S("Pinch or the volume keys to zoom. A circle at the edge means another lens. Three fingers double-tap, or a lens control, switches lens."),
             S("Open Settings, About, or Help for the manual."),
+            S("The line under the state says what a TV is showing. Wireless display opens the system display settings."),
         ).joinToString("\n")
         findViewById<Button>(R.id.start).setOnClickListener {
             service?.startRecording()
@@ -195,6 +234,10 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<Button>(R.id.wireless).apply {
+            text = S("Wireless display")
+            setOnClickListener { openDisplaySettings() }
         }
         findViewById<TextView>(R.id.blocked).setOnClickListener { requestNeededPermissions() }
         findViewById<SeekBar>(R.id.zoom).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -266,9 +309,12 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.start).isEnabled = snapshot.phase == Phase.Preview
         findViewById<Button>(R.id.stop).isEnabled =
             snapshot.phase == Phase.Recording || snapshot.phase == Phase.Paused
-        val blackout = findViewById<View>(R.id.blackout)
-        val blank = snapshot.phase == Phase.Paused && SettingsStore(this).blankPreviewOnPause
-        blackout.visibility = if (blank) View.VISIBLE else View.GONE
+        val activityBlank = SettingsStore(this).blankPreviewOnPause
+        val serviceBlank = service?.blankPreviewOnPause() ?: activityBlank
+        val blank = blankScreen(snapshot.phase == Phase.Paused, activityBlank && serviceBlank, facts.presentationShowing)
+        findViewById<View>(R.id.blackout).visibility = if (blank == BlankScreen.Phone) View.VISIBLE else View.GONE
+        presentation?.setBlank(blank == BlankScreen.Presentation)
+        findViewById<TextView>(R.id.output_text).text = outputSentence(chooseOutput(facts))
         if (snapshot.phase == Phase.Idle) {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
@@ -377,7 +423,8 @@ class MainActivity : AppCompatActivity() {
         when (event) {
             is GestureEvent.Focus -> {
                 val preview = findViewById<PreviewView>(R.id.preview)
-                service?.focusAt(event.x, event.y, preview.meteringPointFactory)
+                val point = rootToPreview(event.x, event.y)
+                service?.focusAt(point.first, point.second, preview.meteringPointFactory)
             }
             GestureEvent.ToggleOverlay -> toggleOverlay()
             is GestureEvent.Pinch -> {
@@ -481,8 +528,272 @@ class MainActivity : AppCompatActivity() {
         else windowManager.defaultDisplay.rotation
 
     private fun touchInside(view: View, event: MotionEvent): Boolean {
-        val x = event.x
-        val y = event.y
-        return x >= view.left && x <= view.right && y >= view.top && y <= view.bottom
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        val x = event.rawX
+        val y = event.rawY
+        return x >= location[0] && x <= location[0] + view.width && y >= location[1] && y <= location[1] + view.height
     }
+
+    private val fitPreview = ViewTreeObserver.OnGlobalLayoutListener { fitPhonePreview() }
+
+    private fun fitPhonePreview() {
+        val root = findViewById<View>(R.id.root) ?: return
+        val stage = findViewById<View>(R.id.preview_stage) ?: return
+        val scaler = findViewById<View>(R.id.preview_scaler) ?: return
+        val fullW = root.width
+        val fullH = root.height
+        val stageW = stage.width
+        val stageH = stage.height
+        if (fullW == 0 || fullH == 0 || stageW == 0 || stageH == 0) return
+        val params = scaler.layoutParams
+        if (params.width != fullW || params.height != fullH) {
+            params.width = fullW
+            params.height = fullH
+            scaler.layoutParams = params
+        }
+        val scale = min(stageW / fullW.toFloat(), stageH / fullH.toFloat())
+        scaler.pivotX = fullW / 2f
+        scaler.pivotY = fullH / 2f
+        scaler.scaleX = scale
+        scaler.scaleY = scale
+        scaler.translationX = stageW / 2f - fullW / 2f
+        scaler.translationY = stageH / 2f - fullH / 2f
+        val insetX = ((stageW - fullW * scale) / 2f).coerceAtLeast(0f)
+        findViewById<View>(R.id.hint_wider).translationX = insetX
+        findViewById<View>(R.id.hint_longer).translationX = -insetX
+    }
+
+    private fun rootToPreview(x: Float, y: Float): Pair<Float, Float> {
+        val root = findViewById<View>(R.id.root)
+        val stage = findViewById<View>(R.id.preview_stage)
+        val scaler = findViewById<View>(R.id.preview_scaler)
+        val rootLoc = IntArray(2)
+        val stageLoc = IntArray(2)
+        root.getLocationOnScreen(rootLoc)
+        stage.getLocationOnScreen(stageLoc)
+        val stageX = rootLoc[0] + x - stageLoc[0]
+        val stageY = rootLoc[1] + y - stageLoc[1]
+        val scaleX = scaler.scaleX.coerceAtLeast(0.01f)
+        val scaleY = scaler.scaleY.coerceAtLeast(0.01f)
+        val localX = (stageX - scaler.left - scaler.translationX - scaler.pivotX) / scaleX + scaler.pivotX
+        val localY = (stageY - scaler.top - scaler.translationY - scaler.pivotY) / scaleY + scaler.pivotY
+        return localX to localY
+    }
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = refreshOutput()
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == defaultDisplayId() && presentation == null && failedDisplayId == null) return
+            refreshOutput()
+        }
+        override fun onDisplayRemoved(displayId: Int) {
+            if (failedDisplayId == displayId) failedDisplayId = null
+            refreshOutput()
+        }
+    }
+
+    private val routeCallback = object : MediaRouter.Callback() {
+        override fun onRouteSelected(router: MediaRouter, type: Int, info: MediaRouter.RouteInfo) = refreshOutput()
+        override fun onRouteUnselected(router: MediaRouter, type: Int, info: MediaRouter.RouteInfo) = refreshOutput()
+        override fun onRouteAdded(router: MediaRouter, info: MediaRouter.RouteInfo) = Unit
+        override fun onRouteRemoved(router: MediaRouter, info: MediaRouter.RouteInfo) = refreshOutput()
+        override fun onRouteChanged(router: MediaRouter, info: MediaRouter.RouteInfo) = refreshOutput()
+        override fun onRouteGrouped(router: MediaRouter, info: MediaRouter.RouteInfo, group: MediaRouter.RouteGroup, index: Int) = Unit
+        override fun onRouteUngrouped(router: MediaRouter, info: MediaRouter.RouteInfo, group: MediaRouter.RouteGroup) = Unit
+        override fun onRouteVolumeChanged(router: MediaRouter, info: MediaRouter.RouteInfo) = Unit
+        override fun onRoutePresentationDisplayChanged(router: MediaRouter, info: MediaRouter.RouteInfo) = refreshOutput()
+    }
+
+    private val pump = Choreographer.FrameCallback { frameTime ->
+        if (!pumping) return@FrameCallback
+        val shown = presentation
+        if (shown == null) {
+            pumping = false
+            return@FrameCallback
+        }
+        if (frameTime - lastPumpNs < 33_000_000L) {
+            Choreographer.getInstance().postFrameCallback(this.pump)
+            return@FrameCallback
+        }
+        lastPumpNs = frameTime
+        val preview = findViewById<PreviewView>(R.id.preview)
+        val streaming = preview?.previewStreamState?.value == PreviewView.StreamState.STREAMING
+        val bitmap = try {
+            preview?.bitmap
+        } catch (_: Exception) {
+            null
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (bitmap != null) {
+            nullSince = 0L
+            framesCopied += 1
+            shown.setFrame(bitmap)
+            if (framesCopied == 1) publishOutput()
+        } else if (resumed && streaming) {
+            if (nullSince == 0L) nullSince = now
+            if (now - nullSince > 3_000L) {
+                failCopy()
+                return@FrameCallback
+            }
+        } else {
+            nullSince = 0L
+        }
+        if (pumping && presentation != null) Choreographer.getInstance().postFrameCallback(this.pump)
+    }
+
+    private var lastPumpNs = 0L
+    private var nullSince = 0L
+
+    private fun refreshOutput() {
+        val display = findPresentationDisplay()
+        val current = presentation
+        if (display == null) {
+            if (failedDisplayId != null && displayManager().getDisplay(failedDisplayId!!) == null) {
+                failedDisplayId = null
+            }
+            if (current != null) closePresentation()
+        } else if (current == null || current.display.displayId != display.displayId) {
+            closePresentation()
+            openPresentation(display)
+        }
+        publishOutput()
+    }
+
+    private fun openPresentation(display: Display) {
+        if (failedDisplayId == display.displayId) return
+        val shown = CameraPresentation(this, display)
+        try {
+            shown.show()
+        } catch (_: Exception) {
+            failedDisplayId = display.displayId
+            try {
+                shown.dismiss()
+            } catch (_: Exception) {
+            }
+            return
+        }
+        presentation = shown
+        framesCopied = 0
+        nullSince = 0L
+        startPump()
+    }
+
+    private fun closePresentation() {
+        stopPump()
+        val shown = presentation
+        presentation = null
+        framesCopied = 0
+        if (shown != null) {
+            try {
+                shown.dismiss()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun failCopy() {
+        val id = presentation?.display?.displayId
+        closePresentation()
+        failedDisplayId = id
+        publishOutput()
+    }
+
+    private fun startPump() {
+        if (pumping) return
+        pumping = true
+        lastPumpNs = 0L
+        Choreographer.getInstance().postFrameCallback(pump)
+    }
+
+    private fun stopPump() {
+        pumping = false
+        Choreographer.getInstance().removeFrameCallback(pump)
+    }
+
+    private fun publishOutput() {
+        val showing = presentation != null && framesCopied > 0
+        val next = OutputFacts(
+            presentationShowing = showing,
+            wirelessRouteSelected = wirelessRouteSelected(),
+            externalWithoutPresentation = externalWithoutPresentation(),
+            presentationFailed = failedDisplayId != null && presentation == null,
+        )
+        val mode = if (showing) presentation?.display?.let { modeOf(it) } else null
+        val changed = next != facts || mode != presentationMode
+        facts = next
+        presentationMode = mode
+        val storedCap = SettingsStore(this).capPreviewToDisplay
+        service?.updatePreviewCap(previewCapSize(storedCap, facts.presentationShowing, presentationMode))
+        if (!changed) return
+        latest?.let { render(it) }
+        findViewById<TextView>(R.id.output_text)?.text = outputSentence(chooseOutput(facts))
+    }
+
+    private fun findPresentationDisplay(): Display? {
+        val routed = mediaRouter().getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO)?.presentationDisplay
+        if (routed != null && routed.isValid) return routed
+        return displayManager().getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+            .firstOrNull { it.isValid }
+    }
+
+    private fun wirelessRouteSelected(): Boolean {
+        val route = mediaRouter().getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO) ?: return false
+        if (route.playbackType != MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE) return false
+        if ((route.supportedTypes and MediaRouter.ROUTE_TYPE_LIVE_VIDEO) == 0) return false
+        return route.presentationDisplay == null
+    }
+
+    private fun externalWithoutPresentation(): Boolean {
+        val manager = displayManager()
+        val defaultId = defaultDisplayId()
+        val presentationIds = manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+            .map { it.displayId }
+            .toSet()
+        return manager.displays.any { display ->
+            display.displayId != defaultId &&
+                display.isValid &&
+                (display.flags and Display.FLAG_PRIVATE) == 0 &&
+                display.displayId !in presentationIds &&
+                (display.flags and Display.FLAG_PRESENTATION) == 0
+        }
+    }
+
+    private fun modeOf(display: Display): FrameSize? = try {
+        val mode = display.mode
+        val size = FrameSize(mode.physicalWidth, mode.physicalHeight)
+        if (size.width <= 0 || size.height <= 0) null else size
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun openDisplaySettings() {
+        val cast = Intent(Settings.ACTION_CAST_SETTINGS)
+        val wifi = Intent("android.settings.WIFI_DISPLAY_SETTINGS")
+        val intent = when {
+            resolves(cast) -> cast
+            resolves(wifi) -> wifi
+            else -> null
+        }
+        if (intent == null) {
+            publishOutput()
+            return
+        }
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            publishOutput()
+        }
+    }
+
+    private fun resolves(intent: Intent): Boolean = intent.resolveActivity(packageManager) != null
+
+    private fun displayManager(): DisplayManager = getSystemService(DisplayManager::class.java)
+
+    private fun mediaRouter(): MediaRouter = getSystemService(MEDIA_ROUTER_SERVICE) as MediaRouter
+
+    @Suppress("DEPRECATION")
+    private fun defaultDisplayId(): Int =
+        if (Build.VERSION.SDK_INT >= 30) display?.displayId ?: 0
+        else windowManager.defaultDisplay.displayId
 }

@@ -39,6 +39,12 @@
             android:paddingTop="12dp" />
 
         <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/preview_cap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="12dp" />
+
+        <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/front"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

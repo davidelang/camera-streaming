@@ -54,3 +54,9 @@
 ## 2026-11-18 - camera cast sync mark
 
 - Started camera-cast-sync-mark: one chirp and a white flash after recording start, a sidecar, a volume bump, and an audio track when the microphone is off.
+
+## 2026-11-18 - camera cast TV outputs
+
+- Approved plan: sandbox/plans/camera-cast-outputs-20261118-0730-plan.md
+- Work: one CameraX preview drawn on the phone and on a presentation display, overlay status for the four TV cases, blank-screen and preview-cap behavior, manual and design doc
+- Chirp stays on the phone speaker. Recording does not stop when a display comes or goes.

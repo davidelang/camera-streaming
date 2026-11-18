@@ -67,10 +67,16 @@ class SettingsActivity : AppCompatActivity() {
             SettingsStore(this).volumeBump = checked
         }
         val blank = findViewById<SwitchCompat>(R.id.blank)
-        blank.text = S("Blank the preview while paused")
+        blank.text = S("Blank the picture while paused")
         blank.isChecked = store.blankPreviewOnPause
         blank.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).blankPreviewOnPause = checked
+        }
+        val previewCap = findViewById<SwitchCompat>(R.id.preview_cap)
+        previewCap.text = S("Match the preview to the TV")
+        previewCap.isChecked = store.capPreviewToDisplay
+        previewCap.setOnCheckedChangeListener { _, checked ->
+            SettingsStore(this).capPreviewToDisplay = checked
         }
         val front = findViewById<SwitchCompat>(R.id.front)
         front.text = S("Use the front camera")

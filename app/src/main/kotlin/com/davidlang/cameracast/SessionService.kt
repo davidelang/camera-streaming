@@ -14,6 +14,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
@@ -28,6 +29,7 @@ import android.os.StatFs
 import android.os.SystemClock
 import android.provider.MediaStore
 import org.json.JSONObject
+import android.util.Size
 import android.view.Surface
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
@@ -38,6 +40,8 @@ import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.MeteringPointFactory
 import androidx.camera.core.MirrorMode
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileOutputOptions
@@ -95,6 +99,7 @@ class SessionService : LifecycleService() {
     private var camera: Camera? = null
     private var active: CameraInfo? = null
     private var pendingSurface: Preview.SurfaceProvider? = null
+    private var previewLimit: FrameSize? = null
     private var rotation = Surface.ROTATION_0
     private var phase = Phase.Idle
     private var recording: Recording? = null
@@ -242,10 +247,27 @@ class SessionService : LifecycleService() {
         super.onDestroy()
     }
 
+    fun blankPreviewOnPause(): Boolean = SettingsStore(this).blankPreviewOnPause
+
+    /**
+     * Caps the one preview to [mode] when the setting is on. [mode] is null when no
+     * presentation is showing. Rebinding would drop an open take, so a change during
+     * recording waits until the preview is bound again.
+     */
+    fun updatePreviewCap(mode: FrameSize?) {
+        val next = previewCapSize(SettingsStore(this).capPreviewToDisplay, mode != null, mode)
+        if (next == previewLimit) return
+        previewLimit = next
+        if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) return
+        val info = active ?: return
+        if (pendingSurface == null || provider == null) return
+        replacePreview(info)
+    }
+
     fun ensurePreview(surface: Preview.SurfaceProvider, rotation: Int) {
         pendingSurface = surface
         this.rotation = rotation
-        val preview = previewUse ?: Preview.Builder().build().also { previewUse = it }
+        val preview = previewUse ?: buildPreview().also { previewUse = it }
         preview.setSurfaceProvider(surface)
         preview.setTargetRotation(rotation)
         val infos = provider?.availableCameraInfos ?: return
@@ -580,8 +602,9 @@ class SessionService : LifecycleService() {
         val info = active
         val surface = pendingSurface
         if (info != null && surface != null && provider != null) {
-            val preview = previewUse ?: Preview.Builder().build().also { previewUse = it }
-            preview.setSurfaceProvider(surface)
+            previewUse = buildPreview()
+            previewUse?.setSurfaceProvider(surface)
+            previewUse?.setTargetRotation(rotation)
             bind(info, withVideo = false)
             phase = Phase.Preview
         } else {
@@ -680,6 +703,29 @@ class SessionService : LifecycleService() {
             intrinsic >= max - 0.05f && intrinsic > 1.05f -> S("Long")
             else -> S("Main")
         }
+    }
+
+    private fun replacePreview(info: CameraInfo) {
+        val surface = pendingSurface ?: return
+        previewUse = buildPreview()
+        previewUse?.setSurfaceProvider(surface)
+        previewUse?.setTargetRotation(rotation)
+        bind(info, withVideo = false)
+    }
+
+    private fun buildPreview(): Preview {
+        val builder = Preview.Builder()
+        val limit = previewLimit
+        if (limit != null) {
+            val strategy = ResolutionStrategy(
+                Size(limit.width, limit.height),
+                ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
+            )
+            builder.setResolutionSelector(
+                ResolutionSelector.Builder().setResolutionStrategy(strategy).build(),
+            )
+        }
+        return builder.build()
     }
 
     private fun qualitySelector(info: CameraInfo, cap: FrameSize?): QualitySelector {
@@ -936,7 +982,22 @@ class SessionService : LifecycleService() {
             track.release()
             return null
         }
+        preferPhoneSpeaker(track)
         return track
+    }
+
+    private fun preferPhoneSpeaker(track: AudioTrack) {
+        val manager = getSystemService(AudioManager::class.java) ?: return
+        val speaker = try {
+            manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        } catch (_: Exception) {
+            null
+        } ?: return
+        try {
+            track.setPreferredDevice(speaker)
+        } catch (_: Exception) {
+        }
     }
 
     private fun raiseVolumeForMark() {

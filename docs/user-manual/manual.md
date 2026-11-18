@@ -34,7 +34,9 @@ Digital zoom on the current lens works while the movie is being written. A facin
 
 Pause keeps the movie clock moving. The paused part of the file is blank and silent. Resume does not play a sound.
 
-The phone preview stays live during pause so you can aim. Turn on “Blank the preview while paused” in Settings to blank the phone preview. The file is blank during every pause either way.
+The phone preview stays live during pause so you can aim. Turn on “Blank the picture while paused” in Settings to blank a screen. The file is blank during every pause either way.
+
+With that setting off, the phone and a separate camera screen both stay live. With it on, a separate camera screen goes blank and the phone stays live. With it on and no separate camera screen, the phone goes blank. A TV that is only a copy of the phone shows that blank phone.
 
 ## Settings
 
@@ -48,7 +50,24 @@ Raise the volume for the sync mark is on. When the music volume is below 70 perc
 
 Recording size starts at the highest size the active camera can record. You can choose a lower cap. The movie is not scaled to a TV.
 
+Blank the picture while paused is off. Match the preview to the TV is off. Turn that on to cap the preview to the TV’s current mode while a separate camera picture is showing. It does not change the saved movie. With no separate camera picture, it does nothing to the preview.
+
 The screen stays on during preview and recording.
+
+## On a TV
+
+Camera Cast can show the camera on another screen. The recording does not stop or pause when that screen is connected or removed. The chirp still plays from the phone speaker. It is not sent to the TV.
+
+Plug in a cable. If Android gives that screen its own picture, the TV shows the live camera full screen. That picture has no controls, no lens circles, and no white flash. The phone still shows the live camera. Open the controls and the phone picture shrinks to make room. The TV picture stays full screen.
+
+The overlay says what the TV is doing:
+
+- This phone’s screen is the picture. No extra screen is showing the camera.
+- The other screen shows the camera. The TV has its own camera picture.
+- The TV is a copy of this phone. A wireless display is mirroring the phone, including the controls.
+- This cable is not showing a separate camera picture. An external screen is connected, but Android is not giving it a separate camera picture, or that picture could not be shown.
+
+Wireless display, on the overlay, opens the system wireless-display or Cast settings. If that settings screen is not on the phone, the status stays on the phone-screen sentence.
 
 ## About
 
