@@ -82,7 +82,7 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         val labels = caps.map { size ->
-            if (size == null) S("Highest") else S("%1$d by %2$d", size.width, size.height)
+            if (size == null) S("Highest") else S("%1\$d by %2\$d", size.width, size.height)
         }
         val spinner = findViewById<Spinner>(R.id.quality)
         spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)

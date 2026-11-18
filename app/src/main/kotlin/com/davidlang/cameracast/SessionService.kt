@@ -17,7 +17,9 @@ import android.os.BatteryManager
 import android.os.Binder
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.StatFs
 import android.provider.MediaStore
 import android.view.Surface
@@ -78,6 +80,7 @@ class SessionService : LifecycleService() {
 
     private val binder = LocalBinder()
     private val main by lazy { ContextCompat.getMainExecutor(this) }
+    private val handler = Handler(Looper.getMainLooper())
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
     private var provider: ProcessCameraProvider? = null
     private var previewUse: Preview? = null
@@ -123,7 +126,7 @@ class SessionService : LifecycleService() {
                 message = S("Storage is low. The recording was saved.")
                 stopRecording()
             } else {
-                mainExecutor().postDelayed(this, 5_000)
+                handler.postDelayed(this, 5_000)
             }
         }
     }
@@ -201,7 +204,7 @@ class SessionService : LifecycleService() {
     }
 
     override fun onDestroy() {
-        mainExecutor().removeCallbacks(storageTick)
+        handler.removeCallbacks(storageTick)
         try {
             unregisterReceiver(screenReceiver)
         } catch (_: Exception) {
@@ -275,8 +278,8 @@ class SessionService : LifecycleService() {
         nextGapUs = 0L
         trailingUs = 0L
         startSegment()
-        mainExecutor().removeCallbacks(storageTick)
-        mainExecutor().postDelayed(storageTick, 5_000)
+        handler.removeCallbacks(storageTick)
+        handler.postDelayed(storageTick, 5_000)
     }
 
     fun pause() {
@@ -298,7 +301,7 @@ class SessionService : LifecycleService() {
         if (phase != Phase.Recording && phase != Phase.Paused) return
         if (stopping && !segmentActive && phase == Phase.Finalizing) return
         stopping = true
-        mainExecutor().removeCallbacks(storageTick)
+        handler.removeCallbacks(storageTick)
         if (segmentActive) {
             stopAfterFinalize = true
             if (userPaused) trailingUs = currentHoldUs()
