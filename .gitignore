@@ -34,3 +34,12 @@ app/src/main/res/values-*/strings.xml
 # Python bytecode (never commit or publish).
 __pycache__/
 *.pyc
+
+# Android build output. local.properties is this machine's SDK path.
+.gradle/
+.gradle-home/
+.android-shared/
+local.properties
+app/build/
+*.apk
+.idea/

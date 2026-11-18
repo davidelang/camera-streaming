@@ -1,0 +1,114 @@
+package com.davidlang.cameracast
+
+import android.content.ComponentName
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Bundle
+import android.os.IBinder
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.Spinner
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
+import androidx.core.view.WindowCompat
+
+class SettingsActivity : AppCompatActivity() {
+    private var service: SessionService? = null
+    private var ignoreSpinner = false
+    private val caps = listOf(
+        null,
+        FrameSize(3840, 2160),
+        FrameSize(2560, 1440),
+        FrameSize(1920, 1080),
+        FrameSize(1280, 720),
+        FrameSize(720, 480),
+    )
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            service = (binder as? SessionService.LocalBinder)?.service()
+            findViewById<SwitchCompat>(R.id.front).isEnabled = service?.writingFrames() != true
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            service = null
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_settings)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        val store = SettingsStore(this)
+        findViewById<Button>(R.id.close).apply {
+            text = S("Close")
+            setOnClickListener { finish() }
+        }
+        findViewById<TextView>(R.id.quality_label).text = S("Recording size")
+        val landscape = findViewById<SwitchCompat>(R.id.landscape)
+        landscape.text = S("Lock landscape")
+        landscape.isChecked = store.landscapeLock
+        landscape.setOnCheckedChangeListener { _, checked ->
+            SettingsStore(this).landscapeLock = checked
+        }
+        val audio = findViewById<SwitchCompat>(R.id.audio)
+        audio.text = S("Record audio")
+        audio.isChecked = store.recordAudio
+        audio.setOnCheckedChangeListener { _, checked ->
+            SettingsStore(this).recordAudio = checked
+        }
+        val blank = findViewById<SwitchCompat>(R.id.blank)
+        blank.text = S("Blank the preview while paused")
+        blank.isChecked = store.blankPreviewOnPause
+        blank.setOnCheckedChangeListener { _, checked ->
+            SettingsStore(this).blankPreviewOnPause = checked
+        }
+        val front = findViewById<SwitchCompat>(R.id.front)
+        front.text = S("Use the front camera")
+        front.isChecked = store.preferFront
+        front.setOnCheckedChangeListener { _, checked ->
+            if (service?.writingFrames() == true) {
+                front.isChecked = SettingsStore(this).preferFront
+                return@setOnCheckedChangeListener
+            }
+            val intrinsic = SettingsStore(this).rearIntrinsic
+            service?.selectLens(checked, intrinsic, breakSpan = false)
+            if (service == null) {
+                val prefs = SettingsStore(this)
+                prefs.preferFront = checked
+            }
+        }
+        val labels = caps.map { size ->
+            if (size == null) S("Highest") else S("%1$d by %2$d", size.width, size.height)
+        }
+        val spinner = findViewById<Spinner>(R.id.quality)
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        val current = store.qualityCap
+        val index = caps.indexOfFirst { it == current }.let { if (it < 0) 0 else it }
+        ignoreSpinner = true
+        spinner.setSelection(index)
+        ignoreSpinner = false
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (ignoreSpinner) return
+                SettingsStore(this@SettingsActivity).qualityCap = caps[position]
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        bindService(Intent(this, SessionService::class.java), connection, BIND_AUTO_CREATE)
+    }
+
+    override fun onStop() {
+        unbindService(connection)
+        service = null
+        super.onStop()
+    }
+}

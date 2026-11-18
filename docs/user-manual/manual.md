@@ -1,0 +1,49 @@
+# Camera Cast
+
+Camera Cast shows the phone camera full screen. Controls stay hidden until you ask for them. One recording is one movie in Movies / Camera Cast.
+
+## Start and stop
+
+Tap the preview twice to show or hide the controls. Start begins one movie. Stop finishes that movie. The next Start creates a new movie.
+
+Volume Up, pressed twice quickly, starts from the preview. While recording, the same double-press pauses or resumes. Hold Volume Up to stop and finish the movie. Holding Volume Up does not start a recording.
+
+The notification can pause, resume, and stop, and it opens the app.
+
+## Zoom
+
+Pinch with two fingers to zoom. A short press of Volume Up zooms in. A short press of Volume Down zooms out. Volume Down pressed twice does nothing. Two fingers that do not spread do nothing.
+
+Zoom can reach the phone’s other rear lenses. A small circle at the left edge means a wider lens. A circle at the right edge means a longer lens. The circle fades after a few seconds and comes back the next time you pinch at that limit. It is not a button, and it is not part of the saved movie.
+
+## Switch camera
+
+The back camera is the default. The overlay and Settings can select the front camera.
+
+Double-tap with three fingers, with little movement, to switch toward the better lens in the last pinch direction. You can also pick a lens on the overlay.
+
+Digital zoom on the current lens works while the movie is being written. A facing change, or a lens change that cannot stay inside the current capture, is refused from Settings while frames are being written. The three-finger switch and the overlay lens control still work: they insert a short blank silent span, switch, and continue.
+
+## Pause
+
+Pause keeps the movie clock moving. The paused part of the file is blank and silent. Resume does not play a sound.
+
+The phone preview stays live during pause so you can aim. Turn on “Blank the preview while paused” in Settings to blank the phone preview. The file is blank during every pause either way.
+
+## Settings
+
+Open Settings from the overlay.
+
+Landscape lock is the default, so the preview stays landscape. Turn it off to follow the way you hold the phone.
+
+Record audio is on. If you deny the microphone, Camera Cast still records video and warns you once.
+
+Recording size starts at the highest size the active camera can record. You can choose a lower cap. The movie is not scaled to a TV.
+
+The screen stays on during preview and recording.
+
+## About
+
+Camera Cast records the camera, not a picture of the buttons. Help and About both open this manual. Close leaves it.
+
+The display name is Camera Cast. This copy is in English.

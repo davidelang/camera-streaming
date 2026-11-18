@@ -46,3 +46,7 @@
 - .gitignore un-ignores third_party/VERSION so the kit stamp can be tracked.
 - example pin: source_kind=seed-src, default=false, required artifact sha256.
 - Kit tests: libpin/kit/tests/run.sh passed 134 / failed 0 at 1a98c91.
+
+## 2026-11-18 - camera-cast recording session
+
+- Started camera-cast-record: Camera Cast app, one MediaStore recording, pause kept as a blank silent span, design doc aligned to the agreed product.
