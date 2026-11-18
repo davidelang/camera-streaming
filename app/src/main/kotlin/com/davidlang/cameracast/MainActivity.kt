@@ -57,12 +57,14 @@ class MainActivity : AppCompatActivity() {
             val bound = (binder as? SessionService.LocalBinder)?.service() ?: return
             service = bound
             bound.listener = { snapshot -> runOnUiThread { render(snapshot) } }
+            bound.syncFlash = { durationMs -> runOnUiThread { showSyncFlash(durationMs) } }
             attachPreview()
             render(bound.snapshot())
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             service?.listener = null
+            service?.syncFlash = null
             service = null
         }
     }
@@ -118,9 +120,12 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         if (service != null) {
             service?.listener = null
+            service?.syncFlash = null
             unbindService(connection)
             service = null
         }
+        handler.removeCallbacks(hideFlash)
+        findViewById<View>(R.id.sync_flash)?.visibility = View.GONE
         super.onStop()
     }
 
@@ -230,6 +235,17 @@ class MainActivity : AppCompatActivity() {
         } else {
             attachPreview()
         }
+    }
+
+    private val hideFlash = Runnable {
+        findViewById<View>(R.id.sync_flash)?.visibility = View.GONE
+    }
+
+    private fun showSyncFlash(durationMs: Long) {
+        val flash = findViewById<View>(R.id.sync_flash) ?: return
+        flash.visibility = View.VISIBLE
+        handler.removeCallbacks(hideFlash)
+        handler.postDelayed(hideFlash, durationMs.coerceAtLeast(1L))
     }
 
     private fun attachPreview() {

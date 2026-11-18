@@ -10,6 +10,12 @@ Volume Up, pressed twice quickly, starts from the preview. While recording, the 
 
 The notification can pause, resume, and stop, and it opens the app.
 
+## Sync mark
+
+A recording starts with a chirp and a white flash. This is the sync mark. It does not repeat on resume.
+
+The chirp plays once from the phone speaker after the movie has started. Pause, resume, and a lens switch do not play it again. The white flash is the screen. It is not part of the saved movie. If the camera has a torch, it lights for the same moment, and that light is not drawn into the movie.
+
 ## Zoom
 
 Pinch with two fingers to zoom. A short press of Volume Up zooms in. A short press of Volume Down zooms out. Volume Down pressed twice does nothing. Two fingers that do not spread do nothing.
@@ -36,7 +42,9 @@ Open Settings from the overlay.
 
 Landscape lock is the default, so the preview stays landscape. Turn it off to follow the way you hold the phone.
 
-Record audio is on. If you deny the microphone, Camera Cast still records video and warns you once.
+Record audio is on. If you deny the microphone, Camera Cast still records the movie and warns you once. The movie still has an audio track. That track is silent except for the chirp.
+
+Raise the volume for the sync mark is on. When the music volume is below 70 percent, Camera Cast raises it to 70 percent for the chirp and then puts the previous volume back.
 
 Recording size starts at the highest size the active camera can record. You can choose a lower cap. The movie is not scaled to a TV.
 

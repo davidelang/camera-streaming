@@ -60,6 +60,12 @@ class SettingsActivity : AppCompatActivity() {
         audio.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).recordAudio = checked
         }
+        val bump = findViewById<SwitchCompat>(R.id.volume_bump)
+        bump.text = S("Raise the volume for the sync mark")
+        bump.isChecked = store.volumeBump
+        bump.setOnCheckedChangeListener { _, checked ->
+            SettingsStore(this).volumeBump = checked
+        }
         val blank = findViewById<SwitchCompat>(R.id.blank)
         blank.text = S("Blank the preview while paused")
         blank.isChecked = store.blankPreviewOnPause

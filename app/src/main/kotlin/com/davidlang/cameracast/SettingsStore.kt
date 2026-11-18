@@ -33,6 +33,12 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(AUDIO, value).commit()
         }
 
+    var volumeBump: Boolean
+        get() = prefs.getBoolean(VOLUME_BUMP, true)
+        set(value) {
+            prefs.edit().putBoolean(VOLUME_BUMP, value).commit()
+        }
+
     var blankPreviewOnPause: Boolean
         get() = prefs.getBoolean(BLANK, false)
         set(value) {
@@ -72,6 +78,7 @@ class SettingsStore(context: Context) {
         const val FRONT = "prefer_front"
         const val REAR = "rear_intrinsic"
         const val AUDIO = "record_audio"
+        const val VOLUME_BUMP = "volume_bump"
         const val BLANK = "blank_preview"
         const val CAP = "quality_cap"
         const val MANUAL = "manual_seen"

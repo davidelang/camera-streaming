@@ -6,7 +6,7 @@
 **Audience:** A planner agent, which writes implementation plans for a coder agent.
 
 **Authoring date:** 2026-11-17 (America/Denver).  
-**Updated:** 2026-11-18 — recording session agreed: one MediaStore movie, pause kept on the timeline as a blank silent span, highest camera size, gestures as the current choice. Sync mark, Cast, Miracast, and Presentation are later work. AirPlay and HDMI session audio stay deferred.  
+**Updated:** 2026-11-18 — the sync mark is part of the recording session: one chirp and a white flash after start, a sidecar, and a volume bump. Cast, Miracast, and Presentation are later work. AirPlay and HDMI session audio stay deferred.  
 **Product owner:** David Lang.
 
 ---
@@ -24,7 +24,7 @@ The app:
 
 English is the only language for now. User-visible sentences and the bundled manual are English. Help and About open the full manual. They have no translate action.
 
-Sync mark, Cast, Miracast, and Presentation are later work. AirPlay and HDMI session audio stay deferred. Recording does not depend on a TV being connected.
+The sync mark is part of recording. Cast, Miracast, and Presentation are later work. AirPlay and HDMI session audio stay deferred. Recording does not depend on a TV being connected.
 
 ---
 
@@ -35,8 +35,9 @@ Sync mark, Cast, Miracast, and Presentation are later work. AirPlay and HDMI ses
 - Run on Android 6 (API 23) and target a current Play SDK (API 36).
 - Immersive preview. The screen stays on during preview and recording.
 - One Gallery-visible movie per start. The next start creates a new file.
-- Pause keeps the timeline. The paused span is one black frame held for the whole pause, plus the smallest silence the container allows when the take has audio.
-- Record audio on by default. If the microphone is denied, record video anyway and warn once.
+- Pause keeps the timeline. The paused span is one black frame held for the whole pause, and the audio in that span is silent.
+- Record audio on by default. If the microphone is denied, record video anyway and warn once. The finished movie still has an audio track that contains the sync mark.
+- A recording plays one sync chirp and flashes the screen white after the file clock is running. It does not repeat on pause or resume. The volume-bump setting defaults to on.
 - Default recording size is the highest size the active camera can record. A setting can lower that cap. The file is not scaled to a TV.
 - Landscape lock by default. A setting selects follow-sensor.
 - Autofocus is not required. Tap-to-focus is best effort on cameras that can focus.
@@ -46,7 +47,6 @@ Sync mark, Cast, Miracast, and Presentation are later work. AirPlay and HDMI ses
 
 ### 2.2 Non-goals for the recording session
 
-- The sync chirp, the flash mark, the sidecar, and any volume bump. A later plan plays one chirp after recording has started. There is no chirp on resume and no mid-class chirp. That later plan puts the mark in an audio track even when the microphone is off.
 - Cast, Miracast, HDMI, Presentation, and AirPlay.
 - Photo capture, filters, editing, cloud backup, or a second simultaneous camera.
 
@@ -61,7 +61,7 @@ Sync mark, Cast, Miracast, and Presentation are later work. AirPlay and HDMI ses
 | F3 | Start creates one MediaStore MP4. Stop finalizes it. The next start creates a new file. |
 | F4 | Pause keeps the file clock moving. The paused span is blank and silent. Resume does not chirp. |
 | F5 | The phone preview stays live during pause. The blank-screen setting blanks the phone preview. The file is blank during every pause either way. |
-| F6 | Record audio is on by default. A denied microphone still records video and warns once. This stage does not mix a sync mark into the file. |
+| F6 | Record audio is on by default. A denied microphone still records video and warns once. The finished movie has one audio track: the microphone when it was recorded, or silence with the digital chirp when it was not. There is no second digital copy mixed into the microphone track. |
 | F7 | Quality defaults to the highest size the active camera can record. A setting can lower that cap. The file is not scaled to a TV. |
 | F8 | The back main camera is the default. The overlay and Settings can select the front camera. Zoom includes the other rear lenses. |
 | F9 | Digital zoom on the current lens works while frames are being written. A facing change, or a lens change that is not seamless inside the current capture, is refused while frames are being written, except the switch gesture and the overlay control. Those insert a short blank silent span, switch, and continue. |
@@ -97,9 +97,9 @@ Gestures in F12 and F13 are the current choice, not a frozen contract. A later p
 
 One session owner, a foreground service, holds the camera and the file. The activity shows the preview, the overlay, and settings. It may leave the screen for Settings or the manual without ending a take.
 
-One capture session feeds the preview and the recording while a take is active. Preview alone is bound when nothing is recording. The saved movie is the camera buffer. Overlay controls, the lens-limit circles, and a blanked phone preview are not drawn into the file.
+One capture session feeds the preview and the recording while a take is active. Preview alone is bound when nothing is recording. The saved movie is the camera buffer. Overlay controls, the lens-limit circles, a blanked phone preview, and the white sync flash are not drawn into the file. The torch, when it flashes with the mark, is the camera torch rather than a composited frame.
 
-Pause does not use a recording pause that removes the gap. The file clock keeps moving. The paused span is blank and silent: one black frame held for the measured pause, plus minimal silence when the take has audio. A lens or facing break that cannot stay inside the current capture uses that same blank span, then continues in the same movie. Finalize produces one MediaStore movie. A pause that is still open when Stop is pressed is included in that movie’s duration.
+Pause does not use a recording pause that removes the gap. The file clock keeps moving. The paused span is blank and silent: one black frame held for the measured pause, and the audio in that span is silent. A lens or facing break that cannot stay inside the current capture uses that same blank span, then continues in the same movie. Finalize produces one MediaStore movie. A pause that is still open when Stop is pressed is included in that movie’s duration. The finished file always has one audio track.
 
 Session preferences and the first-run flag have one store. The activity, the service, and the manual reader read that store after each write. There is no second copy that can diverge.
 
@@ -129,11 +129,19 @@ The current gesture choice:
 
 These gestures are the current choice, not frozen.
 
-### 6.4 Audio and the later sync mark
+### 6.4 Audio and the sync mark
 
-Microphone recording is on by default. If it is denied, the movie is video only and the app warns once.
+Microphone recording is on by default. If it is denied, the app records video and warns once. The finished movie still has one audio track.
 
-A later plan plays one chirp after that plan’s recording start. It does not play a chirp on resume and it does not play a mid-class chirp. That later plan puts the mark in an audio track even when the microphone is off. This recording stage does not mix that mark into the file.
+After a recording starts, the phone plays one chirp on the music stream and turns the screen white for the first 80 ms. The torch, when the active camera has one, is on for that same 80 ms. Pause, resume, stop, a lens switch, and Volume Down double-press do not play the chirp.
+
+The chirp is two identical 80 ms logarithmic sweeps from 2 kHz to 6 kHz at 48 kHz, with 200 ms of silence between them. If the volume-bump setting is on and the music volume is below 70 percent, the app raises it to 70 percent for the mark and restores the previous level afterward. The setting defaults to on. `SettingsStore` is the only writer. The activity writes it. The service reads it when a recording starts.
+
+`markOffsetMs` is the milliseconds from the recording Start event to the moment the speaker starts the first sweep. The sidecar stores that estimate. It is not a measured acoustic delay.
+
+When the microphone was recorded, the movie’s audio track is the microphone. The chirp in the file is the one the microphone heard. The app does not mix a second digital copy into that track. When the microphone was not recorded, the track is silence for the whole file except the chirp PCM at `markOffsetMs`. `digitalMark` is true only in that case.
+
+One sidecar JSON is written. On API 29 and above it goes in Movies/Camera Cast next to the movie when that insert works. Otherwise it is under app-specific storage. A failed insert is deleted so only one sidecar remains. The fields are `video`, `displayName`, `versionName` (the same string as the APK), `markOffsetMs`, `wallClockMs`, `micRecorded`, and `digitalMark`.
 
 ### 6.5 Later outputs
 
@@ -141,7 +149,7 @@ Cast, Miracast, and Presentation are later work. They are not part of the record
 
 AirPlay stays deferred. It must stay capability-gated so the API 23 app does not load a newer sender, and a missing AirPlay path must not block recording.
 
-HDMI session audio stays deferred. The phone speaker remains the acoustic reference for the later sync mark. Whether a wired display should also carry session audio is not decided here.
+HDMI session audio stays deferred. The phone speaker remains the acoustic reference for the sync mark. Whether a wired display should also carry session audio is not decided here.
 
 A later Presentation must not change the file: every pause in the movie stays blank and silent. The phone preview stays live during pause unless the blank-screen setting is on, and that setting blanks the phone preview.
 
@@ -159,9 +167,9 @@ The screen stays on while the preview or the recording is up. There is no separa
 
 ## 7. Testing strategy
 
-Checks that do not need a camera cover the pause span, the gesture choice, and quality selection: the pause length equals the monotonic gap and the blank span equals that gap; a single tap is not a double tap; a second pointer cancels a tap and is a pinch only when the span changes; a three-finger double tap is not a pinch; quality selection returns the highest supported size and honors a lower cap. A test that only checks that a function was called does not count.
+Checks that do not need a camera cover the pause span, the gesture choice, quality selection, and the sync chirp: the pause length equals the monotonic gap and the blank span equals that gap; a single tap is not a double tap; a second pointer cancels a tap and is a pinch only when the span changes; a three-finger double tap is not a pinch; quality selection returns the highest supported size and honors a lower cap; the chirp is two matching 80 ms logarithmic sweeps from 2 kHz to 6 kHz at 48 kHz with 200 ms of silence between them. That chirp test does not play audio. A test that only checks that a function was called does not count.
 
-Device checks belong to David: record, pause, and resume on a phone, and confirm the file duration includes the pause and the picture in that span is blank. Also confirm the preview stays live during pause unless the blank-screen setting is on, that Volume Up long-press does not start a recording, and that a denied microphone still produces a video-only file with one warning.
+Device checks belong to David: record, pause, and resume on a phone, and confirm the file duration includes the pause and the picture in that span is blank. Also confirm the preview stays live during pause unless the blank-screen setting is on, that Volume Up long-press does not start a recording, that a recording plays one chirp and does not play another on pause or resume, and that a denied microphone still produces a file with an audio track and one warning.
 
 ---
 
@@ -174,7 +182,7 @@ Device checks belong to David: record, pause, and resume on a phone, and confirm
 | The overlay or the lens circle is captured into the file | Record the camera, not the screen. |
 | Storage fills mid-take | Finalize before the disk is full. |
 | The screen turns off and the camera closes | Finalize and notify. |
-| Someone expects a chirp, a Cast button, or a TV picture in this stage | Those are later work. Say so in the manual only as far as the shipped controls go. Do not ship the chirp or a TV output here. |
+| Someone expects a Cast button or a TV picture in this stage | Those are later work. The sync mark is part of recording. Do not ship a TV output here. |
 
 ---
 
@@ -184,7 +192,7 @@ Resolved for this product:
 
 - Display name Camera Cast. Application id `com.davidlang.cameracast`. This checkout is the repo.
 - Recording starts from the overlay or from Volume Up double-press. Launch is preview only.
-- One movie per start. Pause keeps the timeline as a blank silent span. No chirp on resume. No mid-class chirp. One chirp after a later plan’s recording start, in an audio track even when the microphone is off.
+- One movie per start. Pause keeps the timeline as a blank silent span. No chirp on resume. No mid-class chirp. One chirp after recording start, in an audio track even when the microphone is off. The screen flashes white with that chirp. A sidecar stores the mark offset. The volume-bump setting defaults to on.
 - Quality defaults to the highest size the active camera can record, with a setting to lower it.
 - Landscape lock is the default. Follow-sensor is the other setting.
 - Back camera is the default. Front camera comes from the overlay or Settings. Zoom includes other lenses. Autofocus is not required.
@@ -194,7 +202,7 @@ Resolved for this product:
 
 Still later, and not contradictions of the above:
 
-- Sync mark, Cast, Miracast, and Presentation.
+- Cast, Miracast, and Presentation.
 - AirPlay, capability-gated, and HDMI session audio, both deferred.
 - Whether distribution is sideload first or Play later. The id and display name above are the ones to use either way.
 
@@ -213,4 +221,4 @@ These are David’s rules. Implementation plans and code work must follow them; 
 
 ## 11. Handoff
 
-Plans that follow this document implement the recording session first. They do not add the sync chirp, flash, sidecar, Cast, Miracast, HDMI, Presentation, or AirPlay. They keep §10. They do not re-open the resolved decisions in §9.
+Plans that follow this document keep the sync mark with the recording session. They do not add Cast, Miracast, HDMI, Presentation, or AirPlay. They keep §10. They do not re-open the resolved decisions in §9.

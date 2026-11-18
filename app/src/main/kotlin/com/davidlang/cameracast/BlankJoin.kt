@@ -8,27 +8,57 @@ import android.media.MediaMuxer
 import android.os.SystemClock
 import java.io.File
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 data class TakeSegment(val file: File, val gapBeforeUs: Long)
 
+data class JoinOutcome(val ok: Boolean, val micRecorded: Boolean, val digitalMark: Boolean)
+
 /**
  * Concatenate finalized camera segments. A pause or a lens break is one black keyframe
- * held for [TakeSegment.gapBeforeUs], plus one silent audio frame when the take has audio.
- * A pause that ends the take is [trailingGapUs] after the last segment.
+ * held for [TakeSegment.gapBeforeUs], plus one silent audio frame when the microphone
+ * was recorded. A pause that ends the take is [trailingGapUs] after the last segment.
+ * When the microphone was not recorded, the file gains one audio track: silence, with
+ * the sync chirp at [markOffsetMs]. That path does not mix a second copy into a microphone track.
  */
-fun joinTakes(segments: List<TakeSegment>, trailingGapUs: Long, output: File): Boolean {
+fun joinTakes(
+    segments: List<TakeSegment>,
+    trailingGapUs: Long,
+    output: File,
+    markOffsetMs: Long,
+): JoinOutcome {
+    val failed = JoinOutcome(false, false, false)
     val files = segments.filter { it.file.exists() && it.file.length() > 0L }
-    if (files.isEmpty()) return false
-    if (files.size == 1 && files[0].gapBeforeUs <= 0L && trailingGapUs <= 0L) {
-        files[0].file.copyTo(output, overwrite = true)
-        return output.length() > 0L
+    if (files.isEmpty()) return failed
+    val probe = try {
+        open(files[0].file)
+    } catch (_: Exception) {
+        return failed
+    }
+    val micRecorded = probe.audio != null
+    if (micRecorded && files.size == 1 && files[0].gapBeforeUs <= 0L && trailingGapUs <= 0L) {
+        try {
+            probe.extractor.release()
+        } catch (_: Exception) {
+        }
+        return try {
+            files[0].file.copyTo(output, overwrite = true)
+            JoinOutcome(output.length() > 0L, true, false)
+        } catch (_: Exception) {
+            if (output.exists()) output.delete()
+            failed
+        }
     }
     var muxer: MediaMuxer? = null
-    val extractors = ArrayList<MediaExtractor>()
+    var digital: DigitalAudio? = null
+    val extractors = arrayListOf(probe.extractor)
     return try {
-        val first = open(files[0].file)
-        extractors.add(first.extractor)
-        val video = first.video ?: return false
+        val first = probe
+        val video = first.video ?: return failed
+        val inject = !micRecorded
+        val encoder = if (inject) DigitalAudio(Chirp.SAMPLE_RATE, markOffsetMs) else null
+        digital = encoder
+        if (encoder != null && !encoder.prepare()) return failed
         muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         val out = muxer
         val videoFormat = video.format
@@ -36,21 +66,31 @@ fun joinTakes(segments: List<TakeSegment>, trailingGapUs: Long, output: File): B
             out.setOrientationHint(it)
         }
         val videoTrack = out.addTrack(videoFormat)
-        val audioTrack = if (first.audio != null) out.addTrack(first.audio.format) else -1
+        val audioFormat = when {
+            first.audio != null -> first.audio.format
+            encoder != null -> encoder.outputFormat()
+            else -> null
+        }
+        val audioTrack = if (audioFormat != null) out.addTrack(audioFormat) else -1
         out.start()
         val black = encodeBlack(videoFormat)
-        val silence = if (audioTrack >= 0 && first.audio != null) encodeSilence(first.audio.format) else null
+        val silence = if (!inject && audioTrack >= 0 && first.audio != null) {
+            encodeSilence(first.audio.format)
+        } else {
+            null
+        }
+        val holdAudio = if (inject) -1 else audioTrack
         var timeline = 0L
         var lastVideo = 0L
         for (segment in files) {
             if (segment.gapBeforeUs > 0L) {
                 val stamps = PauseSpan.blankTimestamps(timeline, segment.gapBeforeUs)
-                writeHold(out, videoTrack, audioTrack, black, silence, stamps.blankPts, bufferSize(videoFormat))
+                writeHold(out, videoTrack, holdAudio, black, silence, stamps.blankPts, bufferSize(videoFormat))
                 timeline = stamps.nextLivePts
             }
             val opened = if (segment === files[0]) first else open(segment.file)
             val copied = copyTrack(opened.video, out, videoTrack, timeline)
-            val copiedAudio = if (audioTrack >= 0) copyTrack(opened.audio, out, audioTrack, timeline) else 0L
+            val copiedAudio = if (!inject && audioTrack >= 0) copyTrack(opened.audio, out, audioTrack, timeline) else 0L
             val end = maxOf(copied, copiedAudio)
             if (end > timeline) timeline = end
             lastVideo = timeline
@@ -58,16 +98,26 @@ fun joinTakes(segments: List<TakeSegment>, trailingGapUs: Long, output: File): B
                 opened.extractor.release()
             }
         }
+        var audioEnd = timeline
         if (trailingGapUs > 0L) {
             val stamps = PauseSpan.blankTimestamps(lastVideo, trailingGapUs)
-            writeHold(out, videoTrack, audioTrack, black, silence, stamps.blankPts, bufferSize(videoFormat))
-            writeHold(out, videoTrack, audioTrack, black, silence, stamps.nextLivePts, bufferSize(videoFormat))
+            writeHold(out, videoTrack, holdAudio, black, silence, stamps.blankPts, bufferSize(videoFormat))
+            writeHold(out, videoTrack, holdAudio, black, silence, stamps.nextLivePts, bufferSize(videoFormat))
+            audioEnd = stamps.nextLivePts
+        }
+        if (inject) {
+            if (encoder == null || audioTrack < 0 || !encoder.write(out, audioTrack, audioEnd)) return failed
         }
         out.stop()
-        true
+        val mixed = encoder?.placedIn(audioEnd) == true
+        JoinOutcome(output.length() > 0L, micRecorded, mixed)
     } catch (_: Exception) {
-        false
+        failed
     } finally {
+        try {
+            digital?.release()
+        } catch (_: Exception) {
+        }
         try {
             muxer?.release()
         } catch (_: Exception) {
@@ -331,3 +381,159 @@ private fun intOrNull(format: MediaFormat, key: String): Int? = try {
 } catch (_: Exception) {
     null
 }
+
+/**
+ * One AAC track of silence with the chirp PCM at [offsetMs].
+ * Frames queued while the encoder reports its output format are kept and written later.
+ */
+private class DigitalAudio(private val sampleRate: Int, private val offsetMs: Long) {
+    private val frameSamples = 1024
+    private var codec: MediaCodec? = null
+    private var trackFormat: MediaFormat? = null
+    private val staged = ArrayList<StagedSample>()
+    private var sentSamples = 0L
+    private var inputDone = false
+    private var outputDone = false
+    private var failed = false
+
+    fun prepare(): Boolean {
+        val created = try {
+            MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        } catch (_: Exception) {
+            return false
+        }
+        codec = created
+        try {
+            val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, 1)
+            format.setInteger(MediaFormat.KEY_BIT_RATE, 96_000)
+            format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+            format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, frameSamples * 2)
+            created.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            created.start()
+        } catch (_: Exception) {
+            return false
+        }
+        val deadline = SystemClock.elapsedRealtime() + 2_000
+        var spins = 0
+        while (trackFormat == null && !failed && spins < 40 && SystemClock.elapsedRealtime() < deadline) {
+            step(Long.MAX_VALUE / 4, null, -1)
+            spins++
+        }
+        return trackFormat != null && !failed
+    }
+
+    fun outputFormat(): MediaFormat? = trackFormat
+
+    fun placedIn(durationUs: Long): Boolean {
+        val start = if (offsetMs <= 0L) 0L else offsetMs * sampleRate / 1000L
+        return start < totalSamples(durationUs)
+    }
+
+    fun write(muxer: MediaMuxer, track: Int, durationUs: Long): Boolean {
+        for (sample in staged) writeSample(muxer, track, sample)
+        staged.clear()
+        val total = totalSamples(durationUs)
+        val seconds = (total / sampleRate).coerceAtLeast(1L)
+        val deadline = SystemClock.elapsedRealtime() + 20_000L + seconds * 200L
+        while (!outputDone && !failed && SystemClock.elapsedRealtime() < deadline) {
+            step(total, muxer, track)
+        }
+        return outputDone && !failed
+    }
+
+    fun release() {
+        val current = codec ?: return
+        codec = null
+        try {
+            current.stop()
+        } catch (_: Exception) {
+        }
+        current.release()
+    }
+
+    private fun totalSamples(durationUs: Long): Long {
+        return ((durationUs.coerceAtLeast(0L) * sampleRate) / 1_000_000L).coerceAtLeast(1L)
+    }
+
+    private fun step(totalSamples: Long, muxer: MediaMuxer?, track: Int) {
+        val current = codec ?: return
+        if (failed) return
+        if (!inputDone) {
+            val inIndex = try {
+                current.dequeueInputBuffer(10_000)
+            } catch (_: Exception) {
+                failed = true
+                return
+            }
+            if (inIndex >= 0) {
+                val input = current.getInputBuffer(inIndex)
+                if (input == null || input.capacity() < frameSamples * 2) {
+                    failed = true
+                    return
+                }
+                if (sentSamples >= totalSamples) {
+                    try {
+                        current.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    } catch (_: Exception) {
+                        failed = true
+                        return
+                    }
+                    inputDone = true
+                } else {
+                    input.clear()
+                    input.order(ByteOrder.LITTLE_ENDIAN)
+                    for (i in 0 until frameSamples) {
+                        val index = sentSamples + i
+                        val sample = if (index >= totalSamples) 0 else Chirp.sampleAt(index, offsetMs)
+                        input.putShort(sample)
+                    }
+                    val pts = sentSamples * 1_000_000L / sampleRate
+                    try {
+                        current.queueInputBuffer(inIndex, 0, frameSamples * 2, pts, 0)
+                    } catch (_: Exception) {
+                        failed = true
+                        return
+                    }
+                    sentSamples += frameSamples
+                }
+            }
+        }
+        val info = MediaCodec.BufferInfo()
+        val out = try {
+            current.dequeueOutputBuffer(info, 10_000)
+        } catch (_: Exception) {
+            failed = true
+            return
+        }
+        if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            trackFormat = current.outputFormat
+            return
+        }
+        if (out < 0) return
+        val data = current.getOutputBuffer(out)
+        val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+        val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+        if (data != null && info.size > 0 && !config) {
+            val bytes = ByteArray(info.size)
+            data.position(info.offset)
+            data.limit(info.offset + info.size)
+            data.get(bytes)
+            val flags = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG.inv() and MediaCodec.BUFFER_FLAG_END_OF_STREAM.inv()
+            val sample = StagedSample(bytes, info.presentationTimeUs, flags)
+            if (muxer == null || track < 0) staged.add(sample) else writeSample(muxer, track, sample)
+        }
+        current.releaseOutputBuffer(out, false)
+        if (eos) outputDone = true
+    }
+
+    private fun writeSample(muxer: MediaMuxer, track: Int, sample: StagedSample) {
+        val buffer = ByteBuffer.allocateDirect(sample.data.size)
+        buffer.put(sample.data)
+        buffer.flip()
+        val info = MediaCodec.BufferInfo()
+        info.set(0, sample.data.size, sample.ptsUs, sample.flags)
+        muxer.writeSampleData(track, buffer, info)
+    }
+}
+
+private class StagedSample(val data: ByteArray, val ptsUs: Long, val flags: Int)

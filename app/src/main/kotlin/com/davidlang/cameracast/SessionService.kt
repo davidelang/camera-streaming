@@ -13,6 +13,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
 import android.os.BatteryManager
 import android.os.Binder
 import android.os.Build
@@ -21,7 +25,9 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.StatFs
+import android.os.SystemClock
 import android.provider.MediaStore
+import org.json.JSONObject
 import android.view.Surface
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
@@ -101,6 +107,13 @@ class SessionService : LifecycleService() {
     private var nextGapUs = 0L
     private var trailingUs = 0L
     private var recordAudio = false
+    private var awaitFirstMark = false
+    private var volumeBump = true
+    private var markOffsetMs = 0L
+    private var markWallClockMs = 0L
+    private var restoreVolume: Int? = null
+    private var markTrack: AudioTrack? = null
+    private var torchPulsed = false
     private var switching = false
     private var stopping = false
     private var screenOff = false
@@ -119,6 +132,15 @@ class SessionService : LifecycleService() {
     private var displayName: String? = null
     private val segments = ArrayList<TakeSegment>()
     var listener: ((SessionSnapshot) -> Unit)? = null
+    var syncFlash: ((Long) -> Unit)? = null
+
+    private val endMark = Runnable { finishMark() }
+    private val endTorch = Runnable {
+        if (torchPulsed) {
+            torchPulsed = false
+            setTorch(false)
+        }
+    }
 
     private val storageTick = object : Runnable {
         override fun run() {
@@ -207,6 +229,7 @@ class SessionService : LifecycleService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(storageTick)
+        finishMark()
         try {
             unregisterReceiver(screenReceiver)
         } catch (_: Exception) {
@@ -280,6 +303,10 @@ class SessionService : LifecycleService() {
         segments.clear()
         nextGapUs = 0L
         trailingUs = 0L
+        awaitFirstMark = true
+        markOffsetMs = 0L
+        markWallClockMs = 0L
+        volumeBump = SettingsStore(this).volumeBump
         startSegment()
         handler.removeCallbacks(storageTick)
         handler.postDelayed(storageTick, 5_000)
@@ -432,12 +459,20 @@ class SessionService : LifecycleService() {
     private fun onRecordEvent(event: VideoRecordEvent) {
         when (event) {
             is VideoRecordEvent.Start -> {
+                val started = SystemClock.elapsedRealtime()
                 segmentActive = true
                 phase = Phase.Recording
+                if (awaitFirstMark) {
+                    awaitFirstMark = false
+                    beginMark(started)
+                }
                 publish()
                 updateNotification()
             }
-            is VideoRecordEvent.Finalize -> onFinalize(event.error)
+            is VideoRecordEvent.Finalize -> {
+                if (awaitFirstMark) awaitFirstMark = false
+                onFinalize(event.error)
+            }
             else -> Unit
         }
     }
@@ -504,6 +539,8 @@ class SessionService : LifecycleService() {
         val trailing = trailingUs
         val uri = pendingUri
         val name = displayName
+        val offset = markOffsetMs
+        val wall = markWallClockMs
         segments.clear()
         trailingUs = 0L
         pendingUri = null
@@ -515,13 +552,19 @@ class SessionService : LifecycleService() {
         }
         io.execute {
             val out = File(cacheDir, "take-${System.nanoTime()}.mp4")
-            val joined = try {
-                joinTakes(segs, trailing, out)
+            val outcome = try {
+                joinTakes(segs, trailing, out, offset)
             } catch (_: Exception) {
-                false
+                JoinOutcome(false, false, false)
             }
-            val saved = if (joined) writeStore(out, uri, name) else null
-            if (!joined) abandon(uri)
+            val saved = if (outcome.ok) writeStore(out, uri, name) else null
+            if (!outcome.ok) abandon(uri)
+            if (saved != null && name != null) {
+                try {
+                    writeSidecar(saved, name, offset, wall, outcome.micRecorded, outcome.digitalMark)
+                } catch (_: Exception) {
+                }
+            }
             segs.forEach { it.file.delete() }
             out.delete()
             mainExecutor().execute {
@@ -534,6 +577,7 @@ class SessionService : LifecycleService() {
     private fun returnToPreview() {
         stopping = false
         recordAudio = false
+        awaitFirstMark = false
         videoCapture = null
         recorder = null
         val info = active
@@ -839,6 +883,235 @@ class SessionService : LifecycleService() {
         info.lensFacing
     } catch (_: Exception) {
         CameraSelector.LENS_FACING_UNKNOWN
+    }
+
+    private fun beginMark(startedElapsed: Long) {
+        finishMark()
+        val pcm = Chirp.markPcm()
+        val track = try {
+            buildMarkTrack(pcm)
+        } catch (_: Exception) {
+            null
+        }
+        raiseVolumeForMark()
+        markOffsetMs = (SystemClock.elapsedRealtime() - startedElapsed).coerceAtLeast(0L)
+        markWallClockMs = System.currentTimeMillis()
+        if (track != null) {
+            markTrack = track
+            try {
+                track.play()
+            } catch (_: Exception) {
+                markTrack = null
+                try {
+                    track.release()
+                } catch (_: Exception) {
+                }
+            }
+        }
+        syncFlash?.invoke(Chirp.SWEEP_MS.toLong())
+        pulseTorch()
+        val markMs = pcm.size * 1000L / Chirp.SAMPLE_RATE
+        handler.postDelayed(endMark, markMs + 200L)
+    }
+
+    private fun buildMarkTrack(pcm: ShortArray): AudioTrack? {
+        val bytes = pcm.size * 2
+        if (bytes <= 0) return null
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build(),
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setSampleRate(Chirp.SAMPLE_RATE)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build(),
+            )
+            .setBufferSizeInBytes(bytes)
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .build()
+        val written = track.write(pcm, 0, pcm.size)
+        if (written != pcm.size) {
+            track.release()
+            return null
+        }
+        return track
+    }
+
+    private fun raiseVolumeForMark() {
+        if (!volumeBump) return
+        val manager = getSystemService(AudioManager::class.java) ?: return
+        try {
+            val max = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            if (max <= 0) return
+            val current = manager.getStreamVolume(AudioManager.STREAM_MUSIC)
+            if (current.toLong() * 100L >= max.toLong() * 70L) return
+            val target = ((max.toLong() * 70L) + 99L) / 100L
+            val level = target.toInt().coerceIn(0, max)
+            if (level == current) return
+            manager.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0)
+            restoreVolume = current
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun finishMark() {
+        handler.removeCallbacks(endMark)
+        handler.removeCallbacks(endTorch)
+        val track = markTrack
+        markTrack = null
+        if (track != null) {
+            try {
+                track.stop()
+            } catch (_: Exception) {
+            }
+            try {
+                track.release()
+            } catch (_: Exception) {
+            }
+        }
+        if (torchPulsed) {
+            torchPulsed = false
+            setTorch(false)
+        }
+        val previous = restoreVolume
+        restoreVolume = null
+        if (previous != null) {
+            try {
+                getSystemService(AudioManager::class.java)
+                    ?.setStreamVolume(AudioManager.STREAM_MUSIC, previous, 0)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun pulseTorch() {
+        if (!setTorch(true)) return
+        torchPulsed = true
+        handler.postDelayed(endTorch, Chirp.SWEEP_MS.toLong())
+    }
+
+    private fun setTorch(on: Boolean): Boolean {
+        val cam = camera ?: return false
+        return try {
+            if (!cam.cameraInfo.hasFlashUnit()) return false
+            cam.cameraControl.enableTorch(on)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun writeSidecar(
+        video: android.net.Uri,
+        movieName: String,
+        offset: Long,
+        wall: Long,
+        micRecorded: Boolean,
+        digitalMark: Boolean,
+    ) {
+        val name = sidecarName(movieName)
+        val body = sidecarBody(video, movieName, offset, wall, micRecorded, digitalMark)
+        if (Build.VERSION.SDK_INT >= 29) {
+            val uri = insertSidecar(name)
+            if (uri != null) {
+                val wrote = writeText(uri, body)
+                val published = wrote && publishPending(uri)
+                if (published) return
+                abandon(uri)
+            }
+        }
+        writeAppSpecific(name, body)
+    }
+
+    private fun sidecarName(movieName: String): String {
+        val dot = movieName.lastIndexOf('.')
+        val stem = if (dot > 0) movieName.substring(0, dot) else movieName
+        return "$stem.json"
+    }
+
+    private fun sidecarBody(
+        video: android.net.Uri,
+        movieName: String,
+        offset: Long,
+        wall: Long,
+        micRecorded: Boolean,
+        digitalMark: Boolean,
+    ): String {
+        val json = JSONObject()
+        json.put("video", video.toString())
+        json.put("displayName", movieName)
+        json.put("versionName", apkVersionName())
+        json.put("markOffsetMs", offset)
+        json.put("wallClockMs", wall)
+        json.put("micRecorded", micRecorded)
+        json.put("digitalMark", digitalMark)
+        return json.toString()
+    }
+
+    private fun apkVersionName(): String {
+        return try {
+            val info = if (Build.VERSION.SDK_INT >= 33) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            info.versionName ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private fun insertSidecar(name: String): android.net.Uri? {
+        if (Build.VERSION.SDK_INT < 29) return null
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Camera Cast")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        return try {
+            contentResolver.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun writeText(uri: android.net.Uri, body: String): Boolean {
+        return try {
+            val stream = contentResolver.openOutputStream(uri) ?: return false
+            stream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun publishPending(uri: android.net.Uri): Boolean {
+        if (Build.VERSION.SDK_INT < 29) return true
+        return try {
+            val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            contentResolver.update(uri, values, null, null) > 0
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun writeAppSpecific(name: String, body: String) {
+        val root = getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: filesDir
+        val dir = File(root, "Camera Cast")
+        if (!dir.exists() && !dir.mkdirs()) return
+        val dest = File(dir, name)
+        try {
+            dest.writeText(body, Charsets.UTF_8)
+        } catch (_: Exception) {
+            dest.delete()
+        }
     }
 
     companion object {

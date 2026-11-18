@@ -27,6 +27,12 @@
             android:paddingTop="12dp" />
 
         <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/volume_bump"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="12dp" />
+
+        <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/blank"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

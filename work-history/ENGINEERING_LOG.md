@@ -50,3 +50,7 @@
 ## 2026-11-18 - camera-cast recording session
 
 - Started camera-cast-record: Camera Cast app, one MediaStore recording, pause kept as a blank silent span, design doc aligned to the agreed product.
+
+## 2026-11-18 - camera cast sync mark
+
+- Started camera-cast-sync-mark: one chirp and a white flash after recording start, a sidecar, a volume bump, and an audio track when the microphone is off.

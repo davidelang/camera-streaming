@@ -131,4 +131,12 @@
                 android:layout_weight="1" />
         </LinearLayout>
     </LinearLayout>
+
+    <View
+        android:id="@+id/sync_flash"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/white"
+        android:clickable="false"
+        android:visibility="gone" />
 </FrameLayout>
