@@ -35,8 +35,21 @@ ve_wipe_foreign_app_build_outputs() { return 0; }
 S
   cat >"$W/gradlew" <<'G'
 #!/bin/bash
-# stand-in gradle: records its umask, writes the outputs the tasks name
-[[ " $* " == *" --stop "* ]] && exit 0
+# stand-in gradle: records its umask, writes the outputs the tasks name. Like a real daemon it
+# leaves registry.bin in the run's registry, so build_app's exit trap calls --stop.
+# $GRADLE_USER_HOME/fail-stop: --stop fails. lock-registry: the registry gets a read-only
+# subdirectory holding a file, so removing the registry fails.
+r=$(printf '%s\n' "$@" | sed -n 's/^-Dorg.gradle.daemon.registry.base=//p')
+if [[ " $* " == *" --stop "* ]]; then
+  [ -f "$GRADLE_USER_HOME/fail-stop" ] && { echo "stand-in gradle: cannot reach the daemon" >&2; exit 1; }
+  exit 0
+fi
+if [ -n "$r" ]; then
+  mkdir -p "$r/9.1" && : >"$r/9.1/registry.bin"
+  if [ -f "$GRADLE_USER_HOME/lock-registry" ] && [ ! -d "$r/locked" ]; then
+    mkdir "$r/locked" && : >"$r/locked/f" && chmod 555 "$r/locked"
+  fi
+fi
 printf '%s\n' "$*" >>"$GRADLE_USER_HOME/gradle-args"
 umask >"$GRADLE_USER_HOME/gradle-umask"
 # build_app's unit-test call: answer as its init script would (one passing test task)
@@ -211,6 +224,27 @@ chmod 000 "$T/hl/ndk/lib.so"
 chmod 600 "$T/hl/ndk/lib.so"
 perm_apply build-intermediates "$T/hl/d/lib.so" --top-only --owner "$me" >"$T/o" 2>&1; rc=$?
 [[ $rc -eq 0 && "$(stat -c %a "$T/hl/ndk/lib.so")" == 660 ]] && ok "apply: a hard-linked file the area owner owns is still fixed" || bad "hardlink own: rc=$rc mode=$(stat -c %a "$T/hl/ndk/lib.so") $(cat "$T/o")"
+
+# Exit trap: every cleanup step runs, then one exit (a failed --stop or registry removal must
+# not leave the registry or the run's temp dir behind).
+left() { find "$W/.gradle-home" -maxdepth 1 \( -name 'daemon-run.*' -o -name 'build-app-tmp.*' \) -printf '%f '; }
+mk; build; rc=$?
+[[ $rc -eq 0 && -z "$(left)" ]] && grep -q "Gradle daemon stopped (this run's only)" "$T/out" \
+  && ok "trap, success: --stop called, exit 0, registry and build-app-tmp removed" || bad "trap success: rc=$rc left='$(left)' $(tail -5 "$T/out")"
+mk; mkdir -p "$W/.gradle-home"; : >"$W/.gradle-home/fail-stop"
+build; rc=$?
+[[ $rc -eq 1 && -z "$(left)" ]] && grep -q "could not stop this run's Gradle daemon" "$T/out" && grep -q 'cannot reach the daemon' "$T/out" \
+  && ! grep -q 'the build had already failed' "$T/out" \
+  && ok "trap, --stop fails after a good build: exit 1, error printed, registry and build-app-tmp still removed" || bad "stop fail: rc=$rc left='$(left)' $(tail -6 "$T/out")"
+mk; mkdir -p "$W/.gradle-home"; : >"$W/.gradle-home/fail-stop"; : >"$W/.gradle-home/fail"
+build; rc=$?
+[[ $rc -eq 1 && -z "$(left)" ]] && grep -q 'Build failed (standard)' "$T/out" && grep -q 'the build had already failed, exit 1' "$T/out" \
+  && ok "trap, --stop fails after a failed build: the build's exit, both lines, registry and build-app-tmp removed" || bad "stop fail after fail: rc=$rc left='$(left)' $(tail -6 "$T/out")"
+mk; mkdir -p "$W/.gradle-home"; : >"$W/.gradle-home/lock-registry"
+build; rc=$?
+lf=$(left)
+[[ $rc -eq 1 && "$lf" == "daemon-run."*" " && "$lf" != *build-app-tmp* ]] && grep -q "ERROR: cannot remove $W/.gradle-home/daemon-run\." "$T/out" \
+  && ok "trap, registry removal fails after a good build: exit 1, error printed, build-app-tmp still removed" || bad "registry rm: rc=$rc left='$lf' $(tail -6 "$T/out")"
 
 echo "passed $pass failed $fail"
 [[ $fail -eq 0 ]]

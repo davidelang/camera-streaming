@@ -1413,32 +1413,35 @@ gradle.taskGraph.whenReady { g ->
 EOF
 DAEMON_PROPS=( -Dorg.gradle.daemon.registry.base="$DAEMON_REGISTRY" -Dorg.gradle.daemon.idletimeout=600000 -Djava.io.tmpdir="$BUILD_APP_TMP" )
 stop_gradle_daemon() {
-  local rc=$? out
+  # One exit at the end: a failed --stop or removal must not skip the remaining cleanup.
+  local rc=$? out status
   trap - EXIT INT TERM
   play_bump_note "$rc"
+  status=$rc
   if [ -n "$(find "$DAEMON_REGISTRY" -name registry.bin)" ]; then
     if ! out=$( (umask "$BUILD_UMASK"; ./gradlew "${DAEMON_PROPS[@]}" --stop) 2>&1); then
       echo "ERROR: could not stop this run's Gradle daemon (registry $DAEMON_REGISTRY):" >&2
       printf '%s\n' "$out" >&2
-      if [ "$rc" -eq 0 ]; then
-        exit 1
+      if [ "$status" -eq 0 ]; then
+        status=1
+      else
+        echo "ERROR: (the build had already failed, exit $rc)" >&2
       fi
-      echo "ERROR: (the build had already failed, exit $rc)" >&2
-      exit "$rc"
+    else
+      echo "Gradle daemon stopped (this run's only)."
     fi
-    echo "Gradle daemon stopped (this run's only)."
   fi
   if ! rm -rf "$DAEMON_REGISTRY"; then
     echo "ERROR: cannot remove $DAEMON_REGISTRY" >&2
-    if [ "$rc" -eq 0 ]; then exit 1; fi
+    if [ "$status" -eq 0 ]; then status=1; fi
   fi
   if [ -n "${BUILD_APP_TMP:-}" ] && [ -d "$BUILD_APP_TMP" ]; then
     if ! rm -rf "$BUILD_APP_TMP"; then
       echo "ERROR: cannot remove $BUILD_APP_TMP" >&2
-      if [ "$rc" -eq 0 ]; then exit 1; fi
+      if [ "$status" -eq 0 ]; then status=1; fi
     fi
   fi
-  exit "$rc"
+  exit "$status"
 }
 trap stop_gradle_daemon EXIT
 trap 'exit 130' INT
