@@ -469,10 +469,7 @@ class SessionService : LifecycleService() {
                 publish()
                 updateNotification()
             }
-            is VideoRecordEvent.Finalize -> {
-                if (awaitFirstMark) awaitFirstMark = false
-                onFinalize(event.error)
-            }
+            is VideoRecordEvent.Finalize -> onFinalize(event.error)
             else -> Unit
         }
     }
