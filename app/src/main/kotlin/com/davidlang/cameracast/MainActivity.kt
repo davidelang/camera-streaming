@@ -605,7 +605,7 @@ class MainActivity : AppCompatActivity() {
         override fun onRoutePresentationDisplayChanged(router: MediaRouter, info: MediaRouter.RouteInfo) = refreshOutput()
     }
 
-    private val pump = Choreographer.FrameCallback { frameTime ->
+    private val pump: Choreographer.FrameCallback = Choreographer.FrameCallback { frameTime ->
         if (!pumping) return@FrameCallback
         val shown = presentation
         if (shown == null) {
