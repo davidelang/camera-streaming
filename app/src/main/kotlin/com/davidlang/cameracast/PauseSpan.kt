@@ -1,8 +1,8 @@
 package com.davidlang.cameracast
 
 /**
- * Pause length is the monotonic gap. The blank sample occupies that whole gap:
- * its timestamp is the last live sample, and the next live sample starts when the gap ends.
+ * Pause length is the monotonic gap. The black sample starts one tick after the last
+ * live timestamp and is held for that whole gap. It does not share the live sample's timestamp.
  */
 object PauseSpan {
     fun length(monotonicStart: Long, monotonicEnd: Long): Long {
@@ -12,7 +12,8 @@ object PauseSpan {
 
     fun blankTimestamps(lastLivePts: Long, gap: Long): BlankTimestamps {
         check(gap >= 0L)
-        return BlankTimestamps(lastLivePts, lastLivePts + gap)
+        val blankPts = lastLivePts + 1L
+        return BlankTimestamps(blankPts, blankPts + gap)
     }
 }
 

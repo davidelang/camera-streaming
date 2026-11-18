@@ -104,6 +104,7 @@ class SessionService : LifecycleService() {
     private var switching = false
     private var stopping = false
     private var screenOff = false
+    private var cameraClosed = false
     private var warned15 = false
     private var warned5 = false
     private var generation = 0
@@ -134,6 +135,7 @@ class SessionService : LifecycleService() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             screenOff = intent?.action == Intent.ACTION_SCREEN_OFF
+            if (screenOff) finalizeIfScreenOffAndCameraLost()
         }
     }
 
@@ -259,6 +261,7 @@ class SessionService : LifecycleService() {
         warned15 = false
         warned5 = false
         stopping = false
+        cameraClosed = false
         val store = SettingsStore(this)
         val mic = hasMic()
         recordAudio = store.recordAudio && mic
@@ -412,6 +415,7 @@ class SessionService : LifecycleService() {
         segmentActive = true
         userPaused = false
         phase = Phase.Recording
+        updateForegroundType()
         recording = pending.start(mainExecutor()) { event -> onRecordEvent(event) }
         publish()
         updateNotification()
@@ -583,13 +587,22 @@ class SessionService : LifecycleService() {
     private fun onCameraState(state: CameraState) {
         if (switching || stopping) return
         if (phase != Phase.Recording && phase != Phase.Paused) return
-        val lost = state.error != null || (screenOff && state.type == CameraState.Type.CLOSED)
+        if (state.type == CameraState.Type.OPEN) cameraClosed = false
+        if (state.type == CameraState.Type.CLOSED) cameraClosed = true
+        val lost = state.error != null || (screenOff && cameraClosed)
         if (!lost) return
         message = if (screenOff) {
             S("The screen turned off and the camera was lost. The recording was saved.")
         } else {
             S("The camera was lost. The recording was saved.")
         }
+        stopRecording()
+    }
+
+    private fun finalizeIfScreenOffAndCameraLost() {
+        if (switching || stopping || !screenOff || !cameraClosed) return
+        if (phase != Phase.Recording && phase != Phase.Paused) return
+        message = S("The screen turned off and the camera was lost. The recording was saved.")
         stopRecording()
     }
 
@@ -800,7 +813,7 @@ class SessionService : LifecycleService() {
 
     private fun fgType(): Int {
         var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        if (recordAudio && (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing)) {
+        if (recordAudio) {
             type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         }
         return type
