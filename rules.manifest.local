@@ -22,3 +22,8 @@ local deploy
 local build_app
 local sync_infrastructure.sh
 local run-as-primary.c
+local android-build-info
+local capture-manual-screenshots
+local capture-manual-screenshots.md
+local play-notes-exclude
+local play-publish
