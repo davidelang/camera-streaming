@@ -494,7 +494,7 @@ class MainActivity : AppCompatActivity() {
                         text = choice.label
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            resources.getDimensionPixelSize(R.dimen.overlay_button_height),
                         )
                         setOnClickListener {
                             service?.selectLens(choice.front, choice.intrinsic, breakSpan = true)

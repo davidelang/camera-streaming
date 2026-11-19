@@ -92,7 +92,7 @@
                 <ImageButton
                     android:id="@+id/record"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="60dp"
                     android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackground"
                     android:padding="6dp"
@@ -102,7 +102,7 @@
                 <ImageButton
                     android:id="@+id/stop"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="60dp"
                     android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackground"
                     android:padding="8dp"
@@ -131,32 +131,45 @@
                 <Button
                     android:id="@+id/zoom_out_fast"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="@dimen/overlay_button_height"
                     android:layout_weight="1" />
 
                 <Button
                     android:id="@+id/zoom_out"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="@dimen/overlay_button_height"
                     android:layout_weight="1" />
 
                 <Button
                     android:id="@+id/zoom_in"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="@dimen/overlay_button_height"
                     android:layout_weight="1" />
 
                 <Button
                     android:id="@+id/zoom_in_fast"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="@dimen/overlay_button_height"
                     android:layout_weight="1" />
             </LinearLayout>
 
-            <Button
-                android:id="@+id/facing"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/facing"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/overlay_button_height"
+                    android:layout_weight="1" />
+
+                <Button
+                    android:id="@+id/display"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/overlay_button_height"
+                    android:layout_weight="1" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/lenses"
@@ -170,40 +183,27 @@
                 android:orientation="horizontal">
 
                 <Button
-                    android:id="@+id/display"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
-
-                <Button
-                    android:id="@+id/settings"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <Button
                     android:id="@+id/help"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="@dimen/overlay_button_height"
                     android:layout_weight="1" />
 
                 <Button
                     android:id="@+id/about"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="@dimen/overlay_button_height"
                     android:layout_weight="1" />
             </LinearLayout>
 
             <Button
+                android:id="@+id/settings"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/overlay_button_height" />
+
+            <Button
                 android:id="@+id/exit"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="@dimen/overlay_button_height" />
         </LinearLayout>
     </ScrollView>
 

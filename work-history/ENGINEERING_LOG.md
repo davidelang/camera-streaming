@@ -85,3 +85,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-overlay-controls-20261119-0049-plan.md
 - Work: keep one column of controls in the leftover band, pinned visible unless full screen; record/pause and stop icons; zoom bar with -- - + ++; one facing button; Display opens the existing display settings
+
+## 2026-11-19 - taller overlay buttons
+
+- Approved plan: sandbox/plans/camera-cast-taller-buttons-20261119-0135-plan.md
+- Work: put Front and Display on one row, Settings full width above Exit, text buttons 72dp, record and stop 60dp
