@@ -244,19 +244,19 @@ class MainActivity : AppCompatActivity() {
         showRecordButton(Phase.Preview)
         compact(findViewById(R.id.zoom_out_fast)).apply {
             text = S("--")
-            setOnClickListener { zoomBy(-3) }
+            setOnClickListener { zoomBy(-ZoomStep.FAST) }
         }
         compact(findViewById(R.id.zoom_out)).apply {
             text = S("-")
-            setOnClickListener { zoomBy(-1) }
+            setOnClickListener { zoomBy(-ZoomStep.SLOW) }
         }
         compact(findViewById(R.id.zoom_in)).apply {
             text = S("+")
-            setOnClickListener { zoomBy(1) }
+            setOnClickListener { zoomBy(ZoomStep.SLOW) }
         }
         compact(findViewById(R.id.zoom_in_fast)).apply {
             text = S("++")
-            setOnClickListener { zoomBy(3) }
+            setOnClickListener { zoomBy(ZoomStep.FAST) }
         }
         compact(findViewById(R.id.facing)).setOnClickListener {
             switchFacing()
@@ -310,10 +310,10 @@ class MainActivity : AppCompatActivity() {
         return button
     }
 
-    /** Slow is one tenth of the zoom span. Fast is three tenths. */
-    private fun zoomBy(tenths: Int) {
-        pinchIn = tenths > 0
-        service?.nudgeZoom(tenths)
+    /** Slow is 0.02 of linear zoom. Fast is 0.06. */
+    private fun zoomBy(delta: Float) {
+        pinchIn = delta > 0f
+        service?.stepLinearZoom(delta)
         latest?.let { showHint(it) }
         bumpOverlay()
     }
@@ -616,12 +616,12 @@ class MainActivity : AppCompatActivity() {
             null -> Unit
             VolumeAction.ZoomIn -> {
                 pinchIn = true
-                service?.stepZoom(1)
+                service?.stepLinearZoom(ZoomStep.SLOW)
                 latest?.let { showHint(it) }
             }
             VolumeAction.ZoomOut -> {
                 pinchIn = false
-                service?.stepZoom(-1)
+                service?.stepLinearZoom(-ZoomStep.SLOW)
                 latest?.let { showHint(it) }
             }
             VolumeAction.ToggleOverlay -> toggleOverlay()

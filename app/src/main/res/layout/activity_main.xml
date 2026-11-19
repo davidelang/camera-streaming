@@ -92,7 +92,7 @@
                 <ImageButton
                     android:id="@+id/record"
                     android:layout_width="0dp"
-                    android:layout_height="60dp"
+                    android:layout_height="@dimen/overlay_button_height"
                     android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackground"
                     android:padding="6dp"
@@ -102,7 +102,7 @@
                 <ImageButton
                     android:id="@+id/stop"
                     android:layout_width="0dp"
-                    android:layout_height="60dp"
+                    android:layout_height="@dimen/overlay_button_height"
                     android:layout_weight="1"
                     android:background="?android:attr/selectableItemBackground"
                     android:padding="8dp"

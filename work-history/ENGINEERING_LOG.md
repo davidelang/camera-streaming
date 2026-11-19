@@ -90,3 +90,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-taller-buttons-20261119-0135-plan.md
 - Work: put Front and Display on one row, Settings full width above Exit, text buttons 72dp, record and stop 60dp
+
+## 2026-11-19 - shorter overlay buttons and finer zoom
+
+- Approved plan: sandbox/plans/camera-cast-button-height-zoom-20261119-0208-plan.md
+- Work: every overlay button 48dp; zoom buttons and volume zoom step linear zoom by 0.02 and 0.06
