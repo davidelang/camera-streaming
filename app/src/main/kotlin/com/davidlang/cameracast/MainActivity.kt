@@ -263,7 +263,7 @@ class MainActivity : AppCompatActivity() {
             bumpOverlay()
         }
         compact(findViewById(R.id.display)).apply {
-            text = S("Display")
+            text = S("Cast")
             setOnClickListener {
                 bumpOverlay()
                 openDisplaySettings()

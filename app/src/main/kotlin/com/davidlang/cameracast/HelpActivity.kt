@@ -25,8 +25,8 @@ class HelpActivity : AppCompatActivity() {
         wire(R.id.tip_lens, S("Lens circle"), S("A circle at the edge means another lens."), tip)
         wire(
             R.id.tip_wireless,
-            S("Display"),
-            S("Display opens the system display settings."),
+            S("Cast"),
+            S("Cast opens the system display settings."),
             tip,
         )
         wire(R.id.tip_manual, S("Full manual"), S("The full manual has the rest of the instructions."), tip)

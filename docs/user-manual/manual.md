@@ -81,7 +81,7 @@ The overlay says what the TV is doing:
 - The TV is a copy of this phone. A wireless display is mirroring the phone, including the controls.
 - This cable is not showing a separate camera picture. An external screen is connected, but Android is not giving it a separate camera picture, or that picture could not be shown.
 
-Display, on the overlay, opens the system wireless-display or Cast settings. It is the entry for Cast, HDMI, and presentation. It does not add another way to show the picture. If that settings screen is not on the phone, the status stays on the phone-screen sentence.
+Cast, on the overlay, opens the system wireless-display or Cast settings. It is the entry for Cast, HDMI, and presentation. It does not add another way to show the picture. If that settings screen is not on the phone, the status stays on the phone-screen sentence.
 
 ## About
 

@@ -109,3 +109,7 @@
 ## 2026-11-19 - locale config needs resources.properties
 
 - generateLocaleConfig failed without app/src/main/res/resources.properties (unqualifiedResLocale=en-US), the same file Fuel Smoothing and LiveIMAP ship.
+
+## 2026-11-19 - overlay display button says Cast
+
+- The overlay button, its help tip, and the manual sentence now say Cast. The button still opens the system Cast and wireless-display settings. Catalog files were not edited.
