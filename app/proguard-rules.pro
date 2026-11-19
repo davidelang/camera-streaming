@@ -1,1 +1,19 @@
-# Debug builds do not shrink. Release rules stay empty until a release build needs them.
+# Release review: no keep rule. R8 sees every name this app uses.
+#
+# Manifest android:name entries are MainActivity, ManualActivity, HelpActivity,
+# AboutActivity, LicensesActivity, SettingsActivity, and SessionService. AGP keeps those.
+# Layouts name androidx.camera.view.PreviewView and androidx.appcompat.widget.SwitchCompat
+# only. Those libraries ship consumer rules.
+# No Class.forName, getDeclaredMethod, getField, or load-by-name.
+# MediaRouter.Callback in MainActivity, and the screen and battery BroadcastReceivers
+# in SessionService, are anonymous classes created by those kept components. Their methods
+# override the framework. The same is true of the other anonymous callbacks created there
+# (ServiceConnection, DisplayListener, OnBackPressedCallback, TextWatcher,
+# OnItemSelectedListener, Runnable): the kept component constructs them, and they override
+# the framework.
+# ManualActivity opens the asset manual.md with a string literal. LicensesActivity opens
+# apache-2.0.txt the same way. Resource shrinking does not remove assets.
+# SettingsStore uses SharedPreferences keys written next to the reads. S() formats an
+# English sentence. It does not look up a class.
+# Notification actions are string constants on SessionService, compared in that same class.
+# This app does not depend on Media3. No CameraX, Media3, or AndroidX keep rules.
