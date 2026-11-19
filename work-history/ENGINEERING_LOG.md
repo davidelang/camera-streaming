@@ -60,3 +60,8 @@
 - Approved plan: sandbox/plans/camera-cast-outputs-20261118-0730-plan.md
 - Work: one CameraX preview drawn on the phone and on a presentation display, overlay status for the four TV cases, blank-screen and preview-cap behavior, manual and design doc
 - Chirp stays on the phone speaker. Recording does not stop when a display comes or goes.
+
+## 2026-11-18 - camera cast launcher icon
+
+- Approved plan: sandbox/plans/camera-cast-launcher-icon-20261118-1849-plan.md
+- Work: use the prepared mipmap set as the launcher icon; leave the notification icon and Play listing file alone
