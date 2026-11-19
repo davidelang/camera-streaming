@@ -63,6 +63,8 @@ class MainActivity : AppCompatActivity() {
     private var facts = OutputFacts(false, false, false, false)
     private var presentationMode: FrameSize? = null
     private var leaving = false
+    private var exitPending = false
+    private var serviceBound = false
     private var tipShowing = false
     private var laidFrameW = -1
     private var laidFrameH = -1
@@ -83,6 +85,10 @@ class MainActivity : AppCompatActivity() {
             attachPreview()
             refreshOutput()
             render(bound.snapshot())
+            if (exitPending) {
+                exitPending = false
+                finishExit(bound)
+            }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -131,7 +137,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         if (hasCamera()) {
             SessionService.start(this)
-            bindService(Intent(this, SessionService::class.java), connection, BIND_AUTO_CREATE)
+            bindSession()
         }
     }
 
@@ -160,12 +166,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        if (service != null) {
-            service?.listener = null
-            service?.syncFlash = null
-            unbindService(connection)
-            service = null
-        }
+        if (!leaving) unbindSession()
         handler.removeCallbacks(hideFlash)
         findViewById<View>(R.id.sync_flash)?.visibility = View.GONE
         super.onStop()
@@ -287,7 +288,7 @@ class MainActivity : AppCompatActivity() {
         blocked.visibility = View.GONE
         SessionService.start(this)
         if (service == null) {
-            bindService(Intent(this, SessionService::class.java), connection, BIND_AUTO_CREATE)
+            bindSession()
         } else {
             attachPreview()
         }
@@ -309,26 +310,42 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun bindSession() {
+        if (serviceBound) return
+        bindService(Intent(this, SessionService::class.java), connection, BIND_AUTO_CREATE)
+        serviceBound = true
+    }
+
+    private fun unbindSession() {
+        if (!serviceBound) return
+        service?.listener = null
+        service?.syncFlash = null
+        try {
+            unbindService(connection)
+        } catch (_: Exception) {
+        }
+        service = null
+        serviceBound = false
+    }
+
     private fun exitApp() {
         if (leaving) return
         leaving = true
         handler.removeCallbacks(hideOverlay)
         val bound = service
-        if (bound == null) {
-            stopService(Intent(this, SessionService::class.java))
-            finish()
+        if (bound != null) {
+            finishExit(bound)
             return
         }
+        exitPending = true
+        SessionService.start(this)
+        bindSession()
+    }
+
+    /** Saves an open movie, then stops the camera service and leaves. */
+    private fun finishExit(bound: SessionService) {
         bound.shutdown {
-            if (service != null) {
-                service?.listener = null
-                service?.syncFlash = null
-                try {
-                    unbindService(connection)
-                } catch (_: Exception) {
-                }
-                service = null
-            }
+            unbindSession()
             stopService(Intent(this, SessionService::class.java))
             finish()
         }
@@ -625,11 +642,19 @@ class MainActivity : AppCompatActivity() {
         val fullScreen = SettingsStore(this).fullScreen
         val picture = pictureRect(fullW, fullH, previewAspect(landscape), column, landscape, fullScreen)
         val params = scaler.layoutParams as FrameLayout.LayoutParams
-        params.width = picture.width().coerceAtLeast(1)
-        params.height = picture.height().coerceAtLeast(1)
-        params.gravity = Gravity.START or Gravity.TOP
-        params.setMargins(picture.left, picture.top, 0, 0)
-        scaler.layoutParams = params
+        val width = picture.width().coerceAtLeast(1)
+        val height = picture.height().coerceAtLeast(1)
+        val gravity = Gravity.START or Gravity.TOP
+        if (params.width != width || params.height != height || params.gravity != gravity ||
+            params.leftMargin != picture.left || params.topMargin != picture.top ||
+            params.rightMargin != 0 || params.bottomMargin != 0
+        ) {
+            params.width = width
+            params.height = height
+            params.gravity = gravity
+            params.setMargins(picture.left, picture.top, 0, 0)
+            scaler.layoutParams = params
+        }
         scaler.pivotX = 0f
         scaler.pivotY = 0f
         scaler.scaleX = 1f
@@ -695,19 +720,23 @@ class MainActivity : AppCompatActivity() {
         fullScreen: Boolean,
     ) {
         val lp = overlay.layoutParams as FrameLayout.LayoutParams
-        lp.width = column
-        if (landscape) {
-            lp.gravity = Gravity.START or Gravity.TOP
-            lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+        val gravity = if (landscape) Gravity.START or Gravity.TOP else Gravity.BOTTOM or Gravity.START
+        val height = if (landscape) {
+            ViewGroup.LayoutParams.MATCH_PARENT
         } else if (fullScreen) {
-            lp.gravity = Gravity.BOTTOM or Gravity.START
-            lp.height = (fullH * 3) / 5
+            (fullH * 3) / 5
         } else {
-            lp.gravity = Gravity.BOTTOM or Gravity.START
-            lp.height = (fullH - picture.bottom).coerceAtLeast(1)
+            (fullH - picture.bottom).coerceAtLeast(1)
         }
-        lp.setMargins(0, 0, 0, 0)
-        overlay.layoutParams = lp
+        if (lp.width != column || lp.height != height || lp.gravity != gravity ||
+            lp.leftMargin != 0 || lp.topMargin != 0 || lp.rightMargin != 0 || lp.bottomMargin != 0
+        ) {
+            lp.width = column
+            lp.height = height
+            lp.gravity = gravity
+            lp.setMargins(0, 0, 0, 0)
+            overlay.layoutParams = lp
+        }
     }
 
     private fun rootToPreview(x: Float, y: Float): Pair<Float, Float> {

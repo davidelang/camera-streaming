@@ -541,7 +541,7 @@ class SessionService : LifecycleService() {
             if (error == VideoRecordEvent.Finalize.ERROR_NONE) Log.e(TAG, "finalize empty file")
             file?.delete()
             saveFailed = true
-            if (message == null) message = saveFailureSentence()
+            message = saveFailureSentence()
         }
         currentFile = null
         when {
@@ -603,7 +603,7 @@ class SessionService : LifecycleService() {
         if (segs.isEmpty()) {
             abandon(uri)
             saveFailed = true
-            message = message ?: saveFailureSentence()
+            message = saveFailureSentence()
             returnToPreview()
             return
         }
@@ -630,7 +630,7 @@ class SessionService : LifecycleService() {
             mainExecutor().execute {
                 if (saved == null) {
                     saveFailed = true
-                    message = message ?: saveFailureSentence()
+                    message = saveFailureSentence()
                 } else {
                     saveFailed = false
                     if (message == saveFailureSentence()) message = null
