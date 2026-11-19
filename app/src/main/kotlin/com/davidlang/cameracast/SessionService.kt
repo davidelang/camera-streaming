@@ -29,6 +29,7 @@ import android.os.StatFs
 import android.os.SystemClock
 import android.provider.MediaStore
 import org.json.JSONObject
+import android.util.Log
 import android.util.Size
 import android.view.Surface
 import androidx.camera.core.Camera
@@ -77,6 +78,9 @@ data class SessionSnapshot(
     val activeFront: Boolean,
     val activeIntrinsic: Float,
     val message: String?,
+    val saveFailed: Boolean,
+    val frameWidth: Int,
+    val frameHeight: Int,
 )
 
 /**
@@ -127,6 +131,8 @@ class SessionService : LifecycleService() {
     private var warned5 = false
     private var generation = 0
     private var message: String? = null
+    private var saveFailed = false
+    private var exitListener: (() -> Unit)? = null
     private var zoomRatio = 1f
     private var minZoom = 1f
     private var maxZoom = 1f
@@ -310,6 +316,8 @@ class SessionService : LifecycleService() {
         val store = SettingsStore(this)
         val mic = hasMic()
         recordAudio = store.recordAudio && mic
+        saveFailed = false
+        if (message == saveFailureSentence()) message = null
         if (store.recordAudio && !mic && !SettingsStore(this).micWarned) {
             SettingsStore(this).micWarned = true
             message = S("Recording without microphone audio.")
@@ -362,6 +370,16 @@ class SessionService : LifecycleService() {
         }
         trailingUs = if (userPaused) currentHoldUs() else 0L
         finishTake()
+    }
+
+    /** Finishes an open take, then runs [done]. Preview leaves without deleting a movie. */
+    fun shutdown(done: () -> Unit) {
+        if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) {
+            exitListener = done
+            if (phase != Phase.Finalizing) stopRecording()
+            return
+        }
+        done()
     }
 
     fun selectLens(front: Boolean, intrinsic: Float, breakSpan: Boolean) {
@@ -439,6 +457,7 @@ class SessionService : LifecycleService() {
         val info = active
         val front = info != null && facingOf(info) == CameraSelector.LENS_FACING_FRONT
         val intrinsic = info?.intrinsicZoomRatio ?: 1f
+        val frame = displayedFrame()
         return SessionSnapshot(
             phase = phase,
             zoomRatio = zoomRatio,
@@ -449,8 +468,21 @@ class SessionService : LifecycleService() {
             activeFront = front,
             activeIntrinsic = intrinsic,
             message = message,
+            saveFailed = saveFailed,
+            frameWidth = frame.first,
+            frameHeight = frame.second,
         )
     }
+
+    private fun displayedFrame(): Pair<Int, Int> {
+        val info = previewUse?.resolutionInfo ?: return 0 to 0
+        val size = info.resolution
+        if (size.width <= 0 || size.height <= 0) return 0 to 0
+        val swap = info.rotationDegrees % 180 != 0
+        return if (swap) size.height to size.width else size.width to size.height
+    }
+
+    private fun saveFailureSentence() = S("The recording could not be saved.")
 
     private fun startSegment() {
         val activeRecorder = recorder ?: return
@@ -500,11 +532,16 @@ class SessionService : LifecycleService() {
         segmentActive = false
         recording = null
         val file = currentFile
+        if (error != VideoRecordEvent.Finalize.ERROR_NONE) {
+            Log.e(TAG, "finalize error $error")
+        }
         if (file != null && error == VideoRecordEvent.Finalize.ERROR_NONE && file.length() > 0L) {
             segments.add(TakeSegment(file, currentGap))
         } else {
+            if (error == VideoRecordEvent.Finalize.ERROR_NONE) Log.e(TAG, "finalize empty file")
             file?.delete()
-            if (message == null) message = S("The recording could not be saved.")
+            saveFailed = true
+            if (message == null) message = saveFailureSentence()
         }
         currentFile = null
         when {
@@ -565,7 +602,8 @@ class SessionService : LifecycleService() {
         pendingUri = null
         if (segs.isEmpty()) {
             abandon(uri)
-            message = message ?: S("The recording could not be saved.")
+            saveFailed = true
+            message = message ?: saveFailureSentence()
             returnToPreview()
             return
         }
@@ -573,21 +611,30 @@ class SessionService : LifecycleService() {
             val out = File(cacheDir, "take-${System.nanoTime()}.mp4")
             val outcome = try {
                 joinTakes(segs, trailing, out, offset)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e(TAG, "joinTakes ${e.message}")
                 JoinOutcome(false, false, false)
             }
-            val saved = if (outcome.ok) writeStore(out, uri, name) else null
-            if (!outcome.ok) abandon(uri)
+            if (!outcome.ok) Log.e(TAG, "joinTakes failed")
+            val saved = if (outcome.ok && out.isFile && out.length() > 0L) writeStore(out, uri, name) else null
+            if (saved == null) abandon(uri)
             if (saved != null && name != null) {
                 try {
                     writeSidecar(saved, name, offset, wall, outcome.micRecorded, outcome.digitalMark)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.e(TAG, "writeSidecar ${e.message}")
                 }
             }
             segs.forEach { it.file.delete() }
             out.delete()
             mainExecutor().execute {
-                if (saved == null) message = message ?: S("The recording could not be saved.")
+                if (saved == null) {
+                    saveFailed = true
+                    message = message ?: saveFailureSentence()
+                } else {
+                    saveFailed = false
+                    if (message == saveFailureSentence()) message = null
+                }
                 returnToPreview()
             }
         }
@@ -613,6 +660,9 @@ class SessionService : LifecycleService() {
         updateForegroundType()
         publish()
         updateNotification()
+        val exit = exitListener
+        exitListener = null
+        exit?.invoke()
     }
 
     private fun bind(info: CameraInfo, withVideo: Boolean) {
@@ -740,27 +790,18 @@ class SessionService : LifecycleService() {
         return QualitySelector.from(quality, FallbackStrategy.lowerQualityOrHigherThan(quality))
     }
 
+    /** Names the take. The Gallery row is inserted later, only after a non-empty file exists. */
     private fun createPending() {
-        val name = "CameraCast-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".mp4"
-        displayName = name
-        if (Build.VERSION.SDK_INT < 29) {
-            pendingUri = null
-            return
-        }
-        val values = ContentValues().apply {
-            put(MediaStore.Video.Media.DISPLAY_NAME, name)
-            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Camera Cast")
-            put(MediaStore.Video.Media.IS_PENDING, 1)
-        }
-        pendingUri = try {
-            contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
-        } catch (_: Exception) {
-            null
-        }
+        displayName = "CameraCast-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".mp4"
+        pendingUri = null
     }
 
     private fun writeStore(file: File, uri: android.net.Uri?, name: String?): android.net.Uri? {
+        if (!file.isFile || file.length() <= 0L) {
+            Log.e(TAG, "writeStore empty")
+            return null
+        }
+        var created: android.net.Uri? = uri
         try {
             if (uri != null) {
                 contentResolver.openOutputStream(uri)?.use { out ->
@@ -790,15 +831,23 @@ class SessionService : LifecycleService() {
                 put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Camera Cast")
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
-            val created = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+            created = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+            if (created == null) {
+                Log.e(TAG, "writeStore insert failed")
+                return null
+            }
             contentResolver.openOutputStream(created)?.use { out ->
                 file.inputStream().use { it.copyTo(out) }
+            } ?: run {
+                abandon(created)
+                return null
             }
             val done = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
             contentResolver.update(created, done, null, null)
             return created
-        } catch (_: Exception) {
-            abandon(uri)
+        } catch (e: Exception) {
+            Log.e(TAG, "writeStore ${e.message}")
+            abandon(created)
             return null
         }
     }
@@ -833,6 +882,10 @@ class SessionService : LifecycleService() {
 
     private fun mainExecutor() = main
 
+    /**
+     * The camera type covers preview and recording so Cast settings keep the session.
+     * The microphone type is only for an active audio recording.
+     */
     private fun startInForeground() {
         val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= 34) {
@@ -1074,16 +1127,30 @@ class SessionService : LifecycleService() {
     ) {
         val name = sidecarName(movieName)
         val body = sidecarBody(video, movieName, offset, wall, micRecorded, digitalMark)
-        if (Build.VERSION.SDK_INT >= 29) {
-            val uri = insertSidecar(name)
-            if (uri != null) {
-                val wrote = writeText(uri, body)
-                val published = wrote && publishPending(uri)
-                if (published) return
-                abandon(uri)
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val uri = insertSidecar(name)
+                if (uri != null) {
+                    val wrote = writeText(uri, body)
+                    val published = wrote && publishPending(uri)
+                    if (published) {
+                        Log.i(TAG, "sidecar beside the movie")
+                        return
+                    }
+                    Log.e(TAG, "writeSidecar insert failed")
+                    abandon(uri)
+                } else {
+                    Log.e(TAG, "writeSidecar insert failed")
+                }
             }
+            if (writeAppSpecific(name, body)) {
+                Log.i(TAG, "sidecar in app-specific storage")
+            } else {
+                Log.e(TAG, "writeSidecar failed")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "writeSidecar ${e.message}")
         }
-        writeAppSpecific(name, body)
     }
 
     private fun sidecarName(movieName: String): String {
@@ -1135,7 +1202,8 @@ class SessionService : LifecycleService() {
         }
         return try {
             contentResolver.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e(TAG, "writeSidecar ${e.message}")
             null
         }
     }
@@ -1145,7 +1213,8 @@ class SessionService : LifecycleService() {
             val stream = contentResolver.openOutputStream(uri) ?: return false
             stream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e(TAG, "writeSidecar ${e.message}")
             false
         }
     }
@@ -1160,19 +1229,23 @@ class SessionService : LifecycleService() {
         }
     }
 
-    private fun writeAppSpecific(name: String, body: String) {
+    private fun writeAppSpecific(name: String, body: String): Boolean {
         val root = getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: filesDir
         val dir = File(root, "Camera Cast")
-        if (!dir.exists() && !dir.mkdirs()) return
+        if (!dir.exists() && !dir.mkdirs()) return false
         val dest = File(dir, name)
-        try {
+        return try {
             dest.writeText(body, Charsets.UTF_8)
-        } catch (_: Exception) {
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "writeSidecar ${e.message}")
             dest.delete()
+            false
         }
     }
 
     companion object {
+        private const val TAG = "CameraCast"
         const val ACTION_PAUSE = "com.davidlang.cameracast.PAUSE"
         const val ACTION_RESUME = "com.davidlang.cameracast.RESUME"
         const val ACTION_STOP = "com.davidlang.cameracast.STOP"

@@ -65,3 +65,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-launcher-icon-20261118-1849-plan.md
 - Work: use the prepared mipmap set as the launcher icon; leave the notification icon and Play listing file alone
+
+## 2026-11-18 - camera cast overlay and save failures
+
+- Approved plan: sandbox/plans/camera-cast-overlay-and-failures-20261118-2018-plan.md
+- Work: log save failures and keep the sentence on the status line, insert the movie only after the file exists, narrow overlay column with Exit and hide settings, and separate Help, About, and licenses screens with a rendered manual

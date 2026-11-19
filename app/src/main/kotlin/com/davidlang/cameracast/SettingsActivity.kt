@@ -5,10 +5,13 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.IBinder
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -18,6 +21,7 @@ import androidx.core.view.WindowCompat
 class SettingsActivity : AppCompatActivity() {
     private var service: SessionService? = null
     private var ignoreSpinner = false
+    private var ignoreSeconds = false
     private val caps = listOf(
         null,
         FrameSize(3840, 2160),
@@ -41,7 +45,8 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
-        WindowCompat.setDecorFitsSystemWindows(window, true)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        padForSystemBars(findViewById(R.id.screen))
         val store = SettingsStore(this)
         findViewById<Button>(R.id.close).apply {
             text = S("Close")
@@ -78,6 +83,47 @@ class SettingsActivity : AppCompatActivity() {
         previewCap.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).capPreviewToDisplay = checked
         }
+        val fullScreen = findViewById<SwitchCompat>(R.id.full_screen)
+        fullScreen.text = S("Full screen")
+        fullScreen.isChecked = store.fullScreen
+        fullScreen.setOnCheckedChangeListener { _, checked ->
+            val prefs = SettingsStore(this)
+            prefs.fullScreen = checked
+            val stored = prefs.fullScreen
+            if (fullScreen.isChecked != stored) fullScreen.isChecked = stored
+        }
+        val hide = findViewById<SwitchCompat>(R.id.overlay_hide)
+        hide.text = S("Hide the controls")
+        hide.isChecked = store.overlayAutoHide
+        hide.setOnCheckedChangeListener { _, checked ->
+            val prefs = SettingsStore(this)
+            prefs.overlayAutoHide = checked
+            val stored = prefs.overlayAutoHide
+            if (hide.isChecked != stored) hide.isChecked = stored
+        }
+        findViewById<TextView>(R.id.overlay_seconds_label).text = S("Seconds before the controls hide")
+        val seconds = findViewById<EditText>(R.id.overlay_seconds)
+        ignoreSeconds = true
+        seconds.setText(store.overlaySeconds.toString())
+        ignoreSeconds = false
+        seconds.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (ignoreSeconds) return
+                val value = s?.toString()?.toIntOrNull() ?: return
+                if (value < 1) return
+                val prefs = SettingsStore(this@SettingsActivity)
+                prefs.overlaySeconds = value
+                val stored = prefs.overlaySeconds.toString()
+                if (stored != s.toString()) {
+                    ignoreSeconds = true
+                    seconds.setText(stored)
+                    seconds.setSelection(seconds.text.length)
+                    ignoreSeconds = false
+                }
+            }
+        })
         val front = findViewById<SwitchCompat>(R.id.front)
         front.text = S("Use the front camera")
         front.isChecked = store.preferFront

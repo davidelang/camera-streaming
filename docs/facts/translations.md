@@ -56,7 +56,7 @@ These rules apply when the app has a user manual. They are not a reason to add o
 
 The APK bundles the English manual only.
 
-The manual reader has two actions, and only there. Help and About open the full manual. They do not get a translate action.
+The manual reader has two actions, and only there. Help is a tip list. About shows the version and the licenses. They do not get a translate action.
 
 - **This language on the web** opens the published translation for the app's current language. Hidden when that page does not exist. Hidden when the app is in English.
 - **Translate the latest English** opens the public English HTML through Google Translate. The app does not upload the manual. Hidden until that public URL exists.

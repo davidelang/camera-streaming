@@ -14,6 +14,10 @@ data class TakeSegment(val file: File, val gapBeforeUs: Long)
 
 data class JoinOutcome(val ok: Boolean, val micRecorded: Boolean, val digitalMark: Boolean)
 
+private fun logJoin(error: Exception) {
+    android.util.Log.e("CameraCast", "joinTakes ${error.message}")
+}
+
 /**
  * Concatenate finalized camera segments. A pause or a lens break is one black keyframe
  * held for [TakeSegment.gapBeforeUs], plus one silent audio frame when the microphone
@@ -32,7 +36,8 @@ fun joinTakes(
     if (files.isEmpty()) return failed
     val probe = try {
         open(files[0].file)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        logJoin(e)
         return failed
     }
     val micRecorded = probe.audio != null
@@ -44,7 +49,8 @@ fun joinTakes(
         return try {
             files[0].file.copyTo(output, overwrite = true)
             JoinOutcome(output.length() > 0L, true, false)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            logJoin(e)
             if (output.exists()) output.delete()
             failed
         }
@@ -111,7 +117,8 @@ fun joinTakes(
         out.stop()
         val mixed = encoder?.placedIn(audioEnd) == true
         JoinOutcome(output.length() > 0L, micRecorded, mixed)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        logJoin(e)
         failed
     } finally {
         try {
@@ -399,7 +406,8 @@ private class DigitalAudio(private val sampleRate: Int, private val offsetMs: Lo
     fun prepare(): Boolean {
         val created = try {
             MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            logJoin(e)
             return false
         }
         codec = created
@@ -410,7 +418,8 @@ private class DigitalAudio(private val sampleRate: Int, private val offsetMs: Lo
             format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, frameSamples * 2)
             created.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             created.start()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            logJoin(e)
             return false
         }
         val deadline = SystemClock.elapsedRealtime() + 2_000
@@ -461,7 +470,8 @@ private class DigitalAudio(private val sampleRate: Int, private val offsetMs: Lo
         if (!inputDone) {
             val inIndex = try {
                 current.dequeueInputBuffer(10_000)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                logJoin(e)
                 failed = true
                 return
             }
@@ -474,7 +484,8 @@ private class DigitalAudio(private val sampleRate: Int, private val offsetMs: Lo
                 if (sentSamples >= totalSamples) {
                     try {
                         current.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        logJoin(e)
                         failed = true
                         return
                     }
@@ -490,7 +501,8 @@ private class DigitalAudio(private val sampleRate: Int, private val offsetMs: Lo
                     val pts = sentSamples * 1_000_000L / sampleRate
                     try {
                         current.queueInputBuffer(inIndex, 0, frameSamples * 2, pts, 0)
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        logJoin(e)
                         failed = true
                         return
                     }
@@ -501,7 +513,8 @@ private class DigitalAudio(private val sampleRate: Int, private val offsetMs: Lo
         val info = MediaCodec.BufferInfo()
         val out = try {
             current.dequeueOutputBuffer(info, 10_000)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            logJoin(e)
             failed = true
             return
         }

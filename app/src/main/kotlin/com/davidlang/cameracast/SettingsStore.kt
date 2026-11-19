@@ -78,6 +78,33 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(MIC, value).commit()
         }
 
+    var fullScreen: Boolean
+        get() = prefs.getBoolean(FULL_SCREEN, false)
+        set(value) {
+            prefs.edit().putBoolean(FULL_SCREEN, value).commit()
+        }
+
+    var overlayAutoHide: Boolean
+        get() = prefs.getBoolean(OVERLAY_HIDE, true)
+        set(value) {
+            prefs.edit().putBoolean(OVERLAY_HIDE, value).commit()
+        }
+
+    var overlaySeconds: Int
+        get() {
+            val value = prefs.getInt(OVERLAY_SECONDS, 5)
+            return if (value < 1) 5 else value
+        }
+        set(value) {
+            prefs.edit().putInt(OVERLAY_SECONDS, value).commit()
+        }
+
+    var cameraTipSeen: Boolean
+        get() = prefs.getBoolean(TIP_SEEN, false)
+        set(value) {
+            prefs.edit().putBoolean(TIP_SEEN, value).commit()
+        }
+
     private companion object {
         const val NAME = "session"
         const val LANDSCAPE = "landscape_lock"
@@ -90,5 +117,9 @@ class SettingsStore(context: Context) {
         const val CAP = "quality_cap"
         const val MANUAL = "manual_seen"
         const val MIC = "mic_warned"
+        const val FULL_SCREEN = "full_screen"
+        const val OVERLAY_HIDE = "overlay_auto_hide"
+        const val OVERLAY_SECONDS = "overlay_seconds"
+        const val TIP_SEEN = "camera_tip_seen"
     }
 }

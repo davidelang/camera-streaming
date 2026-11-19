@@ -6,153 +6,145 @@
     android:background="@android:color/black"
     android:clipChildren="true">
 
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/preview_stage"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipChildren="true"
-        android:orientation="vertical">
+        android:clipChildren="true">
 
         <FrameLayout
-            android:id="@+id/preview_stage"
+            android:id="@+id/preview_scaler"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipChildren="true">
+            android:layout_height="match_parent">
 
-            <FrameLayout
-                android:id="@+id/preview_scaler"
+            <androidx.camera.view.PreviewView
+                android:id="@+id/preview"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
-
-                <androidx.camera.view.PreviewView
-                    android:id="@+id/preview"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-            </FrameLayout>
-
-            <View
-                android:id="@+id/blackout"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@android:color/black"
-                android:visibility="gone" />
-
-            <View
-                android:id="@+id/hint_wider"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_gravity="center_vertical|start"
-                android:layout_marginStart="12dp"
-                android:background="@drawable/lens_hint"
-                android:clickable="false"
-                android:visibility="gone" />
-
-            <View
-                android:id="@+id/hint_longer"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_gravity="center_vertical|end"
-                android:layout_marginEnd="12dp"
-                android:background="@drawable/lens_hint"
-                android:clickable="false"
-                android:visibility="gone" />
+                android:layout_height="match_parent" />
         </FrameLayout>
 
+        <View
+            android:id="@+id/blackout"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/black"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/hint_wider"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="center_vertical|start"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/lens_hint"
+            android:clickable="false"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/hint_longer"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/lens_hint"
+            android:clickable="false"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <ScrollView
+        android:id="@+id/overlay"
+        android:layout_width="@dimen/overlay_column"
+        android:layout_height="match_parent"
+        android:layout_gravity="start|top"
+        android:background="#AA000000"
+        android:clickable="true"
+        android:fillViewport="false"
+        android:scrollbars="vertical"
+        android:visibility="gone">
+
         <LinearLayout
-            android:id="@+id/overlay"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#AA000000"
             android:orientation="vertical"
-            android:padding="12dp"
-            android:visibility="gone">
+            android:padding="6dp">
 
             <TextView
                 android:id="@+id/state_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@android:color/white" />
+                android:textColor="@android:color/white"
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/output_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingTop="2dp"
-                android:textColor="@android:color/white" />
-
-            <TextView
-                android:id="@+id/help_text"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="4dp"
                 android:textColor="@android:color/white"
                 android:textSize="13sp" />
 
-            <LinearLayout
+            <Button
+                android:id="@+id/start"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:minWidth="0dp"
+                android:singleLine="false" />
 
-                <Button
-                    android:id="@+id/start"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
+            <Button
+                android:id="@+id/stop"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:singleLine="false" />
 
-                <Button
-                    android:id="@+id/stop"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
-            </LinearLayout>
+            <Button
+                android:id="@+id/exit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:singleLine="false" />
 
-            <SeekBar
+            <com.davidlang.cameracast.VerticalSeekBar
                 android:id="@+id/zoom"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="160dp"
                 android:max="1000" />
 
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <LinearLayout
-                    android:id="@+id/lenses"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
-
             <LinearLayout
+                android:id="@+id/lenses"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="vertical" />
 
-                <Button
-                    android:id="@+id/help"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
+            <Button
+                android:id="@+id/help"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:singleLine="false" />
 
-                <Button
-                    android:id="@+id/settings"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
+            <Button
+                android:id="@+id/settings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:singleLine="false" />
 
-                <Button
-                    android:id="@+id/about"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
-            </LinearLayout>
+            <Button
+                android:id="@+id/about"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:singleLine="false" />
 
             <Button
                 android:id="@+id/wireless"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:singleLine="false" />
         </LinearLayout>
-    </LinearLayout>
+    </ScrollView>
 
     <TextView
         android:id="@+id/blocked"

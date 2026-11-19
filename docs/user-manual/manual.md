@@ -1,10 +1,12 @@
 # Camera Cast
 
-Camera Cast shows the phone camera full screen. Controls stay hidden until you ask for them. One recording is one movie in Movies / Camera Cast.
+Camera Cast shows the phone camera. The picture keeps its shape and uses the full height of the screen. Controls sit in the band beside the picture, on the left in landscape and along the bottom in portrait, unless full screen is on. Full screen fills the screen with the picture, and the controls sit on top of it. The phone picture does not shrink. Controls stay hidden until you ask for them. One recording is one movie in Movies / Camera Cast.
 
 ## Start and stop
 
-Tap the preview twice to show or hide the controls. Start begins one movie. Stop finishes that movie. The next Start creates a new movie.
+Tap the preview twice to show or hide the controls. Start begins one movie. Stop finishes that movie and stays on the preview. The next Start creates a new movie.
+
+Exit saves an open movie, then leaves the app. From the preview, Exit leaves and does not delete a movie.
 
 Volume Up, pressed twice quickly, starts from the preview. While recording, the same double-press pauses or resumes. Hold Volume Up to stop and finish the movie. Holding Volume Up does not start a recording.
 
@@ -54,11 +56,19 @@ Blank the picture while paused is off. Match the preview to the TV is off. Turn 
 
 The screen stays on during preview and recording.
 
+Full screen is off. Turn it on and the picture fills the screen, under the status and navigation bars. The controls then sit on top of the picture. The phone picture does not shrink when the controls open.
+
+Hide the controls is on. They hide after 5 seconds. You can change that number of seconds. Turn hide the controls off and the panel stays until you double-tap. Touching a control starts the timer again.
+
+## Help
+
+Help is a list of tips. Tap a tip to read that one sentence. One button opens this manual. Help does not start or stop a recording.
+
 ## On a TV
 
 Camera Cast can show the camera on another screen. The recording does not stop or pause when that screen is connected or removed. The chirp still plays from the phone speaker. It is not sent to the TV.
 
-Plug in a cable. If Android gives that screen its own picture, the TV shows the live camera full screen. That picture has no controls, no lens circles, and no white flash. The phone still shows the live camera. Open the controls and the phone picture shrinks to make room. The TV picture stays full screen.
+Plug in a cable. If Android gives that screen its own picture, the TV shows the live camera full screen. That picture has no controls, no lens circles, and no white flash. The phone still shows the live camera. The phone picture does not shrink when the controls open. The TV picture stays full screen.
 
 The overlay says what the TV is doing:
 
@@ -71,6 +81,6 @@ Wireless display, on the overlay, opens the system wireless-display or Cast sett
 
 ## About
 
-Camera Cast records the camera, not a picture of the buttons. Help and About both open this manual. Close leaves it.
+Camera Cast records the camera, not a picture of the buttons. Help is a list of short tips. About shows the app name, the version, the licenses, and a way to open this manual. Close leaves this manual.
 
 The display name is Camera Cast. This copy is in English.

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.media.MediaRouter
 import android.os.Build
@@ -18,27 +19,29 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.Choreographer
 import android.view.Display
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import kotlin.math.min
-
 class MainActivity : AppCompatActivity() {
     private val store by lazy { SettingsStore(this) }
     private val gestures = GestureClassifier()
@@ -59,6 +62,10 @@ class MainActivity : AppCompatActivity() {
     private var resumed = false
     private var facts = OutputFacts(false, false, false, false)
     private var presentationMode: FrameSize? = null
+    private var leaving = false
+    private var tipShowing = false
+    private var laidFrameW = -1
+    private var laidFrameH = -1
 
     private val manualLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         requestNeededPermissions()
@@ -92,6 +99,7 @@ class MainActivity : AppCompatActivity() {
         preview.scaleType = PreviewView.ScaleType.FILL_CENTER
         preview.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         wireControls()
+        padForSystemBars(findViewById(R.id.overlay))
         findViewById<View>(R.id.root).setOnTouchListener { _, event -> onRootTouch(event) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -132,6 +140,9 @@ class MainActivity : AppCompatActivity() {
         resumed = true
         applyOrientation()
         hideBars()
+        fitPhonePreview()
+        val overlay = findViewById<View>(R.id.overlay)
+        if (overlay != null && overlay.visibility == View.VISIBLE) scheduleHide()
         service?.updateRotation(displayRotation())
         refreshOutput()
         if (presentation != null) startPump()
@@ -208,16 +219,10 @@ class MainActivity : AppCompatActivity() {
     private fun wireControls() {
         findViewById<Button>(R.id.start).text = S("Start")
         findViewById<Button>(R.id.stop).text = S("Stop")
+        findViewById<Button>(R.id.exit).text = S("Exit")
         findViewById<Button>(R.id.help).text = S("Help")
         findViewById<Button>(R.id.settings).text = S("Settings")
         findViewById<Button>(R.id.about).text = S("About")
-        findViewById<TextView>(R.id.help_text).text = listOf(
-            S("Tap once to focus. Tap twice to show or hide this panel."),
-            S("Start and Stop are separate. Volume Up double-press starts, pauses, or resumes. Volume Up long-press stops and does not start a recording."),
-            S("Pinch or the volume keys to zoom. A circle at the edge means another lens. Three fingers double-tap, or a lens control, switches lens."),
-            S("Open Settings, About, or Help for the manual."),
-            S("The line under the state says what a TV is showing. Wireless display opens the system display settings."),
-        ).joinToString("\n")
         findViewById<Button>(R.id.start).setOnClickListener {
             service?.startRecording()
             bumpOverlay()
@@ -226,18 +231,25 @@ class MainActivity : AppCompatActivity() {
             service?.stopRecording()
             bumpOverlay()
         }
+        findViewById<Button>(R.id.exit).setOnClickListener { exitApp() }
         findViewById<Button>(R.id.help).setOnClickListener {
-            startActivity(Intent(this, ManualActivity::class.java))
+            bumpOverlay()
+            startActivity(Intent(this, HelpActivity::class.java))
         }
         findViewById<Button>(R.id.about).setOnClickListener {
-            startActivity(Intent(this, ManualActivity::class.java).putExtra(ManualActivity.EXTRA_ABOUT, true))
+            bumpOverlay()
+            startActivity(Intent(this, AboutActivity::class.java))
         }
         findViewById<Button>(R.id.settings).setOnClickListener {
+            bumpOverlay()
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<Button>(R.id.wireless).apply {
             text = S("Wireless display")
-            setOnClickListener { openDisplaySettings() }
+            setOnClickListener {
+                bumpOverlay()
+                openDisplaySettings()
+            }
         }
         findViewById<TextView>(R.id.blocked).setOnClickListener { requestNeededPermissions() }
         findViewById<SeekBar>(R.id.zoom).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -269,6 +281,7 @@ class MainActivity : AppCompatActivity() {
         if (!hasCamera()) {
             blocked.visibility = View.VISIBLE
             blocked.text = S("Camera Cast needs the camera to show the preview. Tap to grant camera access.")
+            maybeShowCameraTip()
             return
         }
         blocked.visibility = View.GONE
@@ -277,6 +290,47 @@ class MainActivity : AppCompatActivity() {
             bindService(Intent(this, SessionService::class.java), connection, BIND_AUTO_CREATE)
         } else {
             attachPreview()
+        }
+        maybeShowCameraTip()
+    }
+
+    private fun maybeShowCameraTip() {
+        if (tipShowing || isFinishing) return
+        if (SettingsStore(this).cameraTipSeen) return
+        tipShowing = true
+        AlertDialog.Builder(this)
+            .setMessage(S("Double-tap shows the controls. Start, Stop, and Exit are on that panel. Help has the rest."))
+            .setPositiveButton(S("Close")) { _, _ ->
+                val prefs = SettingsStore(this)
+                prefs.cameraTipSeen = true
+                if (!prefs.cameraTipSeen) tipShowing = false else tipShowing = false
+            }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun exitApp() {
+        if (leaving) return
+        leaving = true
+        handler.removeCallbacks(hideOverlay)
+        val bound = service
+        if (bound == null) {
+            stopService(Intent(this, SessionService::class.java))
+            finish()
+            return
+        }
+        bound.shutdown {
+            if (service != null) {
+                service?.listener = null
+                service?.syncFlash = null
+                try {
+                    unbindService(connection)
+                } catch (_: Exception) {
+                }
+                service = null
+            }
+            stopService(Intent(this, SessionService::class.java))
+            finish()
         }
     }
 
@@ -300,11 +354,22 @@ class MainActivity : AppCompatActivity() {
     private fun render(snapshot: SessionSnapshot) {
         latest = snapshot
         val state = findViewById<TextView>(R.id.state_text)
-        state.text = when (snapshot.phase) {
+        val showFailure = snapshot.saveFailed &&
+            snapshot.phase != Phase.Recording &&
+            snapshot.phase != Phase.Paused &&
+            snapshot.phase != Phase.Finalizing
+        state.text = if (showFailure) {
+            S("The recording could not be saved.")
+        } else when (snapshot.phase) {
             Phase.Recording -> S("Recording.")
             Phase.Paused -> S("Recording is paused.")
             Phase.Finalizing -> S("Saving the recording.")
             else -> S("Preview.")
+        }
+        if (snapshot.frameWidth != laidFrameW || snapshot.frameHeight != laidFrameH) {
+            laidFrameW = snapshot.frameWidth
+            laidFrameH = snapshot.frameHeight
+            fitPhonePreview()
         }
         findViewById<Button>(R.id.start).isEnabled = snapshot.phase == Phase.Preview
         findViewById<Button>(R.id.stop).isEnabled =
@@ -331,6 +396,12 @@ class MainActivity : AppCompatActivity() {
             for (choice in snapshot.lenses) {
                 val button = Button(this)
                 button.text = choice.label
+                button.minWidth = 0
+                button.setSingleLine(false)
+                button.layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
                 button.setOnClickListener {
                     service?.selectLens(choice.front, choice.intrinsic, breakSpan = true)
                     bumpOverlay()
@@ -339,7 +410,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val note = snapshot.message
-        if (note != null && note != lastToast) {
+        if (note == null) {
+            lastToast = null
+        } else if (note != lastToast) {
             lastToast = note
             Toast.makeText(this, note, Toast.LENGTH_LONG).show()
         }
@@ -488,7 +561,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun scheduleHide() {
         handler.removeCallbacks(hideOverlay)
-        if (!trackingZoom) handler.postDelayed(hideOverlay, 4_500)
+        val prefs = SettingsStore(this)
+        if (!prefs.overlayAutoHide) return
+        val seconds = prefs.overlaySeconds.coerceAtLeast(1)
+        if (!trackingZoom) handler.postDelayed(hideOverlay, seconds * 1000L)
     }
 
     private val hideOverlay = Runnable {
@@ -539,29 +615,99 @@ class MainActivity : AppCompatActivity() {
 
     private fun fitPhonePreview() {
         val root = findViewById<View>(R.id.root) ?: return
-        val stage = findViewById<View>(R.id.preview_stage) ?: return
         val scaler = findViewById<View>(R.id.preview_scaler) ?: return
+        val overlay = findViewById<View>(R.id.overlay) ?: return
         val fullW = root.width
         val fullH = root.height
-        val stageW = stage.width
-        val stageH = stage.height
-        if (fullW == 0 || fullH == 0 || stageW == 0 || stageH == 0) return
-        val params = scaler.layoutParams
-        if (params.width != fullW || params.height != fullH) {
-            params.width = fullW
-            params.height = fullH
-            scaler.layoutParams = params
+        if (fullW == 0 || fullH == 0) return
+        val column = resources.getDimensionPixelSize(R.dimen.overlay_column)
+        val landscape = fullW >= fullH
+        val fullScreen = SettingsStore(this).fullScreen
+        val picture = pictureRect(fullW, fullH, previewAspect(landscape), column, landscape, fullScreen)
+        val params = scaler.layoutParams as FrameLayout.LayoutParams
+        params.width = picture.width().coerceAtLeast(1)
+        params.height = picture.height().coerceAtLeast(1)
+        params.gravity = Gravity.START or Gravity.TOP
+        params.setMargins(picture.left, picture.top, 0, 0)
+        scaler.layoutParams = params
+        scaler.pivotX = 0f
+        scaler.pivotY = 0f
+        scaler.scaleX = 1f
+        scaler.scaleY = 1f
+        scaler.translationX = 0f
+        scaler.translationY = 0f
+        placeOverlay(overlay, fullH, picture, column, landscape, fullScreen)
+        val wider = findViewById<View>(R.id.hint_wider)
+        val longer = findViewById<View>(R.id.hint_longer)
+        wider.translationX = picture.left.toFloat()
+        longer.translationX = (picture.right - fullW).toFloat()
+        val shiftY = picture.exactCenterY() - fullH / 2f
+        wider.translationY = shiftY
+        longer.translationY = shiftY
+    }
+
+    private fun previewAspect(landscape: Boolean): Float {
+        val frameW = latest?.frameWidth ?: 0
+        val frameH = latest?.frameHeight ?: 0
+        if (frameW > 0 && frameH > 0) return frameW.toFloat() / frameH.toFloat()
+        return if (landscape) 16f / 9f else 9f / 16f
+    }
+
+    private fun pictureRect(
+        fullW: Int,
+        fullH: Int,
+        aspect: Float,
+        column: Int,
+        landscape: Boolean,
+        fullScreen: Boolean,
+    ): Rect {
+        if (fullScreen) return Rect(0, 0, fullW, fullH)
+        val safeAspect = if (aspect > 0.05f) aspect else 1f
+        if (landscape) {
+            var height = fullH
+            var width = (height * safeAspect).toInt().coerceAtLeast(1)
+            if (fullW - width < column) {
+                width = (fullW - column).coerceAtLeast(1)
+                height = (width / safeAspect).toInt().coerceIn(1, fullH)
+            }
+            if (width > fullW) width = fullW
+            val left = (fullW - width).coerceAtLeast(0)
+            val top = ((fullH - height) / 2).coerceAtLeast(0)
+            return Rect(left, top, left + width, top + height)
         }
-        val scale = min(stageW / fullW.toFloat(), stageH / fullH.toFloat())
-        scaler.pivotX = fullW / 2f
-        scaler.pivotY = fullH / 2f
-        scaler.scaleX = scale
-        scaler.scaleY = scale
-        scaler.translationX = stageW / 2f - fullW / 2f
-        scaler.translationY = stageH / 2f - fullH / 2f
-        val insetX = ((stageW - fullW * scale) / 2f).coerceAtLeast(0f)
-        findViewById<View>(R.id.hint_wider).translationX = insetX
-        findViewById<View>(R.id.hint_longer).translationX = -insetX
+        var width = fullW
+        var height = (width / safeAspect).toInt().coerceAtLeast(1)
+        if (fullH - height < column) {
+            height = (fullH - column).coerceAtLeast(1)
+            width = (height * safeAspect).toInt().coerceIn(1, fullW)
+        }
+        if (height > fullH) height = fullH
+        val left = ((fullW - width) / 2).coerceAtLeast(0)
+        return Rect(left, 0, left + width, height)
+    }
+
+    private fun placeOverlay(
+        overlay: View,
+        fullH: Int,
+        picture: Rect,
+        column: Int,
+        landscape: Boolean,
+        fullScreen: Boolean,
+    ) {
+        val lp = overlay.layoutParams as FrameLayout.LayoutParams
+        lp.width = column
+        if (landscape) {
+            lp.gravity = Gravity.START or Gravity.TOP
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+        } else if (fullScreen) {
+            lp.gravity = Gravity.BOTTOM or Gravity.START
+            lp.height = (fullH * 3) / 5
+        } else {
+            lp.gravity = Gravity.BOTTOM or Gravity.START
+            lp.height = (fullH - picture.bottom).coerceAtLeast(1)
+        }
+        lp.setMargins(0, 0, 0, 0)
+        overlay.layoutParams = lp
     }
 
     private fun rootToPreview(x: Float, y: Float): Pair<Float, Float> {

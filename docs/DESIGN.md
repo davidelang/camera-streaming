@@ -6,7 +6,7 @@
 **Audience:** A planner agent, which writes implementation plans for a coder agent.
 
 **Authoring date:** 2026-11-17 (America/Denver).  
-**Updated:** 2026-11-18 — the sync mark is part of the recording session. A presentation display shows the same camera preview, and the overlay says whether a TV has its own picture, a copy of the phone, or no separate picture. AirPlay and HDMI session audio stay deferred.  
+**Updated:** 2026-11-18 — the sync mark is part of the recording session. A presentation display shows the same camera preview, and the overlay says whether a TV has its own picture, a copy of the phone, or no separate picture. The phone picture does not shrink for the controls. Help and About are separate screens. AirPlay and HDMI session audio stay deferred.  
 **Product owner:** David Lang.
 
 ---
@@ -23,7 +23,7 @@ The app:
 4. Offers zoom, other rear lenses, and front or back camera from the overlay. The back main camera is the default.
 5. Shows that same camera preview on a presentation display when Android provides one, and says honestly what a TV is showing when it does not.
 
-English is the only language for now. User-visible sentences and the bundled manual are English. Help and About open the full manual. They have no translate action.
+English is the only language for now. User-visible sentences and the bundled manual are English. Help is a list of tips. About shows the version and the licenses. Neither is the manual. They have no translate action.
 
 The sync mark is part of recording. Cast, Miracast, and Presentation are part of the app. AirPlay and HDMI session audio stay deferred. Recording does not depend on a TV being connected.
 
@@ -45,7 +45,7 @@ The sync mark is part of recording. Cast, Miracast, and Presentation are part of
 - A foreground service owns the session so a brief trip to Settings does not drop the camera. On current Android the service uses the camera type, and the microphone type when this take records audio.
 - Low storage finalizes before the disk fills. If the screen turns off and the camera is lost, finalize and notify. Battery warnings at 15% and 5% do not stop recording by themselves.
 - The notification can pause, resume, and stop, and can open the app.
-- When Android provides a presentation display, show the live camera there from the same preview, with no overlay, lens circles, or sync flash. The phone preview stays. Opening the overlay shrinks only the phone preview.
+- When Android provides a presentation display, show the live camera there from the same preview, with no overlay, lens circles, or sync flash. The phone preview stays full height and keeps its aspect. The controls sit in the leftover band, or on top of the picture when full screen is on. Opening the controls does not shrink the phone preview or the presentation.
 
 ### 2.2 Non-goals for the recording session
 
@@ -69,14 +69,14 @@ The sync mark is part of recording. Cast, Miracast, and Presentation are part of
 | F8 | The back main camera is the default. The overlay and Settings can select the front camera. Zoom includes the other rear lenses. |
 | F9 | Digital zoom on the current lens works while frames are being written. A facing change, or a lens change that is not seamless inside the current capture, is refused while frames are being written, except the switch gesture and the overlay control. Those insert a short blank silent span, switch, and continue. |
 | F10 | At a lens limit, or when another lens would be optically better in the pinch direction, a small circle appears at the left edge for a wider lens and at the right edge for a longer lens. It fades after a few seconds and returns on the next pinch at that limit. It is not a button. It is not drawn into the movie. |
-| F11 | Overlay has separate Start and Stop, a zoom control, lens and facing choices, and Help. It auto-hides after a few seconds. |
+| F11 | Overlay has separate Start, Stop, and Exit, a vertical zoom control, lens and facing choices, Help, Settings, About, and Wireless display. It is a narrow column, on the left in landscape and along the bottom in portrait. It auto-hides after the number of seconds in settings, default 5, unless automatic hide is off. |
 | F12 | Volume Up double-press starts from preview, and pauses or resumes while recording. Volume Up long-press stops and finalizes, and does not start a recording. Volume Up short-press zooms in. Volume Down short-press zooms out. Volume Down long-press toggles the overlay. Volume Down double-press does nothing. |
 | F13 | One finger, one tap focuses after the double-tap window, about 300 ms. One finger, two taps shows or hides the overlay and does not focus. Two fingers zoom only. A second finger cancels a pending tap. Two fingers that do not spread do nothing. Three-finger double-tap, with little movement, switches toward the better lens in the last pinch direction. |
 | F14 | Landscape lock is the default. A setting selects follow-sensor. The activity stays able to rotate when the setting says so. The service owns the recording so rotation does not abort the file. |
 | F15 | Camera permission is required to preview. Microphone permission is requested. Storage write is requested only on API 28 and below. Notifications are requested on API 33 and above. `android.hardware.camera` is required. Autofocus is not required. |
-| F16 | The first launch after a new install opens the manual, with an obvious exit. Overlay Help tells how to start, stop, zoom, switch camera, and open Settings, About, and the manual. Help and About open the full manual and have no translate action. |
+| F16 | The first launch after a new install opens the manual, with an obvious exit. The first time the camera screen is shown, one short popup explains the double-tap, Start, Stop, Exit, and Help, and does not show again. Help is a tip list and can open the manual. About shows the app name, the version, the licenses, and the manual. They have no translate action. |
 | F17 | If the screen turns off and the camera is lost, finalize and notify. Low storage finalizes before the disk fills. Battery warnings at 15% and 5% do not stop recording by themselves. |
-| F18 | One CameraX preview. When Android provides a presentation display, that same preview is drawn full frame on it, with no overlay, lens circles, or white sync flash. The phone keeps the live image. The overlay shrinks the phone preview only. Removing the display closes the presentation and does not stop or pause the recording. If the copy cannot be shown, the presentation is closed and the status does not claim a separate picture. |
+| F18 | One CameraX preview. When Android provides a presentation display, that same preview is drawn full frame on it, with no overlay, lens circles, or white sync flash. The phone keeps the live image. The phone picture does not shrink when the controls open. Removing the display closes the presentation and does not stop or pause the recording. If the copy cannot be shown, the presentation is closed and the status does not claim a separate picture. |
 | F19 | The overlay says which of the four output cases is true: this phone's screen is the picture; the other screen shows the camera; the TV is a copy of this phone; this cable is not showing a separate camera picture. A control opens the system wireless-display or Cast settings through the platform MediaRouter or a settings intent. It does not use the Google Cast SDK. If that intent does not resolve, the status stays on the phone-screen sentence. |
 | F20 | A preview-cap setting defaults off. On, and only while a presentation is showing, the preview size follows that display's current mode. The recorded file still uses the recording-size setting. The chirp stays on the phone speaker and is not routed to the external display. |
 
@@ -109,7 +109,7 @@ Pause does not use a recording pause that removes the gap. The file clock keeps 
 
 Session preferences and the first-run flag have one store. The activity, the service, and the manual reader read that store after each write. There is no second copy that can diverge.
 
-The manual is bundled in English. The reader’s web-translate actions stay hidden. Help and About open that same manual.
+The manual is bundled in English. The reader’s web-translate actions stay hidden. Help is a tip list. About shows the version and the licenses. The manual reader is separate.
 
 ---
 
@@ -153,7 +153,7 @@ One sidecar JSON is written. On API 29 and above it goes in Movies/Camera Cast n
 
 Cast, Miracast, and Presentation are part of the app. They are not a second recording path. A missing TV does not drop a recording. Connecting or removing a display does not stop or pause the movie. Overlay chrome is not drawn into the movie or onto the presentation.
 
-The app uses the platform `MediaRouter`, not the Google Cast SDK. A presentation is shown only for a display Android marks as a presentation display. The image is the same CameraX preview as the phone. The presentation is full frame. Opening the overlay shrinks the phone preview to make room and does not shrink the presentation. If the presentation cannot be shown, it is closed and the status does not claim a separate picture.
+The app uses the platform `MediaRouter`, not the Google Cast SDK. A presentation is shown only for a display Android marks as a presentation display. The image is the same CameraX preview as the phone. The presentation is full frame. Opening the controls does not shrink the phone preview or the presentation. With full screen off, the controls sit in the leftover band beside the picture. With full screen on, they are drawn on top of the picture. If the presentation cannot be shown, it is closed and the status does not claim a separate picture.
 
 The overlay status is one of four sentences. No extra display: this phone's screen is the picture. A presentation is showing: the other screen shows the camera. A wireless-display route is selected and there is no presentation: the TV is a copy of this phone. An external display is not a presentation display, or the presentation failed: this cable is not showing a separate camera picture. The overlay control opens the system wireless-display or Cast settings. If that intent does not resolve, the status stays on the phone-screen sentence.
 
@@ -167,7 +167,7 @@ HDMI session audio stays deferred. The phone speaker remains the acoustic refere
 
 ### 6.6 Language
 
-English only for now. The manual ships in English. Help and About open the full manual and have no translate action.
+English only for now. The manual ships in English. Help is a tip list. About shows the version and the licenses. They are not the manual. They have no translate action.
 
 ### 6.7 Orientation and health
 
@@ -181,7 +181,7 @@ The screen stays on while the preview or the recording is up. There is no separa
 
 Checks that do not need a camera cover the pause span, the gesture choice, quality selection, the sync chirp, and the TV status choice: the pause length equals the monotonic gap and the blank span equals that gap; a single tap is not a double tap; a second pointer cancels a tap and is a pinch only when the span changes; a three-finger double tap is not a pinch; quality selection returns the highest supported size and honors a lower cap; the chirp is two matching 80 ms logarithmic sweeps from 2 kHz to 6 kHz at 48 kHz with 200 ms of silence between them; the four output sentences match the phone, the separate picture, the wireless copy, and the cable that is not a separate picture; the blank-screen choice is the phone only when no presentation is showing, and the presentation when one is; the preview cap is the display mode only while a presentation is showing and the setting is on. That chirp test does not play audio. A test that only checks that a function was called does not count.
 
-Device checks belong to David: record, pause, and resume on a phone, and confirm the file duration includes the pause and the picture in that span is blank. Also confirm the preview stays live during pause unless the blank-screen setting is on and no presentation is showing, that Volume Up long-press does not start a recording, that a recording plays one chirp from the phone speaker and does not play another on pause or resume, and that a denied microphone still produces a file with an audio track and one warning. With a TV: a Cast mirror shows a copy and the overlay; a USB-C display either shows a separate camera picture or the cable sentence; unplugging does not stop the recording; the presentation has no overlay, lens circles, or white flash; opening the overlay shrinks the phone preview and not the TV.
+Device checks belong to David: record, pause, and resume on a phone, and confirm the file duration includes the pause and the picture in that span is blank. Also confirm the preview stays live during pause unless the blank-screen setting is on and no presentation is showing, that Volume Up long-press does not start a recording, that a recording plays one chirp from the phone speaker and does not play another on pause or resume, and that a denied microphone still produces a file with an audio track and one warning. With a TV: a Cast mirror shows a copy and the overlay; a USB-C display either shows a separate camera picture or the cable sentence; unplugging does not stop the recording; the presentation has no overlay, lens circles, or white flash; opening the controls does not shrink the phone preview or the TV.
 
 ---
 
