@@ -46,6 +46,12 @@
             android:paddingTop="12dp" />
 
         <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/preview_four_by_three"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="12dp" />
+
+        <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/full_screen"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

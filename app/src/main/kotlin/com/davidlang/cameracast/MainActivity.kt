@@ -676,7 +676,8 @@ class MainActivity : AppCompatActivity() {
         val frameW = latest?.frameWidth ?: 0
         val frameH = latest?.frameHeight ?: 0
         if (frameW > 0 && frameH > 0) return frameW.toFloat() / frameH.toFloat()
-        return if (landscape) 16f / 9f else 9f / 16f
+        val wide = if (SettingsStore(this).previewFourByThree) 4f / 3f else 16f / 9f
+        return if (landscape) wide else 1f / wide
     }
 
     private fun pictureRect(
@@ -914,6 +915,7 @@ class MainActivity : AppCompatActivity() {
         presentationMode = mode
         val storedCap = SettingsStore(this).capPreviewToDisplay
         service?.updatePreviewCap(previewCapSize(storedCap, facts.presentationShowing, presentationMode))
+        service?.updatePreviewAspect()
         if (!changed) return
         latest?.let { render(it) }
         findViewById<TextView>(R.id.output_text)?.text = outputSentence(chooseOutput(facts))

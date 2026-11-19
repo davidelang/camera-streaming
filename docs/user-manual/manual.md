@@ -54,6 +54,8 @@ Recording size starts at the highest size the active camera can record. You can 
 
 Blank the picture while paused is off. Match the preview to the TV is off. Turn that on to cap the preview to the TV’s current mode while a separate camera picture is showing. It does not change the saved movie. With no separate camera picture, it does nothing to the preview.
 
+The preview is 16:9, and Settings can switch it to 4:3.
+
 The screen stays on during preview and recording.
 
 Full screen is off. Turn it on and the picture fills the screen, under the status and navigation bars. The controls then sit on top of the picture. The phone picture does not shrink when the controls open.

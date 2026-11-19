@@ -41,6 +41,7 @@ import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.MeteringPointFactory
 import androidx.camera.core.MirrorMode
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -104,6 +105,7 @@ class SessionService : LifecycleService() {
     private var active: CameraInfo? = null
     private var pendingSurface: Preview.SurfaceProvider? = null
     private var previewLimit: FrameSize? = null
+    private var previewFourByThree = false
     private var rotation = Surface.ROTATION_0
     private var phase = Phase.Idle
     private var recording: Recording? = null
@@ -264,6 +266,20 @@ class SessionService : LifecycleService() {
         val next = previewCapSize(SettingsStore(this).capPreviewToDisplay, mode != null, mode)
         if (next == previewLimit) return
         previewLimit = next
+        if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) return
+        val info = active ?: return
+        if (pendingSurface == null || provider == null) return
+        replacePreview(info)
+    }
+
+    /**
+     * Asks for 16:9, or 4:3 when that setting is on. The closest ratio the camera
+     * can provide is accepted. Rebinding would drop an open take, so a change during
+     * recording waits until the preview is bound again.
+     */
+    fun updatePreviewAspect() {
+        val next = SettingsStore(this).previewFourByThree
+        if (next == previewFourByThree) return
         if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) return
         val info = active ?: return
         if (pendingSurface == null || provider == null) return
@@ -764,17 +780,26 @@ class SessionService : LifecycleService() {
     }
 
     private fun buildPreview(): Preview {
+        val fourByThree = SettingsStore(this).previewFourByThree
+        previewFourByThree = fourByThree
         val builder = Preview.Builder()
+        val selector = ResolutionSelector.Builder().setAspectRatioStrategy(
+            if (fourByThree) {
+                AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+            } else {
+                AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+            },
+        )
         val limit = previewLimit
         if (limit != null) {
-            val strategy = ResolutionStrategy(
-                Size(limit.width, limit.height),
-                ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
-            )
-            builder.setResolutionSelector(
-                ResolutionSelector.Builder().setResolutionStrategy(strategy).build(),
+            selector.setResolutionStrategy(
+                ResolutionStrategy(
+                    Size(limit.width, limit.height),
+                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
+                ),
             )
         }
+        builder.setResolutionSelector(selector.build())
         return builder.build()
     }
 

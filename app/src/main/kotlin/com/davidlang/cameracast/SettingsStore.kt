@@ -51,6 +51,12 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(PREVIEW_CAP, value).commit()
         }
 
+    var previewFourByThree: Boolean
+        get() = prefs.getBoolean(PREVIEW_4_3, false)
+        set(value) {
+            prefs.edit().putBoolean(PREVIEW_4_3, value).commit()
+        }
+
     var qualityCap: FrameSize?
         get() {
             val raw = prefs.getString(CAP, "") ?: ""
@@ -114,6 +120,7 @@ class SettingsStore(context: Context) {
         const val VOLUME_BUMP = "volume_bump"
         const val BLANK = "blank_preview"
         const val PREVIEW_CAP = "cap_preview_to_display"
+        const val PREVIEW_4_3 = "preview_4_3"
         const val CAP = "quality_cap"
         const val MANUAL = "manual_seen"
         const val MIC = "mic_warned"

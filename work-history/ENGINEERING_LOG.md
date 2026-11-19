@@ -75,3 +75,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-overlay-band-20261118-2116-plan.md
 - Work: size the overlay to the leftover band and flow the controls across as many 104dp columns as fit; full screen stays one column on the picture
+
+## 2026-11-19 - preview is 16:9 unless Settings asks for 4:3
+
+- Approved plan: sandbox/plans/camera-cast-preview-16x9-20261119-0014-plan.md
+- Work: ask the preview for 16:9, or 4:3 when that setting is on, and follow the buffer on screen. The recorded size stays the quality setting.
