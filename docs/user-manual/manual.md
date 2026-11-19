@@ -1,10 +1,10 @@
 # Camera Cast
 
-Camera Cast shows the phone camera. The picture keeps its shape. Controls fill the leftover band, on the left in landscape and along the bottom in portrait, in more than one column when that band is wide enough, unless full screen is on. Full screen fills the screen with the picture, and the controls sit in one column on top of it. The phone picture does not shrink when the controls open. Controls stay hidden until you ask for them. One recording is one movie in Movies / Camera Cast.
+Camera Cast shows the phone camera. The picture keeps its shape. With full screen off, the controls stay in the leftover band, on the left in landscape and along the bottom in portrait, in one column. They are already visible, and a double-tap does not hide them. Full screen fills the screen with the picture, and the controls sit in one column on top of it. Those stay hidden until you double-tap, then hide again after the time in Settings. The phone picture does not shrink when the controls open. One recording is one movie in Movies / Camera Cast.
 
-## Start and stop
+## Record and stop
 
-Tap the preview twice to show or hide the controls. Start begins one movie. Stop finishes that movie and stays on the preview. The next Start creates a new movie.
+With full screen off, the controls are already in the blank band. With full screen on, tap the preview twice to show or hide the controls. The filled circle starts a movie from the preview and resumes after a pause. During a recording that same button is two bars, and it pauses. The square finishes the movie and stays on the preview. The next record starts a new movie.
 
 Exit saves an open movie, then leaves the app. From the preview, Exit leaves and does not delete a movie.
 
@@ -22,11 +22,13 @@ The chirp plays once from the phone speaker after the movie has started. Pause, 
 
 Pinch with two fingers to zoom. A short press of Volume Up zooms in. A short press of Volume Down zooms out. Volume Down pressed twice does nothing. Two fingers that do not spread do nothing.
 
+The overlay shows the current zoom as a bar. Dragging that bar does nothing. -- is a fast zoom out, - is a slow zoom out, + is a slow zoom in, and ++ is a fast zoom in.
+
 Zoom can reach the phone’s other rear lenses. A small circle at the left edge means a wider lens. A circle at the right edge means a longer lens. The circle fades after a few seconds and comes back the next time you pinch at that limit. It is not a button, and it is not part of the saved movie.
 
 ## Switch camera
 
-The back camera is the default. The overlay and Settings can select the front camera.
+The back camera is the default. On the back camera the overlay button says Front. On the front camera it says Back. That tap switches facing. When the phone has more than the main rear lens, those lenses are their own short buttons under it. Settings can also select the front camera.
 
 Double-tap with three fingers, with little movement, to switch toward the better lens in the last pinch direction. You can also pick a lens on the overlay.
 
@@ -58,9 +60,9 @@ The preview is 16:9, and Settings can switch it to 4:3.
 
 The screen stays on during preview and recording.
 
-Full screen is off. Turn it on and the picture fills the screen, under the status and navigation bars. The controls then sit on top of the picture. The phone picture does not shrink when the controls open.
+Full screen is off. Turn it on and the picture fills the screen, under the status and navigation bars. The controls then sit on top of the picture, hidden until you double-tap. The phone picture does not shrink when the controls open.
 
-Hide the controls is on. They hide after 5 seconds. You can change that number of seconds. Turn hide the controls off and the panel stays until you double-tap. Touching a control starts the timer again.
+Hide the controls is on. With full screen on, they hide after 5 seconds. You can change that number of seconds. Turn hide the controls off and, in full screen, the panel stays until you double-tap. Touching a control starts the timer again. With full screen off, the controls stay in the band and do not hide.
 
 ## Help
 
@@ -79,7 +81,7 @@ The overlay says what the TV is doing:
 - The TV is a copy of this phone. A wireless display is mirroring the phone, including the controls.
 - This cable is not showing a separate camera picture. An external screen is connected, but Android is not giving it a separate camera picture, or that picture could not be shown.
 
-Wireless display, on the overlay, opens the system wireless-display or Cast settings. If that settings screen is not on the phone, the status stays on the phone-screen sentence.
+Display, on the overlay, opens the system wireless-display or Cast settings. It is the entry for Cast, HDMI, and presentation. It does not add another way to show the picture. If that settings screen is not on the phone, the status stays on the phone-screen sentence.
 
 ## About
 

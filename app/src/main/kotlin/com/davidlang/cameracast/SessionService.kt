@@ -451,9 +451,14 @@ class SessionService : LifecycleService() {
     }
 
     fun stepZoom(direction: Int) {
+        nudgeZoom(direction)
+    }
+
+    /** Moves by [tenths] of the min-to-max zoom span. One tenth is slow. Three tenths is fast. */
+    fun nudgeZoom(tenths: Int) {
         val state = camera?.cameraInfo?.zoomState?.value ?: return
         val span = (state.maxZoomRatio - state.minZoomRatio).coerceAtLeast(0.01f)
-        val next = (state.zoomRatio + direction * span / 10f).coerceIn(state.minZoomRatio, state.maxZoomRatio)
+        val next = (state.zoomRatio + tenths * span / 10f).coerceIn(state.minZoomRatio, state.maxZoomRatio)
         camera?.cameraControl?.setZoomRatio(next)
     }
 

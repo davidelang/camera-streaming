@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -29,11 +31,12 @@ import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.GridLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
-import android.widget.SeekBar
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import kotlin.math.abs
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -53,8 +56,8 @@ class MainActivity : AppCompatActivity() {
     private var pinchOrigin = 1f
     private var pinchLive = false
     private var pinchIn: Boolean? = null
-    private var trackingZoom = false
     private var lensSignature = ""
+    private var bandHasRoom = false
     private var lastToast: String? = null
     private var presentation: CameraPresentation? = null
     private var failedDisplayId: Int? = null
@@ -219,56 +222,121 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun wireControls() {
-        findViewById<Button>(R.id.start).text = S("Start")
-        findViewById<Button>(R.id.stop).text = S("Stop")
-        findViewById<Button>(R.id.exit).text = S("Exit")
-        findViewById<Button>(R.id.help).text = S("Help")
-        findViewById<Button>(R.id.settings).text = S("Settings")
-        findViewById<Button>(R.id.about).text = S("About")
-        findViewById<Button>(R.id.start).setOnClickListener {
-            service?.startRecording()
+        val record = findViewById<ImageButton>(R.id.record)
+        val stop = findViewById<ImageButton>(R.id.stop)
+        val white = ColorStateList.valueOf(Color.WHITE)
+        record.imageTintList = white
+        stop.imageTintList = white
+        record.setOnClickListener {
+            when (latest?.phase) {
+                Phase.Preview -> service?.startRecording()
+                Phase.Recording -> service?.pause()
+                Phase.Paused -> service?.resume()
+                else -> Unit
+            }
             bumpOverlay()
         }
-        findViewById<Button>(R.id.stop).setOnClickListener {
+        stop.contentDescription = S("Stop")
+        stop.setOnClickListener {
             service?.stopRecording()
             bumpOverlay()
         }
-        findViewById<Button>(R.id.exit).setOnClickListener { exitApp() }
-        findViewById<Button>(R.id.help).setOnClickListener {
-            bumpOverlay()
-            startActivity(Intent(this, HelpActivity::class.java))
+        showRecordButton(Phase.Preview)
+        compact(findViewById(R.id.zoom_out_fast)).apply {
+            text = S("--")
+            setOnClickListener { zoomBy(-3) }
         }
-        findViewById<Button>(R.id.about).setOnClickListener {
-            bumpOverlay()
-            startActivity(Intent(this, AboutActivity::class.java))
+        compact(findViewById(R.id.zoom_out)).apply {
+            text = S("-")
+            setOnClickListener { zoomBy(-1) }
         }
-        findViewById<Button>(R.id.settings).setOnClickListener {
-            bumpOverlay()
-            startActivity(Intent(this, SettingsActivity::class.java))
+        compact(findViewById(R.id.zoom_in)).apply {
+            text = S("+")
+            setOnClickListener { zoomBy(1) }
         }
-        findViewById<Button>(R.id.wireless).apply {
-            text = S("Wireless display")
+        compact(findViewById(R.id.zoom_in_fast)).apply {
+            text = S("++")
+            setOnClickListener { zoomBy(3) }
+        }
+        compact(findViewById(R.id.facing)).setOnClickListener {
+            switchFacing()
+            bumpOverlay()
+        }
+        compact(findViewById(R.id.display)).apply {
+            text = S("Display")
             setOnClickListener {
                 bumpOverlay()
                 openDisplaySettings()
             }
         }
+        compact(findViewById(R.id.settings)).apply {
+            text = S("Settings")
+            setOnClickListener {
+                bumpOverlay()
+                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+            }
+        }
+        compact(findViewById(R.id.help)).apply {
+            text = S("Help")
+            setOnClickListener {
+                bumpOverlay()
+                startActivity(Intent(this@MainActivity, HelpActivity::class.java))
+            }
+        }
+        compact(findViewById(R.id.about)).apply {
+            text = S("About")
+            setOnClickListener {
+                bumpOverlay()
+                startActivity(Intent(this@MainActivity, AboutActivity::class.java))
+            }
+        }
+        compact(findViewById(R.id.exit)).apply {
+            text = S("Exit")
+            setOnClickListener { exitApp() }
+        }
         findViewById<TextView>(R.id.blocked).setOnClickListener { requestNeededPermissions() }
-        findViewById<SeekBar>(R.id.zoom).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                if (fromUser) service?.setLinearZoom(progress / 1000f)
-            }
+    }
 
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {
-                trackingZoom = true
-                handler.removeCallbacks(hideOverlay)
-            }
+    private fun compact(button: Button): Button {
+        button.minWidth = 0
+        button.minimumWidth = 0
+        button.minHeight = 0
+        button.minimumHeight = 0
+        button.isAllCaps = false
+        button.setSingleLine(true)
+        button.textSize = 14f
+        val pad = (4 * resources.displayMetrics.density).toInt()
+        button.setPadding(pad, pad, pad, pad)
+        return button
+    }
 
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                trackingZoom = false
-                scheduleHide()
-            }
-        })
+    /** Slow is one tenth of the zoom span. Fast is three tenths. */
+    private fun zoomBy(tenths: Int) {
+        pinchIn = tenths > 0
+        service?.nudgeZoom(tenths)
+        latest?.let { showHint(it) }
+        bumpOverlay()
+    }
+
+    private fun switchFacing() {
+        val snapshot = latest ?: return
+        val front = snapshot.lenses.firstOrNull { it.front }
+        val backs = snapshot.lenses.filter { !it.front }
+        if (snapshot.activeFront) {
+            val want = SettingsStore(this).rearIntrinsic
+            val target = backs.minByOrNull { abs(it.intrinsic - want) } ?: return
+            service?.selectLens(false, target.intrinsic, breakSpan = true)
+        } else if (front != null) {
+            service?.selectLens(true, front.intrinsic, breakSpan = true)
+        }
+    }
+
+    private fun showRecordButton(phase: Phase) {
+        val record = findViewById<ImageButton>(R.id.record)
+        val pausing = phase == Phase.Recording
+        record.setImageResource(if (pausing) R.drawable.ic_pause else R.drawable.ic_record)
+        record.contentDescription = if (pausing) S("Pause") else S("Record")
+        record.isEnabled = phase == Phase.Preview || phase == Phase.Recording || phase == Phase.Paused
     }
 
     private fun requestNeededPermissions() {
@@ -301,7 +369,7 @@ class MainActivity : AppCompatActivity() {
         if (SettingsStore(this).cameraTipSeen) return
         tipShowing = true
         AlertDialog.Builder(this)
-            .setMessage(S("Double-tap shows the controls. Start, Stop, and Exit are on that panel. Help has the rest."))
+            .setMessage(S("The controls stay in the blank band. Full screen hides them until a double-tap. Help has the rest."))
             .setPositiveButton(S("Close")) { _, _ ->
                 val prefs = SettingsStore(this)
                 prefs.cameraTipSeen = true
@@ -389,8 +457,8 @@ class MainActivity : AppCompatActivity() {
             laidFrameH = snapshot.frameHeight
             fitPhonePreview()
         }
-        findViewById<Button>(R.id.start).isEnabled = snapshot.phase == Phase.Preview
-        findViewById<Button>(R.id.stop).isEnabled =
+        showRecordButton(snapshot.phase)
+        findViewById<ImageButton>(R.id.stop).isEnabled =
             snapshot.phase == Phase.Recording || snapshot.phase == Phase.Paused
         val activityBlank = SettingsStore(this).blankPreviewOnPause
         val serviceBlank = service?.blankPreviewOnPause() ?: activityBlank
@@ -403,28 +471,37 @@ class MainActivity : AppCompatActivity() {
         } else {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
-        if (!trackingZoom) {
-            findViewById<SeekBar>(R.id.zoom).progress = (snapshot.linearZoom * 1000f).toInt().coerceIn(0, 1000)
+        findViewById<ProgressBar>(R.id.zoom).progress =
+            (snapshot.linearZoom * 1000f).toInt().coerceIn(0, 1000)
+        val facing = findViewById<Button>(R.id.facing)
+        val front = snapshot.lenses.firstOrNull { it.front }
+        val backs = snapshot.lenses.filter { !it.front }
+        if (snapshot.activeFront) {
+            facing.text = S("Back")
+            facing.isEnabled = backs.isNotEmpty()
+        } else {
+            facing.text = S("Front")
+            facing.isEnabled = front != null
         }
         val signature = snapshot.lenses.joinToString { "${it.front}:${it.intrinsic}:${it.label}" }
         if (signature != lensSignature) {
             lensSignature = signature
             val row = findViewById<LinearLayout>(R.id.lenses)
             row.removeAllViews()
-            for (choice in snapshot.lenses) {
-                val button = Button(this)
-                button.text = choice.label
-                button.minWidth = 0
-                button.setSingleLine(false)
-                button.layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                )
-                button.setOnClickListener {
-                    service?.selectLens(choice.front, choice.intrinsic, breakSpan = true)
-                    bumpOverlay()
+            if (backs.size > 1) {
+                for (choice in backs) {
+                    row.addView(compact(Button(this)).apply {
+                        text = choice.label
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                        )
+                        setOnClickListener {
+                            service?.selectLens(choice.front, choice.intrinsic, breakSpan = true)
+                            bumpOverlay()
+                        }
+                    })
                 }
-                row.addView(button)
             }
         }
         val note = snapshot.message
@@ -561,8 +638,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Full screen off, and the leftover band is at least one control column. */
+    private fun controlsStay(): Boolean = bandHasRoom && !SettingsStore(this).fullScreen
+
     private fun toggleOverlay() {
         val overlay = findViewById<View>(R.id.overlay)
+        if (controlsStay()) {
+            overlay.visibility = View.VISIBLE
+            handler.removeCallbacks(hideOverlay)
+            return
+        }
         if (overlay.visibility == View.VISIBLE) {
             overlay.visibility = View.GONE
             handler.removeCallbacks(hideOverlay)
@@ -579,14 +664,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun scheduleHide() {
         handler.removeCallbacks(hideOverlay)
+        if (controlsStay()) {
+            findViewById<View>(R.id.overlay)?.visibility = View.VISIBLE
+            return
+        }
         val prefs = SettingsStore(this)
         if (!prefs.overlayAutoHide) return
         val seconds = prefs.overlaySeconds.coerceAtLeast(1)
-        if (!trackingZoom) handler.postDelayed(hideOverlay, seconds * 1000L)
+        handler.postDelayed(hideOverlay, seconds * 1000L)
     }
 
     private val hideOverlay = Runnable {
-        if (!trackingZoom) findViewById<View>(R.id.overlay).visibility = View.GONE
+        if (controlsStay()) return@Runnable
+        findViewById<View>(R.id.overlay)?.visibility = View.GONE
     }
 
     private fun applyOrientation() {
@@ -724,22 +814,26 @@ class MainActivity : AppCompatActivity() {
     ) {
         val lp = overlay.layoutParams as FrameLayout.LayoutParams
         val gravity = if (landscape) Gravity.START or Gravity.TOP else Gravity.BOTTOM or Gravity.START
-        // Band size is the leftover rectangle, not the overlay's measured width.
+        // Band size is the leftover rectangle, not the overlay's measured width. One column.
         val width: Int
         val height: Int
-        val columns: Int
+        val bandWidth: Int
+        val bandHeight: Int
         if (fullScreen) {
             width = column
             height = if (landscape) ViewGroup.LayoutParams.MATCH_PARENT else (fullH * 3) / 5
-            columns = 1
+            bandWidth = column
+            bandHeight = if (landscape) fullH else (fullH * 3) / 5
         } else if (landscape) {
             width = picture.left.coerceAtLeast(1)
             height = ViewGroup.LayoutParams.MATCH_PARENT
-            columns = (width / column).coerceAtLeast(1)
+            bandWidth = width
+            bandHeight = fullH
         } else {
             width = fullW.coerceAtLeast(1)
             height = (fullH - picture.bottom).coerceAtLeast(1)
-            columns = (width / column).coerceAtLeast(1)
+            bandWidth = width
+            bandHeight = height
         }
         if (lp.width != width || lp.height != height || lp.gravity != gravity ||
             lp.leftMargin != 0 || lp.topMargin != 0 || lp.rightMargin != 0 || lp.bottomMargin != 0
@@ -750,8 +844,16 @@ class MainActivity : AppCompatActivity() {
             lp.setMargins(0, 0, 0, 0)
             overlay.layoutParams = lp
         }
-        val grid = findViewById<GridLayout>(R.id.overlay_controls)
-        if (grid != null && grid.columnCount != columns) grid.columnCount = columns
+        val room = !fullScreen && bandWidth >= column && bandHeight >= column
+        val wasRoom = bandHasRoom
+        bandHasRoom = room
+        if (room) {
+            overlay.visibility = View.VISIBLE
+            handler.removeCallbacks(hideOverlay)
+        } else if (wasRoom) {
+            overlay.visibility = View.GONE
+            handler.removeCallbacks(hideOverlay)
+        }
     }
 
     private fun rootToPreview(x: Float, y: Float): Pair<Float, Float> {

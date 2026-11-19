@@ -18,15 +18,15 @@ class HelpActivity : AppCompatActivity() {
             setOnClickListener { finish() }
         }
         val tip = findViewById<TextView>(R.id.tip)
-        wire(R.id.tip_start, S("Start"), S("Start begins one movie."), tip)
-        wire(R.id.tip_stop, S("Stop"), S("Stop finishes the movie and stays on the preview."), tip)
+        wire(R.id.tip_start, S("Record"), S("The circle starts or resumes. Two bars pause."), tip)
+        wire(R.id.tip_stop, S("Stop"), S("The square finishes the movie and stays on the preview."), tip)
         wire(R.id.tip_exit, S("Exit"), S("Exit saves an open movie, then leaves the app."), tip)
-        wire(R.id.tip_zoom, S("Zoom"), S("Pinch, the volume keys, or the zoom control to zoom."), tip)
+        wire(R.id.tip_zoom, S("Zoom"), S("-- and ++ zoom faster than - and +. The bar shows the zoom."), tip)
         wire(R.id.tip_lens, S("Lens circle"), S("A circle at the edge means another lens."), tip)
         wire(
             R.id.tip_wireless,
-            S("Wireless display"),
-            S("Wireless display opens the system display settings."),
+            S("Display"),
+            S("Display opens the system display settings."),
             tip,
         )
         wire(R.id.tip_manual, S("Full manual"), S("The full manual has the rest of the instructions."), tip)

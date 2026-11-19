@@ -80,3 +80,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-preview-16x9-20261119-0014-plan.md
 - Work: ask the preview for 16:9, or 4:3 when that setting is on, and follow the buffer on screen. The recorded size stays the quality setting.
+
+## 2026-11-19 - camera cast overlay controls in the band
+
+- Approved plan: sandbox/plans/camera-cast-overlay-controls-20261119-0049-plan.md
+- Work: keep one column of controls in the leftover band, pinned visible unless full screen; record/pause and stop icons; zoom bar with -- - + ++; one facing button; Display opens the existing display settings
