@@ -83,66 +83,92 @@
                 android:textColor="@android:color/white"
                 android:textSize="13sp" />
 
-            <Button
-                android:id="@+id/start"
+            <GridLayout
+                android:id="@+id/overlay_controls"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:singleLine="false" />
+                android:columnCount="1"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/stop"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:singleLine="false" />
+                <Button
+                    android:id="@+id/start"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_columnWeight="1"
+                    android:layout_gravity="fill_horizontal|top"
+                    android:minWidth="0dp"
+                    android:singleLine="false" />
 
-            <Button
-                android:id="@+id/exit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:singleLine="false" />
+                <Button
+                    android:id="@+id/stop"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_columnWeight="1"
+                    android:layout_gravity="fill_horizontal|top"
+                    android:minWidth="0dp"
+                    android:singleLine="false" />
 
-            <com.davidlang.cameracast.VerticalSeekBar
-                android:id="@+id/zoom"
-                android:layout_width="match_parent"
-                android:layout_height="160dp"
-                android:max="1000" />
+                <Button
+                    android:id="@+id/exit"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_columnWeight="1"
+                    android:layout_gravity="fill_horizontal|top"
+                    android:minWidth="0dp"
+                    android:singleLine="false" />
 
-            <LinearLayout
-                android:id="@+id/lenses"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                <com.davidlang.cameracast.VerticalSeekBar
+                    android:id="@+id/zoom"
+                    android:layout_width="0dp"
+                    android:layout_height="160dp"
+                    android:layout_columnWeight="1"
+                    android:layout_gravity="fill_horizontal|top"
+                    android:max="1000" />
 
-            <Button
-                android:id="@+id/help"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:singleLine="false" />
+                <LinearLayout
+                    android:id="@+id/lenses"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_columnWeight="1"
+                    android:layout_gravity="fill_horizontal|top"
+                    android:orientation="vertical" />
 
-            <Button
-                android:id="@+id/settings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:singleLine="false" />
+                <Button
+                    android:id="@+id/help"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_columnWeight="1"
+                    android:layout_gravity="fill_horizontal|top"
+                    android:minWidth="0dp"
+                    android:singleLine="false" />
 
-            <Button
-                android:id="@+id/about"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:singleLine="false" />
+                <Button
+                    android:id="@+id/settings"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_columnWeight="1"
+                    android:layout_gravity="fill_horizontal|top"
+                    android:minWidth="0dp"
+                    android:singleLine="false" />
 
-            <Button
-                android:id="@+id/wireless"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:singleLine="false" />
+                <Button
+                    android:id="@+id/about"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_columnWeight="1"
+                    android:layout_gravity="fill_horizontal|top"
+                    android:minWidth="0dp"
+                    android:singleLine="false" />
+
+                <Button
+                    android:id="@+id/wireless"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_columnWeight="1"
+                    android:layout_gravity="fill_horizontal|top"
+                    android:minWidth="0dp"
+                    android:singleLine="false" />
+            </GridLayout>
         </LinearLayout>
     </ScrollView>
 

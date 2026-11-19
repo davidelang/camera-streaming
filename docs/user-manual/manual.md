@@ -1,6 +1,6 @@
 # Camera Cast
 
-Camera Cast shows the phone camera. The picture keeps its shape and uses the full height of the screen. Controls sit in the band beside the picture, on the left in landscape and along the bottom in portrait, unless full screen is on. Full screen fills the screen with the picture, and the controls sit on top of it. The phone picture does not shrink. Controls stay hidden until you ask for them. One recording is one movie in Movies / Camera Cast.
+Camera Cast shows the phone camera. The picture keeps its shape. Controls fill the leftover band, on the left in landscape and along the bottom in portrait, in more than one column when that band is wide enough, unless full screen is on. Full screen fills the screen with the picture, and the controls sit in one column on top of it. The phone picture does not shrink when the controls open. Controls stay hidden until you ask for them. One recording is one movie in Movies / Camera Cast.
 
 ## Start and stop
 

@@ -29,6 +29,7 @@ import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -661,7 +662,7 @@ class MainActivity : AppCompatActivity() {
         scaler.scaleY = 1f
         scaler.translationX = 0f
         scaler.translationY = 0f
-        placeOverlay(overlay, fullH, picture, column, landscape, fullScreen)
+        placeOverlay(overlay, fullW, fullH, picture, column, landscape, fullScreen)
         val wider = findViewById<View>(R.id.hint_wider)
         val longer = findViewById<View>(R.id.hint_longer)
         wider.translationX = picture.left.toFloat()
@@ -713,6 +714,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun placeOverlay(
         overlay: View,
+        fullW: Int,
         fullH: Int,
         picture: Rect,
         column: Int,
@@ -721,22 +723,34 @@ class MainActivity : AppCompatActivity() {
     ) {
         val lp = overlay.layoutParams as FrameLayout.LayoutParams
         val gravity = if (landscape) Gravity.START or Gravity.TOP else Gravity.BOTTOM or Gravity.START
-        val height = if (landscape) {
-            ViewGroup.LayoutParams.MATCH_PARENT
-        } else if (fullScreen) {
-            (fullH * 3) / 5
+        // Band size is the leftover rectangle, not the overlay's measured width.
+        val width: Int
+        val height: Int
+        val columns: Int
+        if (fullScreen) {
+            width = column
+            height = if (landscape) ViewGroup.LayoutParams.MATCH_PARENT else (fullH * 3) / 5
+            columns = 1
+        } else if (landscape) {
+            width = picture.left.coerceAtLeast(1)
+            height = ViewGroup.LayoutParams.MATCH_PARENT
+            columns = (width / column).coerceAtLeast(1)
         } else {
-            (fullH - picture.bottom).coerceAtLeast(1)
+            width = fullW.coerceAtLeast(1)
+            height = (fullH - picture.bottom).coerceAtLeast(1)
+            columns = (width / column).coerceAtLeast(1)
         }
-        if (lp.width != column || lp.height != height || lp.gravity != gravity ||
+        if (lp.width != width || lp.height != height || lp.gravity != gravity ||
             lp.leftMargin != 0 || lp.topMargin != 0 || lp.rightMargin != 0 || lp.bottomMargin != 0
         ) {
-            lp.width = column
+            lp.width = width
             lp.height = height
             lp.gravity = gravity
             lp.setMargins(0, 0, 0, 0)
             overlay.layoutParams = lp
         }
+        val grid = findViewById<GridLayout>(R.id.overlay_controls)
+        if (grid != null && grid.columnCount != columns) grid.columnCount = columns
     }
 
     private fun rootToPreview(x: Float, y: Float): Pair<Float, Float> {

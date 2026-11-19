@@ -70,3 +70,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-overlay-and-failures-20261118-2018-plan.md
 - Work: log save failures and keep the sentence on the status line, insert the movie only after the file exists, narrow overlay column with Exit and hide settings, and separate Help, About, and licenses screens with a rendered manual
+
+## 2026-11-18 - camera cast overlay band
+
+- Approved plan: sandbox/plans/camera-cast-overlay-band-20261118-2116-plan.md
+- Work: size the overlay to the leftover band and flow the controls across as many 104dp columns as fit; full screen stays one column on the picture
