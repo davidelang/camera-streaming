@@ -105,3 +105,7 @@
 
 - Approved plan: sandbox/plans/camera-cast-i18n-setup-20261119-0424-plan.md
 - Work: wire the Fuel Smoothing i18n generator and outstanding script, empty catalogs for the 106 LiveIMAP locales, and S() lookup from the application context. No sentences translated.
+
+## 2026-11-19 - locale config needs resources.properties
+
+- generateLocaleConfig failed without app/src/main/res/resources.properties (unqualifiedResLocale=en-US), the same file Fuel Smoothing and LiveIMAP ship.
