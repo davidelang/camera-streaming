@@ -100,3 +100,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-release-shrink-20261119-0314-plan.md
 - Work: minify and shrink the release build type, keep English resources only, and leave debug unshrunk. No keep rule.
+
+## 2026-11-19 - camera cast translation setup
+
+- Approved plan: sandbox/plans/camera-cast-i18n-setup-20261119-0424-plan.md
+- Work: wire the Fuel Smoothing i18n generator and outstanding script, empty catalogs for the 106 LiveIMAP locales, and S() lookup from the application context. No sentences translated.

@@ -1,6 +1,129 @@
+import javax.inject.Inject
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+
 plugins {
     id("com.android.application")
 }
+
+// en strings.xml is generated from S("…"). These 106 locales are the committed i18n set.
+val i18nLocales = listOf(
+    "af",
+    "am",
+    "as",
+    "az",
+    "b+ceb",
+    "b+en+001",
+    "b+es+419",
+    "b+sr+Latn",
+    "be",
+    "bg",
+    "bn",
+    "bs",
+    "ca",
+    "cs",
+    "cy",
+    "da",
+    "de",
+    "el",
+    "en-rAU",
+    "en-rCA",
+    "en-rGB",
+    "en-rIN",
+    "es",
+    "es-rUS",
+    "et",
+    "eu",
+    "fi",
+    "fo",
+    "fr",
+    "fr-rCA",
+    "fy",
+    "ga",
+    "gd",
+    "gl",
+    "gu",
+    "ha",
+    "hi",
+    "hr",
+    "hu",
+    "hy",
+    "ig",
+    "in",
+    "is",
+    "it",
+    "ja",
+    "jv",
+    "ka",
+    "kk",
+    "km",
+    "kn",
+    "ko",
+    "ku",
+    "ky",
+    "lb",
+    "lo",
+    "lt",
+    "lv",
+    "mg",
+    "mi",
+    "mk",
+    "ml",
+    "mn",
+    "mr",
+    "ms",
+    "mt",
+    "my",
+    "nb",
+    "ne",
+    "nl",
+    "nn",
+    "or",
+    "pa",
+    "pl",
+    "pt",
+    "pt-rPT",
+    "qu",
+    "ro",
+    "rm",
+    "ru",
+    "rw",
+    "si",
+    "sk",
+    "sl",
+    "so",
+    "sq",
+    "sr",
+    "su",
+    "sv",
+    "sw",
+    "ta",
+    "te",
+    "tg",
+    "th",
+    "tk",
+    "tl",
+    "tr",
+    "tt",
+    "uk",
+    "uz",
+    "vi",
+    "xh",
+    "yo",
+    "zh-rCN",
+    "zh-rHK",
+    "zh-rTW",
+    "zu",
+)
 
 android {
     namespace = "com.davidlang.cameracast"
@@ -72,7 +195,8 @@ android {
         }
     }
     androidResources {
-        localeFilters += listOf("en")
+        localeFilters += listOf("en") + i18nLocales
+        generateLocaleConfig = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -87,6 +211,65 @@ android {
 
 kotlin {
     jvmToolchain(17)
+}
+
+// Catalog -> build-output strings and the S() resource map. Does not translate.
+// AGP 9 takes generated directories from the variant, not sourceSets.srcDir(Provider).
+abstract class GenerateI18nStrings : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val watched: ConfigurableFileCollection
+
+    @get:Input
+    abstract val locales: Property<String>
+
+    @get:OutputDirectory
+    abstract val resDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val kotlinDir: DirectoryProperty
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @TaskAction
+    fun generate() {
+        val ktFile = kotlinDir.get().asFile.resolve(
+            "com/davidlang/cameracast/I18nSentences.kt",
+        )
+        execOperations.exec {
+            workingDir(project.rootProject.projectDir)
+            commandLine("python3", "scripts/i18n_generate_resources.py")
+            environment("PYTHONDONTWRITEBYTECODE", "1")
+            environment("I18N_RES_DIR", resDir.get().asFile.absolutePath)
+            environment("I18N_KT_FILE", ktFile.absolutePath)
+            environment("I18N_LOCALES", locales.get())
+        }
+    }
+}
+
+val generateI18nStrings = tasks.register<GenerateI18nStrings>("generateI18nStrings") {
+    watched.from(layout.projectDirectory.dir("src/main/i18n"))
+    watched.from(layout.projectDirectory.dir("src/main/kotlin"))
+    watched.from(rootProject.layout.projectDirectory.file("scripts/i18n_generate_resources.py"))
+    watched.from(rootProject.layout.projectDirectory.file("scripts/i18n_catalog.py"))
+    watched.from(rootProject.layout.projectDirectory.file("scripts/i18n-outstanding"))
+    locales.set(i18nLocales.joinToString(","))
+    resDir.set(layout.buildDirectory.dir("generated/i18n/res"))
+    kotlinDir.set(layout.buildDirectory.dir("generated/i18n/kotlin"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.res?.addGeneratedSourceDirectory(
+            generateI18nStrings,
+            GenerateI18nStrings::resDir,
+        )
+        variant.sources.kotlin?.addGeneratedSourceDirectory(
+            generateI18nStrings,
+            GenerateI18nStrings::kotlinDir,
+        )
+    }
 }
 
 dependencies {
