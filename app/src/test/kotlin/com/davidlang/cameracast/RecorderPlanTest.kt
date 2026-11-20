@@ -39,7 +39,7 @@ class RecorderPlanTest {
         assertEquals(2_000L, partByteLimit(1.0, false, containerLimit = 2_000L))
         assertTrue(filesystemIsFat("vfat"))
         assertFalse(filesystemIsFat("ext4"))
-        val mounts = "/dev/block a / ext4 rw 0 0\n/dev/sd b /mnt/media vfat rw 0 0\n"
+        val mounts = "/dev/block / ext4 rw 0 0\n/dev/sd /mnt/media vfat rw 0 0\n"
         assertTrue(fatVolumeForPath("/mnt/media/Movies", mounts))
         assertFalse(fatVolumeForPath("/Movies", mounts))
         val live = autoVideoBitrate(1920, 1080, 30)
