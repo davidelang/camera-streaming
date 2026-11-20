@@ -113,3 +113,8 @@
 ## 2026-11-19 - overlay display button says Cast
 
 - The overlay button, its help tip, and the manual sentence now say Cast. The button still opens the system Cast and wireless-display settings. Catalog files were not edited.
+
+## 2026-11-19 - camera cast session lifetime
+
+- Approved plan: sandbox/plans/camera-cast-session-lifetime-20261119-2145-plan.md
+- Work: no camera foreground service without the camera permission, a full-screen explanation when the camera cannot be used, a storage warning on API 23–28 that greys Record and Stop, and release the camera as soon as the app leaves unless a take or another display is live.

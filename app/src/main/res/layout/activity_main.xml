@@ -207,17 +207,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <TextView
-        android:id="@+id/blocked"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:gravity="center"
-        android:padding="24dp"
-        android:textColor="@android:color/white"
-        android:textSize="18sp"
-        android:visibility="gone" />
-
     <View
         android:id="@+id/sync_flash"
         android:layout_width="match_parent"
@@ -225,4 +214,37 @@
         android:background="@android:color/white"
         android:clickable="false"
         android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/camera_gate"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/black"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/camera_denied_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@android:color/white"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/camera_allow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" />
+
+        <Button
+            android:id="@+id/camera_exit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+    </LinearLayout>
 </FrameLayout>

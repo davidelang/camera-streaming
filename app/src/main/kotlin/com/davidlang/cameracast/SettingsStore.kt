@@ -111,6 +111,18 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(TIP_SEEN, value).commit()
         }
 
+    var cameraAsked: Boolean
+        get() = prefs.getBoolean(CAMERA_ASKED, false)
+        set(value) {
+            prefs.edit().putBoolean(CAMERA_ASKED, value).commit()
+        }
+
+    var noteWarned: Boolean
+        get() = prefs.getBoolean(NOTE_WARNED, false)
+        set(value) {
+            prefs.edit().putBoolean(NOTE_WARNED, value).commit()
+        }
+
     private companion object {
         const val NAME = "session"
         const val LANDSCAPE = "landscape_lock"
@@ -128,5 +140,7 @@ class SettingsStore(context: Context) {
         const val OVERLAY_HIDE = "overlay_auto_hide"
         const val OVERLAY_SECONDS = "overlay_seconds"
         const val TIP_SEEN = "camera_tip_seen"
+        const val CAMERA_ASKED = "camera_asked"
+        const val NOTE_WARNED = "note_warned"
     }
 }

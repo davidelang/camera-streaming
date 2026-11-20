@@ -20,6 +20,7 @@ import androidx.core.view.WindowCompat
 
 class SettingsActivity : AppCompatActivity() {
     private var service: SessionService? = null
+    private var serviceBound = false
     private var ignoreSpinner = false
     private var ignoreSeconds = false
     private val caps = listOf(
@@ -168,11 +169,14 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        bindService(Intent(this, SessionService::class.java), connection, BIND_AUTO_CREATE)
+        serviceBound = bindService(Intent(this, SessionService::class.java), connection, 0)
     }
 
     override fun onStop() {
-        unbindService(connection)
+        if (serviceBound) {
+            unbindService(connection)
+            serviceBound = false
+        }
         service = null
         super.onStop()
     }

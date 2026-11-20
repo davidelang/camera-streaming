@@ -82,6 +82,7 @@ data class SessionSnapshot(
     val saveFailed: Boolean,
     val frameWidth: Int,
     val frameHeight: Int,
+    val cameraBlocked: Boolean,
 )
 
 /**
@@ -134,6 +135,9 @@ class SessionService : LifecycleService() {
     private var generation = 0
     private var message: String? = null
     private var saveFailed = false
+    private var cameraBlocked = false
+    private var outputLive = false
+    private var accepted = false
     private var exitListener: (() -> Unit)? = null
     private var zoomRatio = 1f
     private var minZoom = 1f
@@ -199,6 +203,12 @@ class SessionService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
+        if (!cameraPermitted()) {
+            stopSelf()
+            return
+        }
+        accepted = true
+        (application as CameraCastApp).attachSession(this)
         createChannel()
         startInForeground()
         val screenFilter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
@@ -211,7 +221,18 @@ class SessionService : LifecycleService() {
         )
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
-            provider = future.get()
+            if (!accepted) return@addListener
+            try {
+                provider = future.get()
+            } catch (e: Exception) {
+                Log.e(TAG, "camera provider ${e.message}")
+                blockCamera()
+                return@addListener
+            }
+            if (provider?.availableCameraInfos.isNullOrEmpty()) {
+                blockCamera()
+                return@addListener
+            }
             val surface = pendingSurface
             if (surface != null && camera == null) ensurePreview(surface, rotation)
         }, mainExecutor())
@@ -219,13 +240,17 @@ class SessionService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (!cameraPermitted() || !accepted) {
+            stopSelf()
+            return Service.START_NOT_STICKY
+        }
         startInForeground()
         when (intent?.action) {
             ACTION_PAUSE -> if (writingFrames()) pause()
             ACTION_RESUME -> if (phase == Phase.Paused) resume()
             ACTION_STOP -> if (phase == Phase.Recording || phase == Phase.Paused) stopRecording()
         }
-        return Service.START_STICKY
+        return Service.START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent): IBinder {
@@ -243,6 +268,14 @@ class SessionService : LifecycleService() {
     override fun onDestroy() {
         handler.removeCallbacks(storageTick)
         finishMark()
+        if (accepted) {
+            try {
+                provider?.unbindAll()
+            } catch (_: Exception) {
+            }
+            camera = null
+            (application as CameraCastApp).detachSession(this)
+        }
         try {
             unregisterReceiver(screenReceiver)
         } catch (_: Exception) {
@@ -251,8 +284,36 @@ class SessionService : LifecycleService() {
             unregisterReceiver(batteryReceiver)
         } catch (_: Exception) {
         }
+        if (accepted) stopForegroundNow()
         io.shutdown()
         super.onDestroy()
+    }
+
+    /** Drops the camera at once when the app has left and nothing is live. */
+    fun onAppBackground() {
+        if (keepsRunning()) return
+        releaseBecauseIdle()
+    }
+
+    fun noteOutput(live: Boolean) {
+        outputLive = live
+    }
+
+    private fun keepsRunning(): Boolean =
+        phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing || outputLive
+
+    private fun releaseBecauseIdle() {
+        if (keepsRunning()) return
+        try {
+            provider?.unbindAll()
+        } catch (_: Exception) {
+        }
+        camera = null
+        previewUse = null
+        pendingSurface = null
+        phase = Phase.Idle
+        stopForegroundNow()
+        stopSelf()
     }
 
     fun blankPreviewOnPause(): Boolean = SettingsStore(this).blankPreviewOnPause
@@ -294,14 +355,18 @@ class SessionService : LifecycleService() {
         preview.setTargetRotation(rotation)
         val infos = provider?.availableCameraInfos ?: return
         if (infos.isEmpty()) {
-            message = S("Camera Cast needs the camera to show the preview.")
-            publish()
+            blockCamera()
             return
         }
         if (camera == null || phase == Phase.Idle) {
-            val info = choose(infos) ?: return
+            val info = choose(infos)
+            if (info == null) {
+                blockCamera()
+                return
+            }
             active = info
             bind(info, withVideo = false)
+            if (cameraBlocked) return
             phase = Phase.Preview
             publish()
             updateNotification()
@@ -318,6 +383,7 @@ class SessionService : LifecycleService() {
 
     fun startRecording() {
         if (phase != Phase.Preview || active == null) return
+        if (storageDeniesRecording(Build.VERSION.SDK_INT, writeStorageGranted())) return
         if (lowStorage()) {
             message = S("Storage is too low to record.")
             publish()
@@ -486,6 +552,7 @@ class SessionService : LifecycleService() {
             saveFailed = saveFailed,
             frameWidth = frame.first,
             frameHeight = frame.second,
+            cameraBlocked = cameraBlocked,
         )
     }
 
@@ -706,16 +773,38 @@ class SessionService : LifecycleService() {
                 if (gen != generation || state == null) return@observe
                 onCameraState(state)
             }
-        } catch (_: Exception) {
-            message = S("Camera Cast needs the camera to show the preview.")
+        } catch (e: Exception) {
+            Log.e(TAG, "bind ${e.message}")
+            if (phase != Phase.Recording && phase != Phase.Paused && phase != Phase.Finalizing) {
+                blockCamera()
+            } else {
+                message = S("Camera Cast needs the camera to show the preview.")
+            }
         } finally {
             switching = false
         }
     }
 
+    private fun blockCamera() {
+        if (cameraBlocked) return
+        if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) return
+        cameraBlocked = true
+        try {
+            provider?.unbindAll()
+        } catch (_: Exception) {
+        }
+        camera = null
+        phase = Phase.Idle
+        publish()
+    }
+
     private fun onCameraState(state: CameraState) {
         if (switching || stopping) return
-        if (phase != Phase.Recording && phase != Phase.Paused) return
+        if (phase != Phase.Recording && phase != Phase.Paused) {
+            val code = state.error?.code
+            if (code != null && previewCannotStart(code)) blockCamera()
+            return
+        }
         if (state.type == CameraState.Type.OPEN) cameraClosed = false
         if (state.type == CameraState.Type.CLOSED) cameraClosed = true
         val lost = state.error != null || (screenOff && cameraClosed)
@@ -900,6 +989,22 @@ class SessionService : LifecycleService() {
     private fun hasMic(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
+    private fun cameraPermitted(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private fun writeStorageGranted(): Boolean {
+        if (Build.VERSION.SDK_INT > 28) return true
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun previewCannotStart(code: Int): Boolean = code == CameraState.ERROR_CAMERA_DISABLED ||
+        code == CameraState.ERROR_CAMERA_IN_USE ||
+        code == CameraState.ERROR_MAX_CAMERAS_IN_USE ||
+        code == CameraState.ERROR_CAMERA_FATAL_ERROR ||
+        code == CameraState.ERROR_STREAM_CONFIG ||
+        code == CameraState.ERROR_CAMERA_REMOVED
+
     private fun publish() {
         listener?.invoke(snapshot())
     }
@@ -907,15 +1012,29 @@ class SessionService : LifecycleService() {
     private fun mainExecutor() = main
 
     /**
-     * The camera type covers preview and recording so Cast settings keep the session.
-     * The microphone type is only for an active audio recording.
+     * Camera type only when the camera permission is granted. Microphone type only
+     * while this take records audio and the microphone permission is granted.
+     * Without the camera permission the service stops and never calls startForeground.
      */
     private fun startInForeground() {
+        if (!cameraPermitted()) {
+            stopSelf()
+            return
+        }
         val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(NOTE_ID, notification, fgType())
         } else {
             startForeground(NOTE_ID, notification)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun stopForegroundNow() {
+        try {
+            if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
+            else stopForeground(true)
+        } catch (_: Exception) {
         }
     }
 
@@ -976,10 +1095,9 @@ class SessionService : LifecycleService() {
     }
 
     private fun fgType(): Int {
-        var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        if (recordAudio) {
-            type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-        }
+        var type = 0
+        if (cameraPermitted()) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        if (recordAudio && hasMic()) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         return type
     }
 
@@ -1277,9 +1395,16 @@ class SessionService : LifecycleService() {
         private const val NOTE_ID = 42
 
         fun start(context: Context) {
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+            if (!granted) return
             val intent = Intent(context, SessionService::class.java)
-            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
-            else context.startService(intent)
+            try {
+                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
+                else context.startService(intent)
+            } catch (e: Exception) {
+                Log.e(TAG, "start ${e.message}")
+            }
         }
     }
 }

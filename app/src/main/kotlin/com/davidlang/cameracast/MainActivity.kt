@@ -1,6 +1,7 @@
 package com.davidlang.cameracast
 
 import android.Manifest
+import android.app.admin.DevicePolicyManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -10,8 +11,10 @@ import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.hardware.camera2.CameraManager
 import android.hardware.display.DisplayManager
 import android.media.MediaRouter
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -72,13 +75,35 @@ class MainActivity : AppCompatActivity() {
     private var tipShowing = false
     private var laidFrameW = -1
     private var laidFrameH = -1
+    private var awaitingCamera = false
+    private var storageWarned = false
+    private var sessionAllowed = false
+
+    private val appVisibility: (Boolean) -> Unit = { foreground ->
+        if (isDestroyed) return@appVisibility
+        if (!foreground) {
+            app().session()?.noteOutput(outputKeepsCamera(facts))
+            return@appVisibility
+        }
+        if (sessionAllowed) ensureSession()
+    }
 
     private val manualLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         requestNeededPermissions()
     }
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { onPermissions() }
+    ) {
+        if (awaitingCamera) {
+            awaitingCamera = false
+            SettingsStore(this).cameraAsked = true
+            if (!hasCamera()) {
+                showCameraGate()
+                return@registerForActivityResult
+            }
+        }
+        onPermissions()
+    }
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -86,13 +111,18 @@ class MainActivity : AppCompatActivity() {
             service = bound
             bound.listener = { snapshot -> runOnUiThread { render(snapshot) } }
             bound.syncFlash = { durationMs -> runOnUiThread { showSyncFlash(durationMs) } }
-            attachPreview()
-            refreshOutput()
-            render(bound.snapshot())
             if (exitPending) {
                 exitPending = false
                 finishExit(bound)
+                return
             }
+            if (bound.snapshot().cameraBlocked) {
+                showCameraGate()
+                return
+            }
+            attachPreview()
+            refreshOutput()
+            render(bound.snapshot())
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -105,6 +135,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        app().addVisibilityListener(appVisibility)
         val preview = findViewById<PreviewView>(R.id.preview)
         preview.scaleType = PreviewView.ScaleType.FILL_CENTER
         preview.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
@@ -113,6 +144,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.root).setOnTouchListener { _, event -> onRootTouch(event) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (gateVisible()) {
+                    exitFromGate()
+                    return
+                }
                 val phase = service?.snapshot()?.phase
                 if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) {
                     moveTaskToBack(true)
@@ -139,10 +174,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (hasCamera()) {
-            SessionService.start(this)
-            bindSession()
-        }
+        if (sessionAllowed) ensureSession()
     }
 
     override fun onResume() {
@@ -150,6 +182,16 @@ class MainActivity : AppCompatActivity() {
         resumed = true
         applyOrientation()
         hideBars()
+        if (gateVisible()) {
+            if (hasCamera() && !cameraUnusable()) {
+                hideCameraGate()
+                requestNeededPermissions()
+            } else {
+                showCameraGate()
+            }
+            return
+        }
+        applyRecordEnabled(latest?.phase ?: Phase.Preview)
         fitPhonePreview()
         val overlay = findViewById<View>(R.id.overlay)
         if (overlay != null && overlay.visibility == View.VISIBLE) scheduleHide()
@@ -170,6 +212,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        service?.noteOutput(outputKeepsCamera(facts))
         if (!leaving) unbindSession()
         handler.removeCallbacks(hideFlash)
         findViewById<View>(R.id.sync_flash)?.visibility = View.GONE
@@ -183,11 +226,9 @@ class MainActivity : AppCompatActivity() {
         if (root != null) root.viewTreeObserver.removeOnGlobalLayoutListener(fitPreview)
         displayManager().unregisterDisplayListener(displayListener)
         mediaRouter().removeCallback(routeCallback)
-        if (isFinishing) {
-            val phase = latest?.phase
-            if (phase != Phase.Recording && phase != Phase.Paused && phase != Phase.Finalizing) {
-                stopService(Intent(this, SessionService::class.java))
-            }
+        app().removeVisibilityListener(appVisibility)
+        if (isFinishing && !sessionStaysUp(currentPhase(), facts)) {
+            stopService(Intent(this, SessionService::class.java))
         }
         super.onDestroy()
     }
@@ -294,7 +335,17 @@ class MainActivity : AppCompatActivity() {
             text = S("Exit")
             setOnClickListener { exitApp() }
         }
-        findViewById<TextView>(R.id.blocked).setOnClickListener { requestNeededPermissions() }
+        findViewById<TextView>(R.id.camera_denied_text).text =
+            S("Camera Cast is a camera app and cannot work without camera access.")
+        findViewById<Button>(R.id.camera_allow).apply {
+            isAllCaps = false
+            setOnClickListener { onCameraAllow() }
+        }
+        findViewById<Button>(R.id.camera_exit).apply {
+            isAllCaps = false
+            text = S("Exit")
+            setOnClickListener { exitFromGate() }
+        }
     }
 
     private fun compact(button: Button): Button {
@@ -336,32 +387,117 @@ class MainActivity : AppCompatActivity() {
         val pausing = phase == Phase.Recording
         record.setImageResource(if (pausing) R.drawable.ic_pause else R.drawable.ic_record)
         record.contentDescription = if (pausing) S("Pause") else S("Record")
-        record.isEnabled = phase == Phase.Preview || phase == Phase.Recording || phase == Phase.Paused
+        applyRecordEnabled(phase)
+    }
+
+    private fun applyRecordEnabled(phase: Phase) {
+        val record = findViewById<ImageButton>(R.id.record) ?: return
+        val stop = findViewById<ImageButton>(R.id.stop) ?: return
+        val blocked = storageDeniesRecording(Build.VERSION.SDK_INT, writeStorageGranted())
+        val recording = phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing
+        record.isEnabled = !blocked &&
+            (phase == Phase.Preview || phase == Phase.Recording || phase == Phase.Paused)
+        stop.isEnabled = if (blocked) recording else phase == Phase.Recording || phase == Phase.Paused
+        val recordAlpha = if (record.isEnabled) 255 else 80
+        val stopAlpha = if (stop.isEnabled) 255 else 80
+        record.imageAlpha = recordAlpha
+        stop.imageAlpha = stopAlpha
     }
 
     private fun requestNeededPermissions() {
-        val missing = neededPermissions().filter {
+        if (!hasCamera()) {
+            if (cameraOpenSettings()) {
+                showCameraGate()
+                return
+            }
+            awaitingCamera = true
+            permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+            return
+        }
+        val missing = optionalPermissions().filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
         if (missing.isEmpty()) onPermissions() else permissionLauncher.launch(missing.toTypedArray())
     }
 
     private fun onPermissions() {
-        val blocked = findViewById<TextView>(R.id.blocked)
-        if (!hasCamera()) {
-            blocked.visibility = View.VISIBLE
-            blocked.text = S("Camera Cast needs the camera to show the preview. Tap to grant camera access.")
-            maybeShowCameraTip()
+        if (!hasCamera() || cameraUnusable()) {
+            sessionAllowed = false
+            showCameraGate()
             return
         }
-        blocked.visibility = View.GONE
-        SessionService.start(this)
-        if (service == null) {
-            bindSession()
-        } else {
-            attachPreview()
-        }
+        sessionAllowed = true
+        hideCameraGate()
+        ensureSession()
+        maybeWarnStorage()
+        maybeWarnNotifications()
         maybeShowCameraTip()
+    }
+
+    private fun onCameraAllow() {
+        if (cameraOpenSettings()) {
+            openAppSettings()
+            return
+        }
+        if (!hasCamera()) {
+            awaitingCamera = true
+            permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+            return
+        }
+        hideCameraGate()
+        sessionAllowed = true
+        ensureSession()
+    }
+
+    private fun showCameraGate() {
+        val gate = findViewById<View>(R.id.camera_gate) ?: return
+        val fresh = gate.visibility != View.VISIBLE
+        sessionAllowed = false
+        gate.visibility = View.VISIBLE
+        findViewById<TextView>(R.id.camera_denied_text).text =
+            S("Camera Cast is a camera app and cannot work without camera access.")
+        findViewById<Button>(R.id.camera_allow).text =
+            if (cameraOpenSettings()) S("Open settings") else S("Allow camera")
+        if (fresh) handler.post { if (gateVisible()) releaseSession() }
+    }
+
+    private fun hideCameraGate() {
+        findViewById<View>(R.id.camera_gate)?.visibility = View.GONE
+    }
+
+    private fun gateVisible(): Boolean =
+        findViewById<View>(R.id.camera_gate)?.visibility == View.VISIBLE
+
+    private fun exitFromGate() {
+        releaseSession()
+        finishAndRemoveTask()
+    }
+
+    private fun maybeWarnStorage() {
+        if (storageWarned) return
+        if (!storageDeniesRecording(Build.VERSION.SDK_INT, writeStorageGranted())) return
+        storageWarned = true
+        val dialog = AlertDialog.Builder(this)
+            .setMessage(S("Storage access was denied, so recording is unavailable. The preview still works."))
+            .setPositiveButton(S("Continue"), null)
+            .setCancelable(false)
+            .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isAllCaps = false
+    }
+
+    private fun maybeWarnNotifications() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) return
+        val prefs = SettingsStore(this)
+        if (prefs.noteWarned) return
+        prefs.noteWarned = true
+        Toast.makeText(
+            this,
+            S("The notification's Pause, Resume, and Stop actions are unavailable."),
+            Toast.LENGTH_LONG,
+        ).show()
     }
 
     private fun maybeShowCameraTip() {
@@ -407,8 +543,14 @@ class MainActivity : AppCompatActivity() {
             return
         }
         exitPending = true
-        SessionService.start(this)
-        bindSession()
+        if (serviceBound) return
+        val connected = bindService(Intent(this, SessionService::class.java), connection, 0)
+        if (!connected) {
+            exitPending = false
+            finish()
+            return
+        }
+        serviceBound = true
     }
 
     /** Saves an open movie, then stops the camera service and leaves. */
@@ -458,8 +600,7 @@ class MainActivity : AppCompatActivity() {
             fitPhonePreview()
         }
         showRecordButton(snapshot.phase)
-        findViewById<ImageButton>(R.id.stop).isEnabled =
-            snapshot.phase == Phase.Recording || snapshot.phase == Phase.Paused
+        if (snapshot.cameraBlocked) showCameraGate()
         val activityBlank = SettingsStore(this).blankPreviewOnPause
         val serviceBlank = service?.blankPreviewOnPause() ?: activityBlank
         val blank = blankScreen(snapshot.phase == Phase.Paused, activityBlank && serviceBlank, facts.presentationShowing)
@@ -626,7 +767,9 @@ class MainActivity : AppCompatActivity() {
             }
             VolumeAction.ToggleOverlay -> toggleOverlay()
             VolumeAction.StartOrPauseResume -> when (service?.snapshot()?.phase) {
-                Phase.Preview -> service?.startRecording()
+                Phase.Preview -> if (!storageDeniesRecording(Build.VERSION.SDK_INT, writeStorageGranted())) {
+                    service?.startRecording()
+                }
                 Phase.Recording -> service?.pause()
                 Phase.Paused -> service?.resume()
                 else -> Unit
@@ -697,13 +840,62 @@ class MainActivity : AppCompatActivity() {
     private fun hasCamera(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-    private fun neededPermissions(): List<String> {
+    private fun optionalPermissions(): List<String> {
         val list = ArrayList<String>()
-        list.add(Manifest.permission.CAMERA)
         list.add(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT <= 28) list.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         if (Build.VERSION.SDK_INT >= 33) list.add(Manifest.permission.POST_NOTIFICATIONS)
         return list
+    }
+
+    private fun writeStorageGranted(): Boolean {
+        if (Build.VERSION.SDK_INT > 28) return true
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun cameraOpenSettings(): Boolean {
+        if (hasCamera()) return false
+        if (!SettingsStore(this).cameraAsked) return false
+        return !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+    }
+
+    private fun cameraUnusable(): Boolean {
+        if (!hasCamera()) return false
+        val policy = getSystemService(DevicePolicyManager::class.java)
+        if (policy != null && policy.getCameraDisabled(null)) return true
+        val manager = getSystemService(CameraManager::class.java) ?: return true
+        return try {
+            manager.cameraIdList.isEmpty()
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    private fun openAppSettings() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        intent.data = Uri.fromParts("package", packageName, null)
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+        }
+    }
+
+    private fun app(): CameraCastApp = application as CameraCastApp
+
+    private fun currentPhase(): Phase = service?.snapshot()?.phase ?: latest?.phase ?: Phase.Idle
+
+    private fun ensureSession() {
+        if (!sessionAllowed || !hasCamera() || gateVisible()) return
+        SessionService.start(this)
+        bindSession()
+    }
+
+    private fun releaseSession() {
+        if (sessionStaysUp(currentPhase(), facts)) return
+        unbindSession()
+        app().session()?.onAppBackground()
+        stopService(Intent(this, SessionService::class.java))
     }
 
     @Suppress("DEPRECATION")
@@ -1018,9 +1210,24 @@ class MainActivity : AppCompatActivity() {
         val storedCap = SettingsStore(this).capPreviewToDisplay
         service?.updatePreviewCap(previewCapSize(storedCap, facts.presentationShowing, presentationMode))
         service?.updatePreviewAspect()
-        if (!changed) return
-        latest?.let { render(it) }
-        findViewById<TextView>(R.id.output_text)?.text = outputSentence(chooseOutput(facts))
+        if (changed) {
+            latest?.let { render(it) }
+            findViewById<TextView>(R.id.output_text)?.text = outputSentence(chooseOutput(facts))
+        }
+        syncOutputLifetime()
+    }
+
+    private fun syncOutputLifetime() {
+        val live = outputKeepsCamera(facts)
+        val running = app().session()
+        running?.noteOutput(live)
+        if (app().isForeground()) return
+        if (live && hasCamera() && !gateVisible()) {
+            ensureSession()
+            app().session()?.noteOutput(true)
+        } else if (!live) {
+            app().session()?.onAppBackground()
+        }
     }
 
     private fun findPresentationDisplay(): Display? {
