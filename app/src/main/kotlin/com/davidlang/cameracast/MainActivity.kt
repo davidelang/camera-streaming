@@ -80,12 +80,10 @@ class MainActivity : AppCompatActivity() {
     private var sessionAllowed = false
 
     private val appVisibility: (Boolean) -> Unit = { foreground ->
-        if (isDestroyed) return@appVisibility
-        if (!foreground) {
-            app().session()?.noteOutput(outputKeepsCamera(facts))
-            return@appVisibility
+        if (!isDestroyed) {
+            if (!foreground) app().session()?.noteOutput(outputKeepsCamera(facts))
+            else if (sessionAllowed) ensureSession()
         }
-        if (sessionAllowed) ensureSession()
     }
 
     private val manualLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
