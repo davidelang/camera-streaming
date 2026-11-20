@@ -16,6 +16,7 @@ object Chirp {
     const val GAP_MS = 200
     const val START_HZ = 2_000.0
     const val END_HZ = 6_000.0
+    private const val PROBE_SAMPLES = 192
 
     private val pcm: ShortArray = buildMark()
     private val sweepNorm: Double = sweepNormOf(pcm, SAMPLE_RATE * SWEEP_MS / 1000)
@@ -51,29 +52,31 @@ object Chirp {
         val from = (expected - SAMPLE_RATE).coerceAtLeast(0)
         val to = (expected + SAMPLE_RATE).coerceAtMost(heard.size - sweep)
         if (to < from) return null
-        val step = 16
+        val probe = PROBE_SAMPLES.coerceAtMost(sweep)
         var bestAt = -1
         var best = 0.0
         var at = from
         while (at <= to) {
-            val score = sweepScore(heard, at, sweep)
-            if (score > best) {
+            val score = sweepScore(heard, at, probe)
+            if (score > best + 0.002) {
                 best = score
                 bestAt = at
             }
-            at += step
+            at += 1
         }
         if (bestAt < 0) return null
-        val refineFrom = (bestAt - step).coerceAtLeast(from)
-        val refineTo = (bestAt + step).coerceAtMost(to)
+        var confirmAt = bestAt
+        var confirm = 0.0
+        val refineFrom = (bestAt - probe).coerceAtLeast(from)
+        val refineTo = (bestAt + probe).coerceAtMost(to)
         for (i in refineFrom..refineTo) {
             val score = sweepScore(heard, i, sweep)
-            if (score > best) {
-                best = score
-                bestAt = i
+            if (score > confirm) {
+                confirm = score
+                confirmAt = i
             }
         }
-        return if (best >= 0.55) bestAt else null
+        return if (confirm >= 0.55) confirmAt else null
     }
 
     private fun sweepScore(heard: ShortArray, at: Int, sweep: Int): Double {
