@@ -21,6 +21,14 @@ fun syncMarkerName(mic: Boolean, estimated: Boolean): String = when {
     else -> "Sync chirp"
 }
 
+/** Microphone hits use the found sample. A miss stays on the playback-time estimate. */
+fun syncPlacement(mic: Boolean, foundSample: Int?, expectedSample: Int, fallbackMs: Long): Pair<Long, Boolean> {
+    if (!mic) return Chirp.offsetSamples(fallbackMs) to false
+    if (foundSample != null && foundSample >= 0) return foundSample.toLong() to false
+    val estimate = if (expectedSample >= 0) expectedSample.toLong() else Chirp.offsetSamples(fallbackMs)
+    return estimate to true
+}
+
 fun lostMarkerName(gapUs: Long, reason: String): String {
     val seconds = gapUs.coerceAtLeast(0L) / 1_000_000.0
     return String.format(Locale.US, "Lost %.1f s (%s)", seconds, reason)

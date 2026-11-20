@@ -123,6 +123,20 @@ class RecorderPlanTest {
         val joined = coalesceMarkers(listOf(OtioMarker(0, "A"), OtioMarker(0, "B"), OtioMarker(3, "C")))
         assertEquals(listOf(OtioMarker(0, "A; B"), OtioMarker(3, "C")), joined)
         assertEquals("My%20Film.mp4", otioMovieUrl(false, "My Film.mp4"))
+        val heard = ShortArray(Chirp.SAMPLE_RATE * 3)
+        val at = Chirp.SAMPLE_RATE + 250
+        Chirp.markPcm().copyInto(heard, at)
+        assertEquals(at, Chirp.findChirpStart(heard, Chirp.SAMPLE_RATE))
+        val quiet = ShortArray(heard.size)
+        for (i in Chirp.markPcm().indices) quiet[at + i] = (Chirp.markPcm()[i] / 4).toShort()
+        assertEquals(at, Chirp.findChirpStart(quiet, Chirp.SAMPLE_RATE))
+        val late = ShortArray(Chirp.SAMPLE_RATE * 4)
+        Chirp.markPcm().copyInto(late, Chirp.SAMPLE_RATE * 3)
+        assertEquals(null, Chirp.findChirpStart(late, 0))
+        assertEquals(null, Chirp.findChirpStart(ShortArray(Chirp.SAMPLE_RATE * 2), Chirp.SAMPLE_RATE))
+        assertEquals(at.toLong() to false, syncPlacement(true, at, Chirp.SAMPLE_RATE, 0L))
+        assertEquals(Chirp.SAMPLE_RATE.toLong() to true, syncPlacement(true, null, Chirp.SAMPLE_RATE, 0L))
+        assertEquals(0L to false, syncPlacement(false, null, Chirp.SAMPLE_RATE, 0L))
     }
 
     @Test

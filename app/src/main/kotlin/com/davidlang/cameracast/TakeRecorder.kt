@@ -106,6 +106,10 @@ class TakeRecorder(
     private var lastSettings = ""
     private var markOffsetMs = 0L
     private var markNoted = false
+    private var micSearch = false
+    private val heard = ShortArray(8 * Chirp.SAMPLE_RATE)
+    private var heardCount = 0
+    private var expectedHeard = -1
     private var lastVideoPts = 0L
     private var lastAudioPts = 0L
     private var openingFile = false
@@ -242,6 +246,9 @@ class TakeRecorder(
     fun noteMark(offsetMs: Long) {
         markOffsetMs = offsetMs.coerceAtLeast(0L)
         markNoted = true
+        synchronized(sync) {
+            if (expectedHeard < 0) expectedHeard = heardCount
+        }
         val take = spec ?: return
         if (!take.mic && audioThread == null) startAudio(take, digital = true)
     }
@@ -600,8 +607,24 @@ class TakeRecorder(
         if (index >= 0) feedQueuedPcm(codec, index)
     }
 
+    private fun rememberHeard(pcm: ShortArray) {
+        if (!micSearch || pcm.isEmpty()) return
+        synchronized(sync) {
+            val limit = if (expectedHeard < 0) {
+                heard.size
+            } else {
+                (expectedHeard + Chirp.SAMPLE_RATE + Chirp.markSamples()).coerceAtMost(heard.size)
+            }
+            if (heardCount >= limit) return
+            val room = minOf(pcm.size, limit - heardCount)
+            pcm.copyInto(heard, heardCount, 0, room)
+            heardCount += room
+        }
+    }
+
     private fun feedQueuedPcm(codec: MediaCodec, index: Int) {
         val pcm = synchronized(sync) { if (pcmQueue.isEmpty()) null else pcmQueue.removeFirst() }
+        if (pcm != null) rememberHeard(pcm)
         if (pcm == null) {
             if (ending) {
                 try {
@@ -629,6 +652,7 @@ class TakeRecorder(
 
     private fun startAudio(take: TakeSpec, digital: Boolean) {
         audioRun = true
+        micSearch = !digital
         if (!digital) {
             val min = AudioRecord.getMinBufferSize(
                 Chirp.SAMPLE_RATE,
@@ -753,10 +777,15 @@ class TakeRecorder(
     private fun writeSidecars(take: TakeSpec) {
         if (records.isEmpty()) return
         val first = records[0]
+        val (heardCopy, heardN, expected) = synchronized(sync) {
+            Triple(heard.copyOf(heardCount), heardCount, expectedHeard)
+        }
+        val found = if (take.mic && heardN > 0 && expected >= 0) Chirp.findChirpStart(heardCopy, expected) else null
+        val (sample, estimated) = syncPlacement(take.mic, found, expected, markOffsetMs)
         first.markers.add(
             OtioMarker(
-                markOffsetMs * fps / 1000L,
-                syncMarkerName(take.mic, estimated = take.mic),
+                sample * fps / Chirp.SAMPLE_RATE,
+                syncMarkerName(take.mic, estimated),
             ),
         )
         val parts = records.map {
@@ -766,13 +795,13 @@ class TakeRecorder(
             sidecarStem(take.base, take.stamp),
             parts,
             syncWavFileName(take.base, take.stamp),
-            markOffsetMs * 1000L,
+            sample * 1_000_000L / Chirp.SAMPLE_RATE,
             android.os.Build.VERSION.SDK_INT >= 29,
             take.startOfDayUs,
         )
         val chirp = Chirp.markPcm()
         val lead = Chirp.SAMPLE_RATE.toLong()
-        val markSamples = markOffsetMs * Chirp.SAMPLE_RATE / 1000L
+        val markSamples = sample
         val daySamples = take.startOfDayUs * Chirp.SAMPLE_RATE / 1_000_000L
         val reference = (daySamples + markSamples - lead).coerceAtLeast(0L)
         val zone = TimeZone.getDefault()

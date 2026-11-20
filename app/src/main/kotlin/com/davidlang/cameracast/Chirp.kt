@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Sync-mark PCM: two identical logarithmic sweeps and the silence between them.
@@ -17,6 +18,7 @@ object Chirp {
     const val END_HZ = 6_000.0
 
     private val pcm: ShortArray = buildMark()
+    private val sweepNorm: Double = sweepNormOf(pcm, SAMPLE_RATE * SWEEP_MS / 1000)
 
     fun markPcm(): ShortArray = pcm.copyOf()
 
@@ -37,6 +39,63 @@ object Chirp {
         val local = timelineSample - offsetSamples(offsetMs)
         if (local < 0L || local >= pcm.size) return 0
         return pcm[local.toInt()]
+    }
+
+    /**
+     * Sample index where the first sweep matches [heard], or null.
+     * The search covers one second before and one second after [expected].
+     */
+    fun findChirpStart(heard: ShortArray, expected: Int): Int? {
+        val sweep = sweepSamples()
+        if (sweep <= 0 || heard.size < sweep) return null
+        val from = (expected - SAMPLE_RATE).coerceAtLeast(0)
+        val to = (expected + SAMPLE_RATE).coerceAtMost(heard.size - sweep)
+        if (to < from) return null
+        val step = 16
+        var bestAt = -1
+        var best = 0.0
+        var at = from
+        while (at <= to) {
+            val score = sweepScore(heard, at, sweep)
+            if (score > best) {
+                best = score
+                bestAt = at
+            }
+            at += step
+        }
+        if (bestAt < 0) return null
+        val refineFrom = (bestAt - step).coerceAtLeast(from)
+        val refineTo = (bestAt + step).coerceAtMost(to)
+        for (i in refineFrom..refineTo) {
+            val score = sweepScore(heard, i, sweep)
+            if (score > best) {
+                best = score
+                bestAt = i
+            }
+        }
+        return if (best >= 0.55) bestAt else null
+    }
+
+    private fun sweepScore(heard: ShortArray, at: Int, sweep: Int): Double {
+        var dot = 0.0
+        var energy = 0.0
+        for (i in 0 until sweep) {
+            val sample = heard[at + i].toDouble()
+            dot += sample * pcm[i]
+            energy += sample * sample
+        }
+        if (energy < 1.0 || sweepNorm <= 0.0) return 0.0
+        return dot / (sqrt(energy) * sweepNorm)
+    }
+
+    private fun sweepNormOf(samples: ShortArray, sweep: Int): Double {
+        var energy = 0.0
+        val count = sweep.coerceAtMost(samples.size)
+        for (i in 0 until count) {
+            val sample = samples[i].toDouble()
+            energy += sample * sample
+        }
+        return sqrt(energy)
     }
 
     private fun buildMark(): ShortArray {
