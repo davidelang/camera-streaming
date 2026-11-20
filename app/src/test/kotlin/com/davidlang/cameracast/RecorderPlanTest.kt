@@ -43,7 +43,7 @@ class RecorderPlanTest {
         assertTrue(fatVolumeForPath("/mnt/media/Movies", mounts))
         assertFalse(fatVolumeForPath("/Movies", mounts))
         val live = autoVideoBitrate(1920, 1080, 30)
-        assertTrue(pauseFitsBudget(live / 8, live, 60_000_000L))
+        assertTrue(pauseFitsBudget(live.toLong() / 8L, live, 60_000_000L))
         assertFalse(pauseFitsBudget(live.toLong() * 60L / 8L, live, 60_000_000L))
         assertTrue(sameRecordingSize(FrameSize(1920, 1080), FrameSize(1920, 1080)))
         assertFalse(sameRecordingSize(FrameSize(1920, 1080), FrameSize(1280, 720)))
