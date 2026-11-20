@@ -7,7 +7,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -21,17 +20,19 @@ import android.media.AudioTrack
 import android.os.BatteryManager
 import android.os.Binder
 import android.os.Build
-import android.os.Environment
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.StatFs
 import android.os.SystemClock
-import android.provider.MediaStore
-import org.json.JSONObject
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.net.Uri
 import android.util.Log
 import android.util.Size
 import android.view.Surface
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
@@ -39,26 +40,16 @@ import androidx.camera.core.CameraState
 import androidx.camera.core.DynamicRange
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.MeteringPointFactory
-import androidx.camera.core.MirrorMode
 import androidx.camera.core.Preview
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.video.FallbackStrategy
-import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
 import androidx.camera.video.Recorder
-import androidx.camera.video.Recording
-import androidx.camera.video.VideoCapture
-import androidx.camera.video.VideoRecordEvent
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -83,12 +74,14 @@ data class SessionSnapshot(
     val frameHeight: Int,
     val cameraBlocked: Boolean,
     val cameraFault: CameraOpenFault?,
+    val showingTake: Boolean,
 )
 
 /**
- * Owns the CameraX session and the file. Pause stops the current segment.
- * Resume starts the next one. Finalize inserts one blank silent span for each gap.
+ * Owns the camera and the file. A take is written in place. Its end is one value:
+ * pause, switch, or finish. Aiming stays on CameraX at preview size.
  */
+@OptIn(ExperimentalCamera2Interop::class)
 class SessionService : LifecycleService() {
     inner class LocalBinder : Binder() {
         fun service(): SessionService = this@SessionService
@@ -100,27 +93,25 @@ class SessionService : LifecycleService() {
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
     private var provider: ProcessCameraProvider? = null
     private var previewUse: Preview? = null
-    private var videoCapture: VideoCapture<Recorder>? = null
-    private var recorder: Recorder? = null
-    /** Quality the open take's VideoCapture was built with. Null when no take is open. */
-    private var takeQuality: Quality? = null
     private var camera: Camera? = null
     private var active: CameraInfo? = null
     private var pendingSurface: Preview.SurfaceProvider? = null
     private var previewLimit: FrameSize? = null
     private var rotation = Surface.ROTATION_0
     private var phase = Phase.Idle
-    private var recording: Recording? = null
-    private var segmentActive = false
-    private var userPaused = false
-    private var stopAfterFinalize = false
-    private var switchAfterFinalize = false
-    private var pendingInfo: CameraInfo? = null
+    private var take: TakeRecorder? = null
+    private var fan: FrameFan? = null
+    private var camera2: Camera2Session? = null
+    private var usingCamera2 = false
+    private var takeLive = false
+    private var openingTake = false
+    private var partEnd: TakeEnd? = null
     private var holdStartNs = 0L
-    private var nextGapUs = 0L
-    private var trailingUs = 0L
+    private var takeSize: FrameSize? = null
+    private var takeFps = 30
+    private var sensorOrientation = 0
+    private var startDisplayDegrees = 0
     private var recordAudio = false
-    private var awaitFirstMark = false
     private var volumeBump = true
     private var markOffsetMs = 0L
     private var markWallClockMs = 0L
@@ -128,7 +119,6 @@ class SessionService : LifecycleService() {
     private var markTrack: AudioTrack? = null
     private var torchPulsed = false
     private var switching = false
-    private var stopping = false
     private var screenOff = false
     private var cameraClosed = false
     private var warned15 = false
@@ -145,11 +135,10 @@ class SessionService : LifecycleService() {
     private var minZoom = 1f
     private var maxZoom = 1f
     private var linearZoom = 0f
-    private var currentFile: File? = null
-    private var currentGap = 0L
-    private var pendingUri: android.net.Uri? = null
-    private var displayName: String? = null
-    private val segments = ArrayList<TakeSegment>()
+    private var takeFix: Pair<Double, Double>? = null
+    private var takeWallMs = 0L
+    private var takeStamp = ""
+    private var phoneSink: PreviewSink? = null
     var listener: ((SessionSnapshot) -> Unit)? = null
     var syncFlash: ((Long) -> Unit)? = null
 
@@ -164,6 +153,8 @@ class SessionService : LifecycleService() {
     private val storageTick = object : Runnable {
         override fun run() {
             if (phase != Phase.Recording && phase != Phase.Paused) return
+            val open = take
+            if (open != null && takeLive) open.rollForLimit()
             if (lowStorage()) {
                 message = S("Storage is low. The recording was saved.")
                 stopRecording()
@@ -211,6 +202,7 @@ class SessionService : LifecycleService() {
         }
         accepted = true
         (application as CameraCastApp).attachSession(this)
+        noteInterruptedTake()
         createChannel()
         startInForeground()
         val screenFilter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
@@ -270,6 +262,15 @@ class SessionService : LifecycleService() {
     override fun onDestroy() {
         handler.removeCallbacks(storageTick)
         finishMark()
+        if (accepted && (phase == Phase.Recording || phase == Phase.Paused || openingTake)) {
+            SettingsStore(this).takeInterrupted = true
+            try {
+                take?.abort()
+            } catch (_: Exception) {
+            }
+            take = null
+        }
+        releaseFan()
         if (accepted) {
             try {
                 provider?.unbindAll()
@@ -349,6 +350,10 @@ class SessionService : LifecycleService() {
     fun ensurePreview(surface: Preview.SurfaceProvider, rotation: Int) {
         pendingSurface = surface
         this.rotation = rotation
+        if (takeLive || openingTake) {
+            attachPhoneSink(phoneSink)
+            return
+        }
         val infos = provider?.availableCameraInfos ?: return
         if (infos.isEmpty()) {
             blockCamera(CameraOpenFault.NoCamera)
@@ -378,83 +383,149 @@ class SessionService : LifecycleService() {
 
     fun updateRotation(rotation: Int) {
         this.rotation = rotation
+        val degrees = displayDegrees(rotation)
+        if (takeLive || openingTake) {
+            val front = active != null && facingOf(active!!) == CameraSelector.LENS_FACING_FRONT
+            fan?.setTurns(
+                videoQuarterTurns(sensorOrientation, degrees, front),
+                encoderExtraTurns(startDisplayDegrees, degrees),
+            )
+            return
+        }
         previewUse?.setTargetRotation(rotation)
-        videoCapture?.targetRotation = rotation
     }
 
-    fun writingFrames(): Boolean = phase == Phase.Recording && segmentActive && !userPaused
+    fun attachPhoneSink(sink: PreviewSink?) {
+        phoneSink = sink
+        val draw = fan ?: return
+        if (sink == null) {
+            draw.detachPreview()
+            return
+        }
+        val size = takeSize
+        val capped = if (size == null) null else cappedRecordingBox(size, previewLimit)
+        val shown = if (capped == null || capped.width >= sink.width) {
+            sink
+        } else {
+            PreviewSink(sink.surface, capped.width, capped.height)
+        }
+        draw.attachPreview(shown)
+    }
+
+    fun writingFrames(): Boolean = phase == Phase.Recording && takeLive
 
     fun startRecording() {
+        if (openingTake || takeLive) return
         if (phase != Phase.Preview || active == null) return
         if (storageDeniesRecording(Build.VERSION.SDK_INT, writeStorageGranted())) return
-        if (lowStorage()) {
+        val info = active ?: return
+        val size = recordingSize(info) ?: run {
+            message = S("The camera could not be opened.")
+            publish()
+            return
+        }
+        val store = SettingsStore(this)
+        store.refreshMemory(appVersion(), Build.FINGERPRINT)
+        if (freeBytes() < storageFloorBytes(autoVideoBitrate(size.width, size.height, 30))) {
             message = S("Storage is too low to record.")
             publish()
             updateNotification()
             return
         }
-        val info = active ?: return
         warned15 = false
         warned5 = false
-        stopping = false
         cameraClosed = false
-        val store = SettingsStore(this)
+        saveFailed = false
+        partEnd = null
         val mic = hasMic()
         recordAudio = store.recordAudio && mic
-        saveFailed = false
         if (message == saveFailureSentence()) message = null
-        if (store.recordAudio && !mic && !SettingsStore(this).micWarned) {
-            SettingsStore(this).micWarned = true
+        if (store.recordAudio && !mic && !store.micWarned) {
+            store.micWarned = true
             message = S("Recording without microphone audio.")
         }
-        createPending()
-        recorder = Recorder.Builder().setQualitySelector(qualitySelector(info, SettingsStore(this).qualityCap)).build()
-        videoCapture = VideoCapture.Builder(recorder!!)
-            .setMirrorMode(MirrorMode.MIRROR_MODE_ON_FRONT_ONLY)
-            .setTargetRotation(rotation)
-            .build()
+        volumeBump = store.volumeBump
+        takeSize = size
+        takeWallMs = System.currentTimeMillis()
+        takeStamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date(takeWallMs))
+        takeFix = readFix(store)
+        openingTake = true
+        phase = Phase.Recording
         updateForegroundType()
-        bind(info, withVideo = true)
-        segments.clear()
-        nextGapUs = 0L
-        trailingUs = 0L
-        awaitFirstMark = true
-        markOffsetMs = 0L
-        markWallClockMs = 0L
-        volumeBump = SettingsStore(this).volumeBump
-        startSegment()
-        handler.removeCallbacks(storageTick)
-        handler.postDelayed(storageTick, 5_000)
+        publish()
+        updateNotification()
+        val draw = FrameFan()
+        fan = draw
+        if (!draw.start()) {
+            failOpen()
+            return
+        }
+        val id = cameraId(info)
+        val missed = store.misses().contains(missKey(id, size.width, size.height))
+        if (captureDriver(missed) == CaptureDriver.Camera2) openCamera2(info, size) else openCameraX(info, size)
     }
 
     fun pause() {
         if (!writingFrames()) return
-        userPaused = true
+        partEnd = TakeEnd.Pause
         holdStartNs = System.nanoTime()
-        stopSegment()
+        take?.holdForPause()
+        phase = Phase.Paused
+        publish()
+        updateNotification()
     }
 
     fun resume() {
-        if (phase != Phase.Paused && !userPaused) return
-        if (segmentActive) return
-        userPaused = false
-        armGap()
-        startSegment()
+        if (phase != Phase.Paused) return
+        val gapNs = PauseSpan.length(holdStartNs, System.nanoTime())
+        val pauseUs = PauseSpan.blankTimestamps(0L, gapNs / 1000L).span
+        partEnd = null
+        take?.resumeAfterPause(pauseUs)
+        phase = Phase.Recording
+        publish()
+        updateNotification()
     }
 
     fun stopRecording() {
         if (phase != Phase.Recording && phase != Phase.Paused) return
-        if (stopping && !segmentActive && phase == Phase.Finalizing) return
-        stopping = true
+        if (phase == Phase.Finalizing) return
+        partEnd = TakeEnd.Finish
         handler.removeCallbacks(storageTick)
-        if (segmentActive) {
-            stopAfterFinalize = true
-            if (userPaused) trailingUs = currentHoldUs()
-            stopSegment()
+        if (openingTake && !takeLive) {
+            openingTake = false
+            val orphan = take
+            take = null
+            orphan?.abort()
+            releaseTakeCamera()
+            releaseFan()
+            returnToPreview()
             return
         }
-        trailingUs = if (userPaused) currentHoldUs() else 0L
-        finishTake()
+        phase = Phase.Finalizing
+        publish()
+        updateNotification()
+        val activeTake = take
+        if (activeTake == null) {
+            returnToPreview()
+            return
+        }
+        activeTake.finish { ok ->
+            mainExecutor().execute {
+                take = null
+                releaseFan()
+                releaseTakeCamera()
+                if (!ok) {
+                    saveFailed = true
+                    message = saveFailureSentence()
+                } else {
+                    saveFailed = false
+                    SettingsStore(this).takeInterrupted = false
+                    SettingsStore(this).clearOpenParts()
+                    if (message == saveFailureSentence()) message = null
+                }
+                returnToPreview()
+            }
+        }
     }
 
     /** Finishes an open take, then runs [done]. Preview leaves without deleting a movie. */
@@ -487,14 +558,22 @@ class SessionService : LifecycleService() {
         if (!writingFrames()) {
             active = info
             retargetPreview()
-            bind(info, withVideo = videoCapture != null && phase != Phase.Preview && phase != Phase.Idle)
+            bind(info, withVideo = false)
             publish()
             return
         }
-        pendingInfo = info
-        switchAfterFinalize = true
-        holdStartNs = System.nanoTime()
-        stopSegment()
+        val nextSize = recordingSize(info) ?: return
+        partEnd = TakeEnd.Switch
+        val previous = takeSize
+        if (sameRecordingSize(previous, nextSize)) {
+            take?.beginReopen()
+            reopen(info, nextSize)
+            return
+        }
+        take?.beginReopen()
+        take?.rollForSize(specFor(info, nextSize))
+        takeSize = nextSize
+        reopen(info, nextSize)
     }
 
     fun switchToward(longer: Boolean) {
@@ -511,10 +590,24 @@ class SessionService : LifecycleService() {
     }
 
     fun setLinearZoom(linear: Float) {
+        if (usingCamera2) {
+            camera2?.setLinearZoom(linear)
+            zoomRatio = camera2?.zoomRatio() ?: zoomRatio
+            linearZoom = camera2?.linearZoom() ?: linear
+            publish()
+            return
+        }
         camera?.cameraControl?.setLinearZoom(linear.coerceIn(0f, 1f))
     }
 
     fun setZoomRatio(ratio: Float) {
+        if (usingCamera2) {
+            camera2?.setZoomRatio(ratio)
+            zoomRatio = camera2?.zoomRatio() ?: ratio
+            linearZoom = camera2?.linearZoom() ?: linearZoom
+            publish()
+            return
+        }
         val state = camera?.cameraInfo?.zoomState?.value
         val next = if (state == null) ratio else ratio.coerceIn(state.minZoomRatio, state.maxZoomRatio)
         camera?.cameraControl?.setZoomRatio(next)
@@ -522,12 +615,20 @@ class SessionService : LifecycleService() {
 
     /** Moves linear zoom by [delta]. A step past either end stays at 0 or 1. */
     fun stepLinearZoom(delta: Float) {
+        if (usingCamera2) {
+            setLinearZoom(ZoomStep.next(linearZoom, delta))
+            return
+        }
         val state = camera?.cameraInfo?.zoomState?.value ?: return
         setLinearZoom(ZoomStep.next(state.linearZoom, delta))
     }
 
     fun focusAt(x: Float, y: Float, factory: MeteringPointFactory) {
         val point = factory.createPoint(x, y)
+        if (usingCamera2) {
+            camera2?.focus(point.x, point.y)
+            return
+        }
         val action = FocusMeteringAction.Builder(
             point,
             FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
@@ -558,10 +659,18 @@ class SessionService : LifecycleService() {
             frameHeight = frame.second,
             cameraBlocked = cameraBlocked,
             cameraFault = if (cameraBlocked) cameraFault else null,
+            showingTake = takeLive,
         )
     }
 
     private fun displayedFrame(): Pair<Int, Int> {
+        val recorded = takeSize
+        if ((takeLive || openingTake) && recorded != null) {
+            val front = active != null && facingOf(active!!) == CameraSelector.LENS_FACING_FRONT
+            val turns = videoQuarterTurns(sensorOrientation, displayDegrees(rotation), front)
+            val oriented = orientedSize(recorded, turns)
+            return oriented.width to oriented.height
+        }
         val info = previewUse?.resolutionInfo ?: return 0 to 0
         val size = info.resolution
         if (size.width <= 0 || size.height <= 0) return 0 to 0
@@ -571,177 +680,16 @@ class SessionService : LifecycleService() {
 
     private fun saveFailureSentence() = S("The recording could not be saved.")
 
-    private fun startSegment() {
-        val activeRecorder = recorder ?: return
-        val file = File(cacheDir, "segment-${System.nanoTime()}.mp4")
-        currentFile = file
-        currentGap = nextGapUs
-        nextGapUs = 0L
-        val options = FileOutputOptions.Builder(file).build()
-        var pending = activeRecorder.prepareRecording(this, options)
-        if (recordAudio) pending = pending.withAudioEnabled()
-        segmentActive = true
-        userPaused = false
-        phase = Phase.Recording
-        updateForegroundType()
-        recording = pending.start(mainExecutor()) { event -> onRecordEvent(event) }
-        publish()
-        updateNotification()
-    }
-
-    private fun stopSegment() {
-        try {
-            recording?.stop()
-        } catch (_: Exception) {
-            segmentActive = false
-        }
-    }
-
-    private fun onRecordEvent(event: VideoRecordEvent) {
-        when (event) {
-            is VideoRecordEvent.Start -> {
-                val started = SystemClock.elapsedRealtime()
-                segmentActive = true
-                phase = Phase.Recording
-                if (awaitFirstMark) {
-                    awaitFirstMark = false
-                    beginMark(started)
-                }
-                publish()
-                updateNotification()
-            }
-            is VideoRecordEvent.Finalize -> onFinalize(event.error)
-            else -> Unit
-        }
-    }
-
-    private fun onFinalize(error: Int) {
-        segmentActive = false
-        recording = null
-        val file = currentFile
-        if (error != VideoRecordEvent.Finalize.ERROR_NONE) {
-            Log.e(TAG, "finalize error $error")
-        }
-        if (file != null && error == VideoRecordEvent.Finalize.ERROR_NONE && file.length() > 0L) {
-            segments.add(TakeSegment(file, currentGap))
-        } else {
-            if (error == VideoRecordEvent.Finalize.ERROR_NONE) Log.e(TAG, "finalize empty file")
-            file?.delete()
-            saveFailed = true
-            message = saveFailureSentence()
-        }
-        currentFile = null
-        when {
-            stopAfterFinalize -> {
-                stopAfterFinalize = false
-                finishTake()
-            }
-            switchAfterFinalize -> {
-                switchAfterFinalize = false
-                armGap()
-                val info = pendingInfo
-                pendingInfo = null
-                if (info != null) {
-                    active = info
-                    retargetPreview()
-                    bind(info, withVideo = true)
-                }
-                startSegment()
-            }
-            userPaused -> {
-                phase = Phase.Paused
-                publish()
-                updateNotification()
-            }
-            else -> {
-                if (segments.isEmpty()) {
-                    returnToPreview()
-                } else if (stopping) {
-                    finishTake()
-                }
-            }
-        }
-    }
-
-    private fun armGap() {
-        val gapNs = PauseSpan.length(holdStartNs, System.nanoTime())
-        nextGapUs = PauseSpan.blankTimestamps(0L, gapNs / 1000L).span
-    }
-
-    private fun currentHoldUs(): Long {
-        val gapNs = PauseSpan.length(holdStartNs, System.nanoTime())
-        return PauseSpan.blankTimestamps(0L, gapNs / 1000L).span
-    }
-
-    private fun finishTake() {
-        if (phase == Phase.Finalizing) return
-        phase = Phase.Finalizing
-        userPaused = false
-        publish()
-        updateNotification()
-        val segs = segments.toList()
-        val trailing = trailingUs
-        val uri = pendingUri
-        val name = displayName
-        val offset = markOffsetMs
-        val wall = markWallClockMs
-        segments.clear()
-        trailingUs = 0L
-        pendingUri = null
-        if (segs.isEmpty()) {
-            abandon(uri)
-            saveFailed = true
-            message = saveFailureSentence()
-            returnToPreview()
-            return
-        }
-        io.execute {
-            val out = File(cacheDir, "take-${System.nanoTime()}.mp4")
-            val outcome = try {
-                joinTakes(segs, trailing, out, offset)
-            } catch (e: Exception) {
-                Log.e(TAG, "joinTakes ${e.message}")
-                JoinOutcome(false, false, false)
-            }
-            if (!outcome.ok) Log.e(TAG, "joinTakes failed")
-            val saved = if (outcome.ok && out.isFile && out.length() > 0L) writeStore(out, uri, name) else null
-            if (saved == null) abandon(uri)
-            if (saved != null && name != null) {
-                try {
-                    writeSidecar(saved, name, offset, wall, outcome.micRecorded, outcome.digitalMark)
-                } catch (e: Exception) {
-                    Log.e(TAG, "writeSidecar ${e.message}")
-                }
-            }
-            segs.forEach { it.file.delete() }
-            out.delete()
-            mainExecutor().execute {
-                if (saved == null) {
-                    saveFailed = true
-                    message = saveFailureSentence()
-                } else {
-                    saveFailed = false
-                    if (message == saveFailureSentence()) message = null
-                }
-                returnToPreview()
-            }
-        }
-    }
-
     private fun returnToPreview() {
-        stopping = false
+        openingTake = false
+        takeLive = false
+        usingCamera2 = false
+        partEnd = null
         recordAudio = false
-        awaitFirstMark = false
-        videoCapture = null
-        recorder = null
-        takeQuality = null
+        takeSize = null
         val info = active
         val surface = pendingSurface
-        if (info != null && surface != null && provider != null) {
-            previewUse = buildPreview()
-            previewUse?.setSurfaceProvider(surface)
-            previewUse?.setTargetRotation(rotation)
-            bind(info, withVideo = false)
+        if (info != null && surface != null && provider != null && !cameraBlocked) {
             phase = Phase.Preview
         } else {
             phase = Phase.Idle
@@ -749,9 +697,404 @@ class SessionService : LifecycleService() {
         updateForegroundType()
         publish()
         updateNotification()
+        if (phase == Phase.Preview && camera == null && info != null && surface != null && provider != null) {
+            previewUse = buildPreview()
+            previewUse?.setSurfaceProvider(surface)
+            previewUse?.setTargetRotation(rotation)
+            bind(info, withVideo = false)
+        }
         val exit = exitListener
         exitListener = null
         exit?.invoke()
+    }
+
+    private fun openCameraX(info: CameraInfo, size: FrameSize) {
+        val cameraProvider = provider ?: run {
+            failOpen()
+            return
+        }
+        usingCamera2 = false
+        releaseCamera2()
+        val strategy = ResolutionStrategy(Size(size.width, size.height), ResolutionStrategy.FALLBACK_RULE_NONE)
+        val preview = Preview.Builder()
+            .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(strategy).build())
+            .setTargetRotation(Surface.ROTATION_0)
+            .build()
+        previewUse = preview
+        var reported = false
+        preview.setSurfaceProvider { request ->
+            val arrived = request.resolution
+            if (!sizesMatch(arrived.width, arrived.height, size.width, size.height)) {
+                request.willNotProvideSurface()
+                if (!reported) {
+                    reported = true
+                    mainExecutor().execute { onCameraXMiss(info, size) }
+                }
+                return@setSurfaceProvider
+            }
+            val input = fan?.openInput(size.width, size.height)
+            if (input == null) {
+                request.willNotProvideSurface()
+                if (!reported) {
+                    reported = true
+                    mainExecutor().execute { failOpen() }
+                }
+                return@setSurfaceProvider
+            }
+            request.provideSurface(input, mainExecutor()) { }
+            if (!reported) {
+                reported = true
+                mainExecutor().execute { onSizeAccepted(info, size) }
+            }
+        }
+        switching = true
+        try {
+            cameraProvider.unbindAll()
+            camera = cameraProvider.bindToLifecycle(this, selector(info), preview)
+            active = info
+            watchCamera(info)
+        } catch (e: Exception) {
+            Log.e(TAG, "take bind ${e.message}")
+            if (!reported) onCameraXMiss(info, size)
+        } finally {
+            switching = false
+        }
+    }
+
+    private fun onCameraXMiss(info: CameraInfo, size: FrameSize) {
+        if (!openingTake && !takeLive) return
+        val id = cameraId(info)
+        SettingsStore(this).rememberMiss(id, size.width, size.height)
+        try {
+            provider?.unbindAll()
+        } catch (_: Exception) {
+        }
+        camera = null
+        previewUse = null
+        if (camera2Session().supports(id, size)) openCamera2(info, size) else failOpen()
+    }
+
+    private fun openCamera2(info: CameraInfo, size: FrameSize) {
+        val id = cameraId(info)
+        val session = camera2Session()
+        if (!session.supports(id, size)) {
+            failOpen()
+            return
+        }
+        try {
+            provider?.unbindAll()
+        } catch (_: Exception) {
+        }
+        camera = null
+        previewUse = null
+        usingCamera2 = true
+        val input = fan?.openInput(size.width, size.height) ?: run {
+            failOpen()
+            return
+        }
+        val fps = fpsFor(id)
+        session.open(id, size, input, fps, object : Camera2Session.Callbacks {
+            override fun onOpened(sensor: Int, front: Boolean, flash: Boolean, min: Float, max: Float) {
+                mainExecutor().execute {
+                    sensorOrientation = sensor
+                    minZoom = min
+                    maxZoom = max
+                    zoomRatio = 1f
+                    linearZoom = 0f
+                    onSizeAccepted(info, size)
+                }
+            }
+
+            override fun onFailed() {
+                mainExecutor().execute { failOpen() }
+            }
+
+            override fun onDisconnected() {
+                mainExecutor().execute {
+                    if (phase == Phase.Recording || phase == Phase.Paused) {
+                        message = S("The camera was lost. The recording was saved.")
+                        stopRecording()
+                    }
+                }
+            }
+        })
+    }
+
+    private fun onSizeAccepted(info: CameraInfo, size: FrameSize) {
+        if (phase == Phase.Finalizing) return
+        if (takeLive) {
+            active = info
+            take?.endReopen()
+            publish()
+            return
+        }
+        if (!openingTake && phase != Phase.Recording) return
+        active = info
+        takeSize = size
+        io.execute {
+            val started = startMux(info, size)
+            mainExecutor().execute {
+                if (phase == Phase.Finalizing || !openingTake) {
+                    val orphan = take
+                    take = null
+                    orphan?.abort()
+                    return@execute
+                }
+                if (!started) {
+                    failOpen()
+                    return@execute
+                }
+                takeLive = true
+                openingTake = false
+                phase = Phase.Recording
+                beginMark(SystemClock.elapsedRealtime())
+                take?.noteMark(markOffsetMs)
+                handler.removeCallbacks(storageTick)
+                handler.postDelayed(storageTick, 5_000)
+                publish()
+                updateNotification()
+            }
+        }
+    }
+
+    private fun startMux(info: CameraInfo, size: FrameSize): Boolean {
+        val draw = fan ?: return false
+        val store = SettingsStore(this)
+        val id = cameraId(info)
+        sensorOrientation = characteristics(id)?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: sensorOrientation
+        startDisplayDegrees = displayDegrees(rotation)
+        val front = facingOf(info) == CameraSelector.LENS_FACING_FRONT
+        val turns = videoQuarterTurns(sensorOrientation, startDisplayDegrees, front)
+        draw.setTurns(turns, 0)
+        val spec = specFor(info, size)
+        val recorder = TakeRecorder(
+            this,
+            onPaddingEncoder = { name -> SettingsStore(this).rememberPadding(name) },
+            onPartUri = { uri -> SettingsStore(this).rememberOpenPart(uri) },
+        )
+        store.takeInterrupted = true
+        val ok = recorder.start(draw, spec)
+        if (!ok) {
+            recorder.abort()
+            return false
+        }
+        take = recorder
+        takeFps = spec.fps
+        return true
+    }
+
+    private fun specFor(info: CameraInfo, size: FrameSize): TakeSpec {
+        val store = SettingsStore(this)
+        val id = cameraId(info)
+        val front = facingOf(info) == CameraSelector.LENS_FACING_FRONT
+        val backs = provider?.availableCameraInfos.orEmpty()
+            .filter { facingOf(it) == CameraSelector.LENS_FACING_BACK }
+            .map { it.intrinsicZoomRatio }
+        val kind = lensKind(front, info.intrinsicZoomRatio, backs)
+        val (focal, equiv) = focalLengths(id)
+        val lens = lensNote(kind, focal, equiv)
+        val degrees = videoQuarterTurns(sensorOrientation, startDisplayDegrees, front) * 90
+        val zone = java.util.TimeZone.getDefault()
+        val local = takeWallMs + zone.getOffset(takeWallMs)
+        val startOfDayUs = (local % (24L * 60L * 60L * 1000L)) * 1000L
+        return TakeSpec(
+            size = size,
+            fps = fpsFor(id),
+            rotationDegrees = degrees,
+            codec = store.videoCodec,
+            bitrateMode = store.videoBitrateMode,
+            customMbps = store.videoBitrateMbps,
+            rateControl = store.rateControl,
+            audioKbps = store.audioBitrateKbps,
+            mic = recordAudio,
+            base = store.fileBase,
+            stamp = takeStamp,
+            splitGb = store.splitGigabytes,
+            latitude = takeFix?.first,
+            longitude = takeFix?.second,
+            lens = lens,
+            wallMs = takeWallMs,
+            startOfDayUs = startOfDayUs,
+            paddingEncoders = store.paddingEncoders(),
+        )
+    }
+
+    private fun reopen(info: CameraInfo, size: FrameSize) {
+        active = info
+        val id = cameraId(info)
+        val store = SettingsStore(this)
+        val missed = store.misses().contains(missKey(id, size.width, size.height))
+        releaseTakeCamera()
+        if (captureDriver(missed) == CaptureDriver.Camera2) openCamera2(info, size) else openCameraX(info, size)
+    }
+
+    private fun failOpen() {
+        if (phase == Phase.Finalizing) return
+        if (takeLive) {
+            message = S("The camera was lost. The recording was saved.")
+            stopRecording()
+            return
+        }
+        openingTake = false
+        takeLive = false
+        message = S("The camera could not be opened.")
+        releaseTakeCamera()
+        val activeTake = take
+        take = null
+        if (activeTake != null) activeTake.abort()
+        releaseFan()
+        returnToPreview()
+    }
+
+    private fun releaseTakeCamera() {
+        try {
+            provider?.unbindAll()
+        } catch (_: Exception) {
+        }
+        camera = null
+        previewUse = null
+        releaseCamera2()
+        usingCamera2 = false
+    }
+
+    private fun releaseCamera2() {
+        try {
+            camera2?.close()
+        } catch (_: Exception) {
+        }
+        camera2 = null
+    }
+
+    private fun releaseFan() {
+        try {
+            fan?.detachPreview()
+        } catch (_: Exception) {
+        }
+        try {
+            fan?.release()
+        } catch (_: Exception) {
+        }
+        fan = null
+    }
+
+    private fun camera2Session(): Camera2Session {
+        val existing = camera2
+        if (existing != null) return existing
+        val created = Camera2Session(this)
+        camera2 = created
+        return created
+    }
+
+    private fun watchCamera(info: CameraInfo) {
+        val bound = camera ?: return
+        val gen = ++generation
+        bound.cameraInfo.zoomState.observe(this) { state ->
+            if (gen != generation || state == null || usingCamera2) return@observe
+            zoomRatio = state.zoomRatio
+            minZoom = state.minZoomRatio
+            maxZoom = state.maxZoomRatio
+            linearZoom = state.linearZoom
+            publish()
+        }
+        bound.cameraInfo.cameraState.observe(this) { state ->
+            if (gen != generation || state == null) return@observe
+            onCameraState(state)
+        }
+        active = info
+    }
+
+    private fun readFix(store: SettingsStore): Pair<Double, Double>? {
+        if (!store.gpsInVideo) return null
+        if (!(application as CameraCastApp).isForeground()) return null
+        val lat = ForegroundFix.latitude
+        val lon = ForegroundFix.longitude
+        if (lat == null || lon == null) return null
+        if (!freshFix(ForegroundFix.timeMs, System.currentTimeMillis())) return null
+        return lat to lon
+    }
+
+    private fun noteInterruptedTake() {
+        val store = SettingsStore(this)
+        store.refreshMemory(appVersion(), Build.FINGERPRINT)
+        if (!store.takeInterrupted) return
+        for (raw in store.openPartUris()) {
+            val uri = try {
+                Uri.parse(raw)
+            } catch (_: Exception) {
+                null
+            }
+            if (uri != null && uri.scheme == "content") publishPendingUri(this, uri)
+        }
+        store.takeInterrupted = false
+        message = S("The last recording was interrupted.")
+    }
+
+    private fun appVersion(): String {
+        val name = try {
+            val info = if (Build.VERSION.SDK_INT >= 33) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            info.versionName ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+        val code = try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                val info = if (Build.VERSION.SDK_INT >= 33) {
+                    packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageManager.getPackageInfo(packageName, 0)
+                }
+                info.longVersionCode.toString()
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0).versionCode.toString()
+            }
+        } catch (_: Exception) {
+            ""
+        }
+        return "$name:$code"
+    }
+
+    private fun cameraId(info: CameraInfo): String = try {
+        Camera2CameraInfo.from(info).cameraId
+    } catch (_: Exception) {
+        ""
+    }
+
+    private fun characteristics(id: String): CameraCharacteristics? {
+        if (id.isEmpty()) return null
+        return try {
+            val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            manager.getCameraCharacteristics(id)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun fpsFor(id: String): Int {
+        val ranges = characteristics(id)?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)
+            ?.map { it.lower to it.upper } ?: emptyList()
+        return chooseFps(ranges)
+    }
+
+    private fun focalLengths(id: String): Pair<Float?, Float?> {
+        val chars = characteristics(id) ?: return null to null
+        val focal = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
+        val width = chars.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)?.width
+        val equiv = if (focal != null && width != null && width > 0f) focal * 36f / width else null
+        return focal to equiv
+    }
+
+    private fun displayDegrees(rotation: Int): Int = when (rotation) {
+        Surface.ROTATION_90 -> 90
+        Surface.ROTATION_180 -> 180
+        Surface.ROTATION_270 -> 270
+        else -> 0
     }
 
     private fun bind(info: CameraInfo, withVideo: Boolean) {
@@ -761,11 +1104,7 @@ class SessionService : LifecycleService() {
         val gen = ++generation
         try {
             cameraProvider.unbindAll()
-            camera = if (withVideo && videoCapture != null) {
-                cameraProvider.bindToLifecycle(this, selector(info), preview, videoCapture)
-            } else {
-                cameraProvider.bindToLifecycle(this, selector(info), preview)
-            }
+            camera = cameraProvider.bindToLifecycle(this, selector(info), preview)
             active = info
             val bound = camera ?: return
             bound.cameraInfo.zoomState.observe(this) { state ->
@@ -807,7 +1146,7 @@ class SessionService : LifecycleService() {
     }
 
     private fun onCameraState(state: CameraState) {
-        if (switching || stopping) return
+        if (switching || phase == Phase.Finalizing) return
         if (phase != Phase.Recording && phase != Phase.Paused) {
             val code = state.error?.code
             if (code != null) {
@@ -829,7 +1168,7 @@ class SessionService : LifecycleService() {
     }
 
     private fun finalizeIfScreenOffAndCameraLost() {
-        if (switching || stopping || !screenOff || !cameraClosed) return
+        if (switching || phase == Phase.Finalizing || !screenOff || !cameraClosed) return
         if (phase != Phase.Recording && phase != Phase.Paused) return
         message = S("The screen turned off and the camera was lost. The recording was saved.")
         stopRecording()
@@ -870,10 +1209,7 @@ class SessionService : LifecycleService() {
         }
     }
 
-    /**
-     * Builds a new Preview for [active]. During an open take that size is the
-     * VideoCapture quality, not the new lens's own recording size.
-     */
+    /** Builds a new Preview for [active] at the recording frame, lowered by the display cap. */
     private fun retargetPreview() {
         val surface = pendingSurface ?: return
         previewUse = buildPreview()
@@ -926,130 +1262,30 @@ class SessionService : LifecycleService() {
         return selectRecordingSize(pairs.map { it.second }, SettingsStore(this).qualityCap)
     }
 
-    /** While a take is open, the preview shows that take's quality on this camera. */
+    /** While a take is open, the preview shows that take's size. */
     private fun previewRecordingFrame(info: CameraInfo): FrameSize? {
-        val quality = takeQuality
-        if (quality != null && videoCapture != null) return frameForQuality(info, quality)
+        if (takeLive || openingTake) return takeSize ?: recordingSize(info)
         return recordingSize(info)
     }
 
-    /**
-     * Size [quality] records on [info], including the selector's lower-then-higher fallback.
-     * This is the frame the existing VideoCapture will write.
-     */
-    private fun frameForQuality(info: CameraInfo, quality: Quality): FrameSize? {
-        val pairs = recordingQualities(info)
-        if (pairs.isEmpty()) return null
-        val ascending = listOf(Quality.SD, Quality.HD, Quality.FHD, Quality.UHD)
-        val pick = when (quality) {
-            Quality.HIGHEST -> ascending.asReversed().firstOrNull { q -> pairs.any { it.first == q } }
-            Quality.LOWEST -> ascending.firstOrNull { q -> pairs.any { it.first == q } }
-            else -> {
-                val index = ascending.indexOf(quality)
-                if (index < 0) {
-                    null
-                } else {
-                    val lower = ascending.take(index).asReversed()
-                    val higher = ascending.drop(index + 1)
-                    (listOf(quality) + lower + higher).firstOrNull { q -> pairs.any { it.first == q } }
-                }
-            }
+    private fun lowStorage(): Boolean {
+        val size = takeSize
+        val rate = if (size == null) {
+            8_000_000
+        } else {
+            val known = take?.videoBitrate() ?: 0
+            if (known > 0) known else autoVideoBitrate(size.width, size.height, takeFps)
         }
-        return pairs.firstOrNull { it.first == pick }?.second
+        return freeBytes() < storageFloorBytes(rate)
     }
-
-    private fun qualitySelector(info: CameraInfo, cap: FrameSize?): QualitySelector {
-        val pairs = recordingQualities(info)
-        if (pairs.isEmpty()) {
-            takeQuality = Quality.HIGHEST
-            return QualitySelector.from(Quality.HIGHEST)
-        }
-        val chosen = selectRecordingSize(pairs.map { it.second }, cap)
-        val quality = pairs.first { it.second == chosen }.first
-        takeQuality = quality
-        return QualitySelector.from(quality, FallbackStrategy.lowerQualityOrHigherThan(quality))
-    }
-
-    /** Names the take. The Gallery row is inserted later, only after a non-empty file exists. */
-    private fun createPending() {
-        displayName = "CameraCast-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".mp4"
-        pendingUri = null
-    }
-
-    private fun writeStore(file: File, uri: android.net.Uri?, name: String?): android.net.Uri? {
-        if (!file.isFile || file.length() <= 0L) {
-            Log.e(TAG, "writeStore empty")
-            return null
-        }
-        var created: android.net.Uri? = uri
-        try {
-            if (uri != null) {
-                contentResolver.openOutputStream(uri)?.use { out ->
-                    file.inputStream().use { it.copyTo(out) }
-                } ?: return null
-                if (Build.VERSION.SDK_INT >= 29) {
-                    val values = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
-                    contentResolver.update(uri, values, null, null)
-                }
-                return uri
-            }
-            val title = name ?: file.name
-            if (Build.VERSION.SDK_INT <= 28) {
-                val dir = File(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
-                    "Camera Cast",
-                )
-                if (!dir.exists() && !dir.mkdirs()) return null
-                val dest = File(dir, title)
-                file.copyTo(dest, overwrite = true)
-                android.media.MediaScannerConnection.scanFile(this, arrayOf(dest.absolutePath), arrayOf("video/mp4"), null)
-                return android.net.Uri.fromFile(dest)
-            }
-            val values = ContentValues().apply {
-                put(MediaStore.Video.Media.DISPLAY_NAME, title)
-                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Camera Cast")
-                put(MediaStore.Video.Media.IS_PENDING, 1)
-            }
-            created = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
-            if (created == null) {
-                Log.e(TAG, "writeStore insert failed")
-                return null
-            }
-            contentResolver.openOutputStream(created)?.use { out ->
-                file.inputStream().use { it.copyTo(out) }
-            } ?: run {
-                abandon(created)
-                return null
-            }
-            val done = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
-            contentResolver.update(created, done, null, null)
-            return created
-        } catch (e: Exception) {
-            Log.e(TAG, "writeStore ${e.message}")
-            abandon(created)
-            return null
-        }
-    }
-
-    private fun abandon(uri: android.net.Uri?) {
-        if (uri == null) return
-        try {
-            contentResolver.delete(uri, null, null)
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun lowStorage(): Boolean = freeBytes() < 200L * 1024L * 1024L
 
     private fun freeBytes(): Long {
-        val paths = listOfNotNull(getExternalFilesDir(Environment.DIRECTORY_MOVIES), cacheDir)
-        return paths.minOf { path ->
-            try {
-                StatFs(path.absolutePath).availableBytes
-            } catch (_: Exception) {
-                Long.MAX_VALUE
-            }
+        val dir = moviesDir()
+        if (!dir.exists()) dir.mkdirs()
+        return try {
+            StatFs(dir.absolutePath).availableBytes
+        } catch (_: Exception) {
+            Long.MAX_VALUE
         }
     }
 
@@ -1317,139 +1553,13 @@ class SessionService : LifecycleService() {
     }
 
     private fun setTorch(on: Boolean): Boolean {
+        if (usingCamera2) return camera2?.torch(on) == true
         val cam = camera ?: return false
         return try {
             if (!cam.cameraInfo.hasFlashUnit()) return false
             cam.cameraControl.enableTorch(on)
             true
         } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun writeSidecar(
-        video: android.net.Uri,
-        movieName: String,
-        offset: Long,
-        wall: Long,
-        micRecorded: Boolean,
-        digitalMark: Boolean,
-    ) {
-        val name = sidecarName(movieName)
-        val body = sidecarBody(video, movieName, offset, wall, micRecorded, digitalMark)
-        try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val uri = insertSidecar(name)
-                if (uri != null) {
-                    val wrote = writeText(uri, body)
-                    val published = wrote && publishPending(uri)
-                    if (published) {
-                        Log.i(TAG, "sidecar beside the movie")
-                        return
-                    }
-                    Log.e(TAG, "writeSidecar insert failed")
-                    abandon(uri)
-                } else {
-                    Log.e(TAG, "writeSidecar insert failed")
-                }
-            }
-            if (writeAppSpecific(name, body)) {
-                Log.i(TAG, "sidecar in app-specific storage")
-            } else {
-                Log.e(TAG, "writeSidecar failed")
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "writeSidecar ${e.message}")
-        }
-    }
-
-    private fun sidecarName(movieName: String): String {
-        val dot = movieName.lastIndexOf('.')
-        val stem = if (dot > 0) movieName.substring(0, dot) else movieName
-        return "$stem.json"
-    }
-
-    private fun sidecarBody(
-        video: android.net.Uri,
-        movieName: String,
-        offset: Long,
-        wall: Long,
-        micRecorded: Boolean,
-        digitalMark: Boolean,
-    ): String {
-        val json = JSONObject()
-        json.put("video", video.toString())
-        json.put("displayName", movieName)
-        json.put("versionName", apkVersionName())
-        json.put("markOffsetMs", offset)
-        json.put("wallClockMs", wall)
-        json.put("micRecorded", micRecorded)
-        json.put("digitalMark", digitalMark)
-        return json.toString()
-    }
-
-    private fun apkVersionName(): String {
-        return try {
-            val info = if (Build.VERSION.SDK_INT >= 33) {
-                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(packageName, 0)
-            }
-            info.versionName ?: ""
-        } catch (_: Exception) {
-            ""
-        }
-    }
-
-    private fun insertSidecar(name: String): android.net.Uri? {
-        if (Build.VERSION.SDK_INT < 29) return null
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Camera Cast")
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-        return try {
-            contentResolver.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-        } catch (e: Exception) {
-            Log.e(TAG, "writeSidecar ${e.message}")
-            null
-        }
-    }
-
-    private fun writeText(uri: android.net.Uri, body: String): Boolean {
-        return try {
-            val stream = contentResolver.openOutputStream(uri) ?: return false
-            stream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "writeSidecar ${e.message}")
-            false
-        }
-    }
-
-    private fun publishPending(uri: android.net.Uri): Boolean {
-        if (Build.VERSION.SDK_INT < 29) return true
-        return try {
-            val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-            contentResolver.update(uri, values, null, null) > 0
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun writeAppSpecific(name: String, body: String): Boolean {
-        val root = getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: filesDir
-        val dir = File(root, "Camera Cast")
-        if (!dir.exists() && !dir.mkdirs()) return false
-        val dest = File(dir, name)
-        return try {
-            dest.writeText(body, Charsets.UTF_8)
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "writeSidecar ${e.message}")
-            dest.delete()
             false
         }
     }

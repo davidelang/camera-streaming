@@ -1,0 +1,223 @@
+package com.davidlang.cameracast
+
+import android.content.pm.ActivityInfo
+import java.nio.charset.StandardCharsets
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RecorderPlanTest {
+    @Test
+    fun cameraXIsTriedUnlessThisCameraAndSizeMissed() {
+        val wide = FrameSize(1920, 1080)
+        val other = FrameSize(1280, 720)
+        assertEquals(CaptureDriver.CameraX, captureDriver(false))
+        assertEquals(CaptureDriver.Camera2, captureDriver(true))
+        val miss = missesAfterOpen(emptySet(), "0", wide, 1280, 720)
+        assertEquals(setOf(missKey("0", 1920, 1080)), miss)
+        assertTrue(sizesMatch(1920, 1080, wide.width, wide.height))
+        assertEquals(emptySet<String>(), missesAfterOpen(emptySet(), "0", wide, 1920, 1080))
+        assertFalse(miss.contains(missKey("1", 1920, 1080)))
+        assertFalse(miss.contains(missKey("0", other.width, other.height)))
+        assertEquals(emptySet<String>(), keptMisses("1", "build", "2", "build", miss))
+        assertEquals(emptySet<String>(), keptMisses("1", "a", "1", "b", miss))
+        assertEquals(miss, keptMisses("1", "a", "1", "a", miss))
+    }
+
+    @Test
+    fun namesPartsLimitsAndPauseBudget() {
+        assertEquals("CameraCast", sanitizeBase("  "))
+        assertEquals("CameraCast", sanitizeBase("..."))
+        assertEquals("My Film", sanitizeBase("My Film"))
+        assertEquals("A_B", sanitizeBase("A/B"))
+        assertEquals("CameraCast-20261120-120000-01.mp4", partFileName("CameraCast", "20261120-120000", 1))
+        assertEquals("CameraCast-20261120-120000-100.mp4", partFileName("CameraCast", "20261120-120000", 100))
+        val fat = partByteLimit(0.0, fatVolume = true)
+        assertEquals((3.9 * 1024.0 * 1024.0 * 1024.0).toLong(), fat)
+        assertTrue(partByteLimit(1.0, true) < fat)
+        assertEquals(2_000L, partByteLimit(1.0, false, containerLimit = 2_000L))
+        assertTrue(filesystemIsFat("vfat"))
+        assertFalse(filesystemIsFat("ext4"))
+        val mounts = "/dev/block a / ext4 rw 0 0\n/dev/sd b /mnt/media vfat rw 0 0\n"
+        assertTrue(fatVolumeForPath("/mnt/media/Movies", mounts))
+        assertFalse(fatVolumeForPath("/Movies", mounts))
+        val live = autoVideoBitrate(1920, 1080, 30)
+        assertTrue(pauseFitsBudget(live / 8, live, 60_000_000L))
+        assertFalse(pauseFitsBudget(live.toLong() * 60L / 8L, live, 60_000_000L))
+        assertTrue(sameRecordingSize(FrameSize(1920, 1080), FrameSize(1920, 1080)))
+        assertFalse(sameRecordingSize(FrameSize(1920, 1080), FrameSize(1280, 720)))
+        assertEquals(50L * 1024L * 1024L + live.toLong() * 10L / 8L, storageFloorBytes(live))
+    }
+
+    @Test
+    fun codecsBitrateOrientationAndTimecode() {
+        val soft = EncoderChoice("h264", "OMX.google.h264.encoder", hardware = false, mime = "video/avc")
+        val hard = EncoderChoice("h264", "c2.qti.avc.encoder", hardware = true, mime = "video/avc")
+        val hevc = EncoderChoice("hevc", "c2.qti.hevc.encoder", hardware = true, mime = "video/hevc")
+        val av1soft = EncoderChoice("av1", "c2.android.av1.encoder", hardware = false, mime = "video/av01")
+        val offered = codecsOffered(listOf(soft, hard, hevc, av1soft))
+        assertEquals(listOf("h264", "hevc"), offered.map { it.codec })
+        assertEquals("c2.qti.avc.encoder", offered.first().name)
+        assertEquals("h264", codecOrDefault("av1", offered))
+        assertEquals("c2.qti.avc.encoder (H.264)", encodingTool("c2.qti.avc.encoder", "h264"))
+        assertFalse(encodingTool("c2.qti.avc.encoder", "h264").contains("Camera Cast"))
+        val auto = autoVideoBitrate(1920, 1080, 30)
+        assertEquals(auto, chooseVideoBitrate(auto, "auto", 1.0, 100_000, 50_000_000))
+        assertEquals(auto * 2, chooseVideoBitrate(auto, "double", 1.0, 100_000, 50_000_000))
+        assertEquals(128_000, chooseAudioBitrate(0))
+        assertEquals(64_000, chooseAudioBitrate(32))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, activityOrientation(ORI_LANDSCAPE, live = true, null))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LOCKED, activityOrientation(ORI_LANDSCAPE_LOCK, live = true, null))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, activityOrientation(ORI_LANDSCAPE_LOCK, live = false, null))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, activityOrientation(ORI_EXTERNAL, live = true, false))
+        assertEquals(30, chooseFps(listOf(15 to 30, 30 to 30)))
+        assertEquals(30L * 30L, timecodeFrames(30_000_000L, 30))
+        assertTrue(freshFix(1_000L, 10_000L))
+        assertFalse(freshFix(1_000L, 200_000L))
+        assertEquals(2, encoderExtraTurns(0, 180))
+        assertEquals(0, encoderExtraTurns(0, 90))
+        assertEquals(FrameSize(1080, 1920), orientedSize(FrameSize(1920, 1080), 1))
+        val marker = settingsMarker(17_000_000, true, "vbr", "c2.qti.avc.encoder (H.264)", "back wide", 128_000)
+        assertTrue(marker.contains("17 Mbps requested (Auto)"))
+        assertTrue(marker.contains("c2.qti.avc.encoder (H.264)"))
+        assertFalse(marker.contains("Camera Cast"))
+    }
+
+    @Test
+    fun otioUsesRelativePathsMarkersAndNoGps() {
+        val part = OtioPart(
+            fileName = "CameraCast-20261120-120000-01.mp4",
+            durationUs = 2_000_000L,
+            startOfDayUs = 30_000_000L,
+            gapBeforeUs = 1_500_000L,
+            lost = false,
+            lostReason = null,
+            markers = listOf(
+                OtioMarker(0, settingsMarker(17_000_000, true, "vbr", "c2.qti.avc.encoder (H.264)", "back wide", 128_000)),
+                OtioMarker(0, syncMarkerName(mic = true, estimated = true)),
+            ),
+            frameRate = 30,
+        )
+        val text = buildOtio(
+            "CameraCast-20261120-120000",
+            listOf(part),
+            "CameraCast-20261120-120000-sync.wav",
+            syncOffsetUs = 200_000L,
+            api29Plus = true,
+            takeStartOfDayUs = 30_000_000L,
+        )
+        assertTrue(text.contains("\"OTIO_SCHEMA\":\"Timeline.1\""))
+        assertTrue(text.contains("../../Movies/Camera%20Cast/CameraCast-20261120-120000-01.mp4"))
+        assertTrue(text.contains("CameraCast-20261120-120000-sync.wav"))
+        assertTrue(text.contains("Gap.1"))
+        assertTrue(text.contains("Sync chirp (estimated)"))
+        assertTrue(text.contains("Settings:"))
+        assertFalse(text.contains("gps"))
+        assertFalse(text.contains("latitude"))
+        assertEquals(
+            "Sync chirp (digital, mic off)",
+            syncMarkerName(mic = false, estimated = false),
+        )
+        assertEquals("Lost 2.1 s (camera)", lostMarkerName(2_100_000L, "camera"))
+        val joined = coalesceMarkers(listOf(OtioMarker(0, "A"), OtioMarker(0, "B"), OtioMarker(3, "C")))
+        assertEquals(listOf(OtioMarker(0, "A; B"), OtioMarker(3, "C")), joined)
+        assertEquals("My%20Film.mp4", otioMovieUrl(false, "My Film.mp4"))
+    }
+
+    @Test
+    fun syncWavLeadsTheChirpAndCarriesTimeOfDay() {
+        val chirp = ShortArray(48) { if (it == 0) 1000 else 0 }
+        val wav = syncWav(chirp, 48_000, 48_000L, "2026-11-20", "12:00:00")
+        assertEquals("RIFF", String(wav, 0, 4, StandardCharsets.US_ASCII))
+        assertEquals("WAVE", String(wav, 8, 4, StandardCharsets.US_ASCII))
+        assertTrue(String(wav, StandardCharsets.US_ASCII).contains("2026-11-20"))
+        assertTrue(wavDataStartsWithSilence(wav, 48_000))
+        assertEquals(1000, wavSample(wav, 48_000))
+    }
+
+    @Test
+    fun fragmentedFileHasTimecodeToolAndEditList() {
+        val out = MemOut()
+        val mp4 = FragmentedMp4(out)
+        val sps = byteArrayOf(0, 0, 0, 1, 0x67, 0x42, 0, 0x1F, 0, 0, 0, 1, 0x68, 0xCE.toByte(), 0x06, 0xE2.toByte())
+        mp4.configure(
+            width = 320,
+            height = 240,
+            frameRate = 30,
+            rotationDegrees = 90,
+            codec = "h264",
+            videoCsd = videoConfig("h264", sps, null),
+            audioCsd = aacAudioSpecificConfig(48_000, 1),
+            audioDelaySamples = 1024,
+            sampleRate = 48_000,
+            tool = "c2.qti.avc.encoder (H.264)",
+            location = 37.4210 to -122.0840,
+            firstFrameTimeUs = 30_000_000L,
+            creationUnixMs = 1_763_000_000_000L,
+        )
+        mp4.start()
+        val frame = lengthPrefixedSample(byteArrayOf(0, 0, 0, 1, 0x65, 0x11, 0x22))
+        mp4.writeVideo(frame, 0L, true)
+        mp4.writeVideo(frame, 33_333L, false)
+        mp4.writeAudio(byteArrayOf(0x11, 0x22, 0x33), 0L)
+        mp4.writeAudio(byteArrayOf(0x11, 0x22, 0x33), 21_333L)
+        mp4.finish()
+        val bytes = out.toByteArray()
+        assertTrue(boxesFit(bytes))
+        val ascii = String(bytes, StandardCharsets.ISO_8859_1)
+        assertTrue(ascii.contains("ftyp"))
+        assertTrue(ascii.contains("moov"))
+        assertTrue(ascii.contains("moof"))
+        assertTrue(ascii.contains("mdat"))
+        assertTrue(ascii.contains("tmcd"))
+        assertTrue(ascii.contains("elst"))
+        assertTrue(ascii.contains("c2.qti.avc.encoder (H.264)"))
+        assertTrue(ascii.contains("+37.4210-122.0840/"))
+        assertFalse(ascii.contains("Camera Cast"))
+    }
+}
+
+private class MemOut : Mp4Out {
+    private val data = ArrayList<Byte>()
+    private var pos = 0
+
+    override fun position(): Long = pos.toLong()
+
+    override fun write(bytes: ByteArray) {
+        while (data.size < pos + bytes.size) data.add(0)
+        for (b in bytes) data[pos++] = b
+    }
+
+    override fun seek(position: Long) {
+        pos = position.toInt()
+    }
+
+    fun toByteArray(): ByteArray = data.toByteArray()
+}
+
+private fun boxesFit(bytes: ByteArray): Boolean {
+    return try {
+        walk(bytes, 0, bytes.size)
+        true
+    } catch (_: IllegalStateException) {
+        false
+    }
+}
+
+private fun walk(bytes: ByteArray, start: Int, end: Int) {
+    var pos = start
+    while (pos + 8 <= end) {
+        val size = ((bytes[pos].toInt() and 0xFF) shl 24) or
+            ((bytes[pos + 1].toInt() and 0xFF) shl 16) or
+            ((bytes[pos + 2].toInt() and 0xFF) shl 8) or
+            (bytes[pos + 3].toInt() and 0xFF)
+        if (size < 8 || pos + size > end) error("box $size at $pos end $end")
+        val type = String(bytes, pos + 4, 4, StandardCharsets.ISO_8859_1)
+        if (type in NESTED) walk(bytes, pos + 8, pos + size)
+        pos += size
+    }
+    if (pos != end) error("tail $pos $end")
+}
+
+private val NESTED = setOf("moov", "trak", "mdia", "minf", "stbl", "dinf", "moof", "traf", "udta", "edts", "gmhd", "mvex")

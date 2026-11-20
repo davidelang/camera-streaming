@@ -1,0 +1,856 @@
+package com.davidlang.cameracast
+
+import android.content.Context
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaFormat
+import android.media.MediaRecorder
+import android.os.Handler
+import android.os.HandlerThread
+import java.nio.ByteBuffer
+import java.text.SimpleDateFormat
+import java.util.ArrayDeque
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+data class TakeSpec(
+    val size: FrameSize,
+    val fps: Int,
+    val rotationDegrees: Int,
+    val codec: String,
+    val bitrateMode: String,
+    val customMbps: Double,
+    val rateControl: String,
+    val audioKbps: Int,
+    val mic: Boolean,
+    val base: String,
+    val stamp: String,
+    val splitGb: Double,
+    val latitude: Double?,
+    val longitude: Double?,
+    val lens: String,
+    val wallMs: Long,
+    val startOfDayUs: Long,
+    val paddingEncoders: Set<String>,
+)
+
+/**
+ * One encoder pair writing fragmented MP4 straight into the Gallery file.
+ * Pause is one black frame and one silent frame with a timestamp gap, unless this
+ * encoder is already known to pad, in which case the next part starts on resume.
+ */
+class TakeRecorder(
+    private val context: Context,
+    private val onPaddingEncoder: (String) -> Unit,
+    private val onPartUri: (String) -> Unit,
+) {
+    private val frameUs: Long
+        get() = 1_000_000L / fps.coerceAtLeast(1)
+    private var thread: HandlerThread? = null
+    private var handler: Handler? = null
+    private var fan: FrameFan? = null
+    private var spec: TakeSpec? = null
+    private var fps = 30
+    private var video: MediaCodec? = null
+    private var audio: MediaCodec? = null
+    private var movie: MovieFile? = null
+    private var mux: FragmentedMp4? = null
+    private var partNumber = 1
+    private var partLimit = Long.MAX_VALUE
+    private var published = false
+    private var encoder = ""
+    private var resolvedCodec = "h264"
+    private var videoBps = 0
+    private var audioBps = 128_000
+    private var tool = "avc (H.264)"
+    private var videoOrdinal = 0L
+    private var videoShift = 0L
+    private var audioSamples = 0L
+    private var audioShift = 0L
+    private var dropKick = true
+    private var videoReady = false
+    private var audioReady = false
+    private var muxLive = false
+    private var videoCsd = ByteArray(0)
+    private var audioCsd = ByteArray(0)
+    private var audioDelay = 1024
+    private val earlyVideo = ArrayDeque<Triple<ByteArray, Long, Boolean>>()
+    private val earlyAudio = ArrayDeque<Pair<ByteArray, Long>>()
+    private var audioRecord: AudioRecord? = null
+    private var audioThread: Thread? = null
+    @Volatile private var audioRun = false
+    @Volatile private var audioHold = false
+    @Volatile private var bufferAudio = false
+    private val pcmQueue = ArrayDeque<ShortArray>()
+    private var pauseSplit = false
+    private var pauseFramePending = false
+    private var pauseFrameBytes = -1
+    private var pauseUsSeen = -1L
+    private var shiftAfterPauseFrame = false
+    private var pendingPauseUs = 0L
+    private var ending = false
+    private var rolling = false
+    private var finishing = false
+    private var closedPart = false
+    private var nextStartUs = 0L
+    private var gapForNext = 0L
+    private var lostForNext = false
+    private var lostReason: String? = null
+    private val records = ArrayList<PartRecord>()
+    private var current: PartRecord? = null
+    private var lastSettings = ""
+    private var markOffsetMs = 0L
+    private var markNoted = false
+    private var lastVideoPts = 0L
+    private var lastAudioPts = 0L
+    private var openingFile = false
+    private var resumePending = false
+    private var partClosedForPause = false
+    private var startLatch: CountDownLatch? = null
+    @Volatile private var acceptStart = true
+    private var doneCallback: ((Boolean) -> Unit)? = null
+    private val sync = Any()
+
+    fun start(draw: FrameFan, take: TakeSpec): Boolean {
+        fan = draw
+        spec = take
+        fps = take.fps.coerceAtLeast(1)
+        nextStartUs = take.startOfDayUs
+        val worker = HandlerThread("CameraCastMux")
+        worker.start()
+        thread = worker
+        val loop = Handler(worker.looper)
+        handler = loop
+        acceptStart = true
+        val latch = CountDownLatch(1)
+        startLatch = latch
+        loop.post {
+            try {
+                beginEncoders(take)
+            } catch (_: Exception) {
+                latch.countDown()
+            }
+        }
+        loop.postDelayed({ latch.countDown() }, 3_000)
+        latch.await(4, TimeUnit.SECONDS)
+        if (!muxLive) acceptStart = false
+        return muxLive
+    }
+
+    fun holdForPause(): Boolean {
+        val take = spec ?: return false
+        val known = encoder.isNotEmpty() && encoder in take.paddingEncoders
+        val loop = handler ?: return known
+        val latch = CountDownLatch(1)
+        var split = known
+        loop.post {
+            split = if (known) {
+                pauseSplit = true
+                audioHold = true
+                fan?.setEncoderHold(true)
+                beginEnd(rollAfter = false, finishAfter = false, pauseAfter = true)
+                true
+            } else {
+                pauseFramePending = true
+                pauseFrameBytes = -1
+                fan?.setEncoderHold(false)
+                fan?.renderBlackOnce()
+                fan?.setEncoderHold(true)
+                audioHold = true
+                feedSilence()
+                false
+            }
+            latch.countDown()
+        }
+        latch.await(2, TimeUnit.SECONDS)
+        return split
+    }
+
+    fun resumeAfterPause(pauseUs: Long) {
+        val loop = handler ?: return
+        val latch = CountDownLatch(1)
+        loop.post {
+            val gap = pauseUs.coerceAtLeast(0L)
+            if (pauseSplit || partClosedForPause) {
+                pauseSplit = false
+                gapForNext = gap
+                lostForNext = false
+                audioHold = false
+                fan?.setEncoderHold(false)
+                val take = spec
+                if (ending) {
+                    resumePending = true
+                } else if (take != null) {
+                    partClosedForPause = false
+                    beginEncoders(take)
+                }
+            } else {
+                pendingPauseUs = gap
+                pauseUsSeen = gap
+                if (pauseFramePending) {
+                    shiftAfterPauseFrame = true
+                } else {
+                    applyPauseShift(gap)
+                    considerBudget()
+                }
+                audioHold = false
+                fan?.setEncoderHold(false)
+            }
+            latch.countDown()
+        }
+        latch.await(2, TimeUnit.SECONDS)
+    }
+
+    fun beginReopen() {
+        fan?.setCoverBlack(true, fps)
+    }
+
+    fun endReopen() {
+        fan?.setCoverBlack(false, fps)
+    }
+
+    /** Different picture size. Audio is queued across the new part; the timeline has no gap. */
+    fun rollForSize(next: TakeSpec) {
+        val loop = handler ?: return
+        val latch = CountDownLatch(1)
+        loop.post {
+            spec = next
+            gapForNext = 0L
+            lostForNext = false
+            beginEnd(rollAfter = true, finishAfter = false, pauseAfter = false)
+            latch.countDown()
+        }
+        latch.await(1500, TimeUnit.MILLISECONDS)
+    }
+
+    fun rollForLimit() {
+        handler?.post {
+            if (ending || finishing) return@post
+            val file = movie ?: return@post
+            if (file.out.position() < partLimit) return@post
+            gapForNext = 0L
+            lostForNext = false
+            beginEnd(rollAfter = true, finishAfter = false, pauseAfter = false)
+        }
+    }
+
+    fun noteMark(offsetMs: Long) {
+        markOffsetMs = offsetMs.coerceAtLeast(0L)
+        markNoted = true
+        val take = spec ?: return
+        if (!take.mic && audioThread == null) startAudio(take, digital = true)
+    }
+
+    fun finish(done: (Boolean) -> Unit) {
+        val loop = handler ?: run {
+            done(false)
+            return
+        }
+        doneCallback = done
+        loop.post {
+            finishing = true
+            beginEnd(rollAfter = false, finishAfter = true, pauseAfter = false)
+        }
+    }
+
+    fun abort() {
+        acceptStart = false
+        val loop = handler ?: return
+        val latch = CountDownLatch(1)
+        loop.post {
+            finishing = false
+            try {
+                mux?.checkpoint()
+                movie?.force()
+            } catch (_: Exception) {
+            }
+            releaseCodecs()
+            movie?.close()
+            stopAudio()
+            latch.countDown()
+        }
+        latch.await(1500, TimeUnit.MILLISECONDS)
+        thread?.quitSafely()
+        handler = null
+    }
+
+    fun videoBitrate(): Int = videoBps
+
+    fun encoderName(): String = encoder
+
+    private fun beginEncoders(take: TakeSpec) {
+        val offered = listHardwareEncoders()
+        resolvedCodec = codecOrDefault(take.codec, offered)
+        val choice = offered.firstOrNull { it.codec == resolvedCodec }
+        val mime = videoMime(resolvedCodec)
+        encoder = choice?.name ?: ""
+        if (choice != null && !encoderSupportsSize(choice.name, mime, take.size.width, take.size.height) && resolvedCodec != "h264") {
+            resolvedCodec = "h264"
+            encoder = offered.firstOrNull { it.codec == "h264" }?.name ?: ""
+        }
+        val bounds = if (encoder.isNotEmpty()) bitrateRange(encoder, videoMime(resolvedCodec)) else 500_000 to 80_000_000
+        val auto = autoVideoBitrate(take.size.width, take.size.height, fps)
+        videoBps = chooseVideoBitrate(auto, take.bitrateMode, take.customMbps, bounds.first, bounds.second)
+        audioBps = chooseAudioBitrate(take.audioKbps)
+        tool = encodingTool(encoder.ifEmpty { codecLabel(resolvedCodec) }, resolvedCodec)
+        videoReady = false
+        audioReady = false
+        val codec = createVideo(resolvedCodec, encoder)
+        video = codec
+        codec.setCallback(videoCallback())
+        if (!configureVideo(codec, videoMime(resolvedCodec), take)) {
+            startLatch?.countDown()
+            return
+        }
+        val surface = codec.createInputSurface()
+        codec.start()
+        fan?.attachEncoder(surface, take.size.width, take.size.height)
+        dropKick = true
+        fan?.renderBlackOnce()
+        val audioCodec = MediaCodec.createEncoderByType("audio/mp4a-latm")
+        audio = audioCodec
+        audioCodec.setCallback(audioCallback())
+        val format = MediaFormat.createAudioFormat("audio/mp4a-latm", Chirp.SAMPLE_RATE, 1)
+        format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+        format.setInteger(MediaFormat.KEY_BIT_RATE, audioBps)
+        format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16_384)
+        audioCodec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        audioCodec.start()
+        if (take.mic && audioThread == null) startAudio(take, digital = false)
+    }
+
+    private fun maybeOpenFile() {
+        if (!acceptStart || muxLive || openingFile || !videoReady || !audioReady) return
+        val take = spec ?: return
+        openingFile = true
+        val opened = try {
+            openFile(take, gapForNext, lostForNext, lostReason)
+        } catch (_: Exception) {
+            false
+        }
+        openingFile = false
+        if (!opened) abandonEmpty(context, movie)
+        startLatch?.countDown()
+    }
+
+    private fun configureVideo(codec: MediaCodec, mime: String, take: TakeSpec): Boolean {
+        val format = videoFormat(mime, take, withMode = true)
+        return try {
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            true
+        } catch (_: Exception) {
+            try {
+                codec.configure(videoFormat(mime, take, withMode = false), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    private fun videoFormat(mime: String, take: TakeSpec, withMode: Boolean): MediaFormat {
+        val format = MediaFormat.createVideoFormat(mime, take.size.width, take.size.height)
+        format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+        format.setInteger(MediaFormat.KEY_BIT_RATE, videoBps)
+        format.setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+        format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+        if (withMode) format.setInteger(MediaFormat.KEY_BITRATE_MODE, rateMode(take.rateControl))
+        return format
+    }
+
+    private fun createVideo(codec: String, name: String): MediaCodec {
+        if (name.isNotEmpty()) {
+            try {
+                return MediaCodec.createByCodecName(name)
+            } catch (_: Exception) {
+            }
+        }
+        return try {
+            MediaCodec.createEncoderByType(videoMime(codec))
+        } catch (_: Exception) {
+            MediaCodec.createEncoderByType("video/avc")
+        }
+    }
+
+    private fun openFile(take: TakeSpec, gap: Long, lost: Boolean, reason: String?): Boolean {
+        val name = partFileName(take.base, take.stamp, partNumber)
+        val file = openMovie(context, name, take.wallMs) ?: return false
+        movie = file
+        published = false
+        val fat = fatVolumeForPath(moviesDir().absolutePath, readMounts())
+        partLimit = partByteLimit(take.splitGb, fat, Long.MAX_VALUE)
+        val location = if (take.latitude != null && take.longitude != null) {
+            take.latitude to take.longitude
+        } else {
+            null
+        }
+        val writer = FragmentedMp4(file.out)
+        writer.configure(
+            take.size.width,
+            take.size.height,
+            fps,
+            take.rotationDegrees,
+            resolvedCodec,
+            videoConfig(resolvedCodec, videoCsd, null),
+            audioCsd,
+            audioDelay,
+            Chirp.SAMPLE_RATE,
+            tool,
+            location,
+            nextStartUs + gap,
+            take.wallMs,
+        )
+        writer.start()
+        mux = writer
+        muxLive = true
+        videoOrdinal = 0L
+        videoShift = 0L
+        audioSamples = 0L
+        audioShift = 0L
+        lastVideoPts = 0L
+        lastAudioPts = 0L
+        val settings = settingsMarker(videoBps, autoBitrateMode(take.bitrateMode), take.rateControl, tool, take.lens, audioBps)
+        val markers = ArrayList<OtioMarker>()
+        if (settings != lastSettings) {
+            markers.add(OtioMarker(0, settings))
+            lastSettings = settings
+        }
+        current = PartRecord(
+            name,
+            file.uri?.toString(),
+            nextStartUs + gap,
+            gap,
+            lost,
+            reason,
+            markers,
+            fps,
+        )
+        nextStartUs += gap
+        gapForNext = 0L
+        lostForNext = false
+        lostReason = null
+        flushEarly()
+        val uri = file.uri?.toString() ?: file.file?.absolutePath
+        if (uri != null) onPartUri(uri)
+        handler?.removeCallbacks(syncTick)
+        handler?.postDelayed(syncTick, 1_000)
+        handler?.postDelayed(publishTick, 1_000)
+        partNumber += 1
+        return true
+    }
+
+    private val syncTick = object : Runnable {
+        override fun run() {
+            try {
+                mux?.checkpoint()
+                movie?.force()
+            } catch (_: Exception) {
+            }
+            val file = movie
+            if (file != null && file.out.position() >= partLimit && !ending && !finishing) {
+                beginEnd(rollAfter = true, finishAfter = false, pauseAfter = false)
+                return
+            }
+            handler?.postDelayed(this, 10_000)
+        }
+    }
+
+    private val publishTick = Runnable {
+        val file = movie ?: return@Runnable
+        if (published) return@Runnable
+        if (file.out.position() <= 0L) return@Runnable
+        publishMovie(context, file)
+        published = true
+    }
+
+    private fun flushEarly() {
+        val writer = mux ?: return
+        while (earlyVideo.isNotEmpty()) {
+            val sample = earlyVideo.removeFirst()
+            writer.writeVideo(sample.first, sample.second, sample.third)
+            if (sample.second > lastVideoPts) lastVideoPts = sample.second
+        }
+        while (earlyAudio.isNotEmpty()) {
+            val sample = earlyAudio.removeFirst()
+            writer.writeAudio(sample.first, sample.second)
+            if (sample.second > lastAudioPts) lastAudioPts = sample.second
+        }
+    }
+
+    private fun videoCallback() = object : MediaCodec.Callback() {
+        override fun onInputBufferAvailable(codec: MediaCodec, index: Int) = Unit
+
+        override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
+            val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+            if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                val bytes = copyBuffer(codec.getOutputBuffer(index), info)
+                val key = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
+                handler?.post { acceptVideo(bytes, key) }
+            }
+            codec.releaseOutputBuffer(index, false)
+            if (eos) handler?.post { noteEos(video = true) }
+        }
+
+        override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) = Unit
+
+        override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {
+            val csd0 = copy(format.getByteBuffer("csd-0"))
+            val csd1 = copy(format.getByteBuffer("csd-1"))
+            handler?.post {
+                if (csd0.isNotEmpty()) videoCsd = videoConfig(resolvedCodec, csd0, csd1)
+                videoReady = videoCsd.isNotEmpty() || resolvedCodec == "av1"
+                maybeOpenFile()
+            }
+        }
+    }
+
+    private fun audioCallback() = object : MediaCodec.Callback() {
+        override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
+            handler?.post { feedQueuedPcm(codec, index) }
+        }
+
+        override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
+            val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+            if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                val bytes = copyBuffer(codec.getOutputBuffer(index), info)
+                handler?.post { acceptAudio(bytes) }
+            }
+            codec.releaseOutputBuffer(index, false)
+            if (eos) handler?.post { noteEos(video = false) }
+        }
+
+        override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) = Unit
+
+        override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {
+            val csd = copy(format.getByteBuffer("csd-0"))
+            val delay = if (android.os.Build.VERSION.SDK_INT >= 30 && format.containsKey(MediaFormat.KEY_ENCODER_DELAY)) {
+                format.getInteger(MediaFormat.KEY_ENCODER_DELAY)
+            } else {
+                1024
+            }
+            handler?.post {
+                if (csd.isNotEmpty()) audioCsd = csd
+                audioDelay = delay.coerceAtLeast(0)
+                audioReady = true
+                maybeOpenFile()
+            }
+        }
+    }
+
+    private fun acceptVideo(bytes: ByteArray, key: Boolean) {
+        if (dropKick) {
+            dropKick = false
+            return
+        }
+        val sample = lengthPrefixedSample(bytes)
+        val pts = videoOrdinal * frameUs + videoShift
+        videoOrdinal += 1
+        if (pts > lastVideoPts) lastVideoPts = pts
+        val writer = mux
+        if (writer == null) earlyVideo.add(Triple(sample, pts, key)) else writer.writeVideo(sample, pts, key)
+        if (pauseFramePending) {
+            pauseFramePending = false
+            pauseFrameBytes = sample.size
+            if (shiftAfterPauseFrame) {
+                shiftAfterPauseFrame = false
+                applyPauseShift(pendingPauseUs)
+                considerBudget()
+            }
+        }
+    }
+
+    private fun acceptAudio(bytes: ByteArray) {
+        val pts = audioSamples * 1_000_000L / Chirp.SAMPLE_RATE + audioShift
+        audioSamples += 1024
+        if (pts > lastAudioPts) lastAudioPts = pts
+        val writer = mux
+        if (writer == null) earlyAudio.add(bytes to pts) else writer.writeAudio(bytes, pts)
+    }
+
+    private fun applyPauseShift(pauseUs: Long) {
+        val gap = (pauseUs - frameUs).coerceAtLeast(0L)
+        videoShift += gap
+        val audioFrame = 1024L * 1_000_000L / Chirp.SAMPLE_RATE
+        audioShift += (pauseUs - audioFrame).coerceAtLeast(0L)
+    }
+
+    private fun considerBudget() {
+        val bytes = pauseFrameBytes
+        val gap = pauseUsSeen
+        if (bytes < 0 || gap < 0L) return
+        pauseFrameBytes = -1
+        pauseUsSeen = -1L
+        if (!pauseFitsBudget(bytes.toLong(), videoBps, gap)) onPaddingEncoder(encoder)
+    }
+
+    private fun feedSilence() {
+        val codec = audio ?: return
+        val zeros = ShortArray(1024)
+        synchronized(sync) { pcmQueue.add(zeros) }
+        val index = try {
+            codec.dequeueInputBuffer(0)
+        } catch (_: Exception) {
+            -1
+        }
+        if (index >= 0) feedQueuedPcm(codec, index)
+    }
+
+    private fun feedQueuedPcm(codec: MediaCodec, index: Int) {
+        val pcm = synchronized(sync) { if (pcmQueue.isEmpty()) null else pcmQueue.removeFirst() }
+        if (pcm == null) {
+            if (ending) {
+                try {
+                    codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                } catch (_: Exception) {
+                }
+            } else {
+                handler?.postDelayed({ feedQueuedPcm(codec, index) }, 15)
+            }
+            return
+        }
+        val buffer = try {
+            codec.getInputBuffer(index)
+        } catch (_: Exception) {
+            null
+        } ?: return
+        buffer.clear()
+        val bytes = ByteBuffer.allocate(pcm.size * 2)
+        bytes.asShortBuffer().put(pcm)
+        val data = bytes.array()
+        buffer.put(data)
+        val pts = audioSamples * 1_000_000L / Chirp.SAMPLE_RATE + audioShift
+        codec.queueInputBuffer(index, 0, data.size, pts, 0)
+    }
+
+    private fun startAudio(take: TakeSpec, digital: Boolean) {
+        audioRun = true
+        if (!digital) {
+            val min = AudioRecord.getMinBufferSize(
+                Chirp.SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
+            val record = AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                Chirp.SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                maxOf(min, 8192),
+            )
+            if (record.state != AudioRecord.STATE_INITIALIZED) {
+                record.release()
+            } else {
+                record.startRecording()
+                audioRecord = record
+            }
+        }
+        val worker = Thread({
+            val frame = ShortArray(1024)
+            var index = 0L
+            while (audioRun) {
+                if (audioHold) {
+                    Thread.sleep(10)
+                    continue
+                }
+                val mic = audioRecord
+                if (mic != null) {
+                    val n = mic.read(frame, 0, frame.size)
+                    if (n <= 0) continue
+                } else {
+                    val offset = markOffsetMs
+                    for (i in frame.indices) frame[i] = Chirp.sampleAt(index + i, offset)
+                }
+                index += frame.size
+                synchronized(sync) {
+                    if (bufferAudio || pcmQueue.size < 64) pcmQueue.add(frame.copyOf())
+                }
+            }
+        }, "CameraCastAudio")
+        audioThread = worker
+        worker.start()
+    }
+
+    private fun beginEnd(rollAfter: Boolean, finishAfter: Boolean, pauseAfter: Boolean) {
+        if (ending) return
+        ending = true
+        rolling = rollAfter
+        finishing = finishAfter
+        closedPart = false
+        bufferAudio = rollAfter
+        try {
+            video?.signalEndOfInputStream()
+        } catch (_: Exception) {
+        }
+        handler?.postDelayed({ closeCurrent(pauseAfter) }, 700)
+    }
+
+    private var videoEos = false
+    private var audioEos = false
+
+    private fun noteEos(video: Boolean) {
+        if (video) videoEos = true else audioEos = true
+        if (ending && videoEos && audioEos) closeCurrent(pauseSplit)
+    }
+
+    private fun closeCurrent(pauseAfter: Boolean) {
+        if (closedPart) return
+        closedPart = true
+        val take = spec
+        val record = current
+        if (record != null) {
+            record.durationUs = maxOf(lastVideoPts, lastAudioPts, frameUs)
+            nextStartUs += record.durationUs
+            records.add(record)
+        }
+        current = null
+        try {
+            mux?.finish()
+            movie?.force()
+            movie?.let { publishMovie(context, it) }
+        } catch (_: Exception) {
+        }
+        published = true
+        movie?.close()
+        movie = null
+        mux = null
+        muxLive = false
+        releaseCodecs()
+        videoEos = false
+        audioEos = false
+        ending = false
+        if (rolling && take != null) {
+            rolling = false
+            bufferAudio = false
+            dropKick = true
+            try {
+                beginEncoders(take)
+            } catch (_: Exception) {
+            }
+        } else if (finishing && take != null) {
+            writeSidecars(take)
+            stopAudio()
+            val done = doneCallback
+            doneCallback = null
+            done?.invoke(records.isNotEmpty())
+            thread?.quitSafely()
+        } else if (pauseAfter) {
+            partClosedForPause = true
+            if (resumePending && take != null) {
+                resumePending = false
+                partClosedForPause = false
+                beginEncoders(take)
+            }
+        } else {
+            stopAudio()
+        }
+    }
+
+    private fun writeSidecars(take: TakeSpec) {
+        if (records.isEmpty()) return
+        val first = records[0]
+        first.markers.add(
+            OtioMarker(
+                markOffsetMs * fps / 1000L,
+                syncMarkerName(take.mic, estimated = take.mic),
+            ),
+        )
+        val parts = records.map {
+            OtioPart(it.fileName, it.durationUs, it.startOfDayUs, it.gapBeforeUs, it.lost, it.lostReason, it.markers, it.frameRate)
+        }
+        val otio = buildOtio(
+            sidecarStem(take.base, take.stamp),
+            parts,
+            syncWavFileName(take.base, take.stamp),
+            markOffsetMs * 1000L,
+            android.os.Build.VERSION.SDK_INT >= 29,
+            take.startOfDayUs,
+        )
+        val chirp = Chirp.markPcm()
+        val lead = Chirp.SAMPLE_RATE.toLong()
+        val markSamples = markOffsetMs * Chirp.SAMPLE_RATE / 1000L
+        val daySamples = take.startOfDayUs * Chirp.SAMPLE_RATE / 1_000_000L
+        val reference = (daySamples + markSamples - lead).coerceAtLeast(0L)
+        val zone = TimeZone.getDefault()
+        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = zone }.format(Date(take.wallMs))
+        val time = SimpleDateFormat("HH:mm:ss", Locale.US).apply { timeZone = zone }.format(Date(take.wallMs))
+        val wav = syncWav(chirp, Chirp.SAMPLE_RATE, reference, date, time)
+        writeTakeSidecars(context, otioFileName(take.base, take.stamp), otio, syncWavFileName(take.base, take.stamp), wav)
+    }
+
+    private fun releaseCodecs() {
+        videoReady = false
+        audioReady = false
+        fan?.detachEncoder()
+        try {
+            video?.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            video?.release()
+        } catch (_: Exception) {
+        }
+        video = null
+        try {
+            audio?.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            audio?.release()
+        } catch (_: Exception) {
+        }
+        audio = null
+    }
+
+    private fun stopAudio() {
+        audioRun = false
+        try {
+            audioRecord?.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            audioRecord?.release()
+        } catch (_: Exception) {
+        }
+        audioRecord = null
+    }
+
+    private fun copyBuffer(buffer: ByteBuffer?, info: MediaCodec.BufferInfo): ByteArray {
+        if (buffer == null || info.size <= 0) return ByteArray(0)
+        val out = ByteArray(info.size)
+        buffer.position(info.offset)
+        buffer.limit(info.offset + info.size)
+        buffer.get(out)
+        return out
+    }
+
+    private fun copy(buffer: ByteBuffer?): ByteArray {
+        if (buffer == null) return ByteArray(0)
+        val dup = buffer.duplicate()
+        val out = ByteArray(dup.remaining())
+        dup.get(out)
+        return out
+    }
+
+    private fun rateMode(mode: String): Int = when (mode) {
+        "cbr" -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
+        "cq" -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ
+        else -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR
+    }
+
+    private class PartRecord(
+        val fileName: String,
+        val uri: String?,
+        var startOfDayUs: Long,
+        var gapBeforeUs: Long,
+        var lost: Boolean,
+        var lostReason: String?,
+        val markers: MutableList<OtioMarker>,
+        val frameRate: Int,
+        var durationUs: Long = 0L,
+    )
+}

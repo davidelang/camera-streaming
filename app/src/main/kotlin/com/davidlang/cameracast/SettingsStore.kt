@@ -123,6 +123,141 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(NOTE_WARNED, value).commit()
         }
 
+    var fileBase: String
+        get() = sanitizeBase(prefs.getString(FILE_BASE, DEFAULT_BASE))
+        set(value) {
+            prefs.edit().putString(FILE_BASE, sanitizeBase(value)).commit()
+        }
+
+    /** 0 means the split setting is off. */
+    var splitGigabytes: Double
+        get() = (prefs.getString(SPLIT, "0") ?: "0").toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+        set(value) {
+            prefs.edit().putString(SPLIT, value.coerceAtLeast(0.0).toString()).commit()
+        }
+
+    var videoCodec: String
+        get() = when (prefs.getString(VIDEO_CODEC, "h264")) {
+            "hevc" -> "hevc"
+            "av1" -> "av1"
+            else -> "h264"
+        }
+        set(value) {
+            val codec = when (value) {
+                "hevc" -> "hevc"
+                "av1" -> "av1"
+                else -> "h264"
+            }
+            prefs.edit().putString(VIDEO_CODEC, codec).commit()
+        }
+
+    var videoBitrateMode: String
+        get() = when (prefs.getString(BITRATE_MODE, "auto")) {
+            "half", "double", "quad", "custom" -> prefs.getString(BITRATE_MODE, "auto") ?: "auto"
+            else -> "auto"
+        }
+        set(value) {
+            val mode = when (value) {
+                "half", "double", "quad", "custom" -> value
+                else -> "auto"
+            }
+            prefs.edit().putString(BITRATE_MODE, mode).commit()
+        }
+
+    var videoBitrateMbps: Double
+        get() = (prefs.getString(BITRATE_MBPS, "8") ?: "8").toDoubleOrNull()?.coerceAtLeast(0.1) ?: 8.0
+        set(value) {
+            prefs.edit().putString(BITRATE_MBPS, value.coerceAtLeast(0.1).toString()).commit()
+        }
+
+    var rateControl: String
+        get() = when (prefs.getString(RATE, "vbr")) {
+            "cbr" -> "cbr"
+            "cq" -> "cq"
+            else -> "vbr"
+        }
+        set(value) {
+            val mode = when (value) {
+                "cbr" -> "cbr"
+                "cq" -> "cq"
+                else -> "vbr"
+            }
+            prefs.edit().putString(RATE, mode).commit()
+        }
+
+    /** 0 is Auto. Otherwise kilobits per second. */
+    var audioBitrateKbps: Int
+        get() = prefs.getInt(AUDIO_KBPS, 0).let { if (it in 64..256 || it == 0) it else 0 }
+        set(value) {
+            val kbps = if (value in 64..256) value else 0
+            prefs.edit().putInt(AUDIO_KBPS, kbps).commit()
+        }
+
+    var gpsInVideo: Boolean
+        get() = prefs.getBoolean(GPS, false)
+        set(value) {
+            prefs.edit().putBoolean(GPS, value).commit()
+        }
+
+    /** Missing key follows the old landscape lock: off meant follow the sensor. */
+    var orientationMode: String
+        get() {
+            if (!prefs.contains(ORIENTATION)) {
+                return if (prefs.getBoolean(LANDSCAPE, true)) ORI_LANDSCAPE else ORI_ANY
+            }
+            return canonicalOrientation(prefs.getString(ORIENTATION, ORI_LANDSCAPE))
+        }
+        set(value) {
+            prefs.edit().putString(ORIENTATION, canonicalOrientation(value)).commit()
+        }
+
+    var takeInterrupted: Boolean
+        get() = prefs.getBoolean(INTERRUPTED, false)
+        set(value) {
+            prefs.edit().putBoolean(INTERRUPTED, value).commit()
+        }
+
+    fun refreshMemory(version: String, build: String) {
+        val storedVersion = prefs.getString(MEM_VERSION, "") ?: ""
+        val storedBuild = prefs.getString(MEM_BUILD, "") ?: ""
+        if (memoryCurrent(storedVersion, storedBuild, version, build)) return
+        prefs.edit()
+            .putStringSet(MISSES, emptySet())
+            .putStringSet(PADDING, emptySet())
+            .putString(MEM_VERSION, version)
+            .putString(MEM_BUILD, build)
+            .commit()
+    }
+
+    fun misses(): Set<String> = HashSet(prefs.getStringSet(MISSES, emptySet()) ?: emptySet())
+
+    fun rememberMiss(cameraId: String, width: Int, height: Int) {
+        val next = HashSet(misses())
+        next.add(missKey(cameraId, width, height))
+        prefs.edit().putStringSet(MISSES, next).commit()
+    }
+
+    fun paddingEncoders(): Set<String> = HashSet(prefs.getStringSet(PADDING, emptySet()) ?: emptySet())
+
+    fun rememberPadding(encoder: String) {
+        if (encoder.isBlank()) return
+        val next = HashSet(paddingEncoders())
+        next.add(encoder)
+        prefs.edit().putStringSet(PADDING, next).commit()
+    }
+
+    fun openPartUris(): Set<String> = HashSet(prefs.getStringSet(OPEN_URIS, emptySet()) ?: emptySet())
+
+    fun rememberOpenPart(uri: String) {
+        val next = HashSet(openPartUris())
+        next.add(uri)
+        prefs.edit().putStringSet(OPEN_URIS, next).commit()
+    }
+
+    fun clearOpenParts() {
+        prefs.edit().putStringSet(OPEN_URIS, emptySet()).commit()
+    }
+
     private companion object {
         const val NAME = "session"
         const val LANDSCAPE = "landscape_lock"
@@ -142,5 +277,20 @@ class SettingsStore(context: Context) {
         const val TIP_SEEN = "camera_tip_seen"
         const val CAMERA_ASKED = "camera_asked"
         const val NOTE_WARNED = "note_warned"
+        const val FILE_BASE = "file_base"
+        const val SPLIT = "split_gb"
+        const val VIDEO_CODEC = "video_codec"
+        const val BITRATE_MODE = "video_bitrate_mode"
+        const val BITRATE_MBPS = "video_bitrate_mbps"
+        const val RATE = "rate_control"
+        const val AUDIO_KBPS = "audio_bitrate_kbps"
+        const val GPS = "gps_in_video"
+        const val ORIENTATION = "orientation_mode"
+        const val MISSES = "camerax_misses"
+        const val PADDING = "padding_encoders"
+        const val MEM_VERSION = "memory_version"
+        const val MEM_BUILD = "memory_build"
+        const val INTERRUPTED = "take_interrupted"
+        const val OPEN_URIS = "open_part_uris"
     }
 }

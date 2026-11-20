@@ -1,8 +1,10 @@
 package com.davidlang.cameracast
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.IBinder
 import android.text.Editable
@@ -14,15 +16,45 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class SettingsActivity : AppCompatActivity() {
     private var service: SessionService? = null
     private var serviceBound = false
     private var ignoreSpinner = false
     private var ignoreSeconds = false
+    private var ignoreFile = false
+    private var ignoreSplit = false
+    private var ignoreMbps = false
+    private val orientationModes = listOf(
+        ORI_LANDSCAPE,
+        ORI_LANDSCAPE_LOCK,
+        ORI_PORTRAIT,
+        ORI_PORTRAIT_LOCK,
+        ORI_ANY,
+        ORI_ANY_LOCK,
+        ORI_EXTERNAL,
+    )
+    private val bitrateModes = listOf("auto", "half", "double", "quad", "custom")
+    private val rateModes = listOf("vbr", "cbr", "cq")
+    private val audioRates = listOf(0, 64, 96, 128, 192, 256)
+    private var codecs = listOf("h264")
+    private val locationLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        val ok = granted[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            granted[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        SettingsStore(this).gpsInVideo = ok
+        val gps = findViewById<SwitchCompat>(R.id.gps)
+        if (gps.isChecked != ok) gps.isChecked = ok
+    }
     private val caps = listOf(
         null,
         FrameSize(3840, 2160),
@@ -54,12 +86,7 @@ class SettingsActivity : AppCompatActivity() {
             setOnClickListener { finish() }
         }
         findViewById<TextView>(R.id.quality_label).text = S("Recording size")
-        val landscape = findViewById<SwitchCompat>(R.id.landscape)
-        landscape.text = S("Lock landscape")
-        landscape.isChecked = store.landscapeLock
-        landscape.setOnCheckedChangeListener { _, checked ->
-            SettingsStore(this).landscapeLock = checked
-        }
+        wireRecordingSettings(store)
         val audio = findViewById<SwitchCompat>(R.id.audio)
         audio.text = S("Record audio")
         audio.isChecked = store.recordAudio
@@ -159,6 +186,197 @@ class SettingsActivity : AppCompatActivity() {
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
+    }
+
+    private fun wireRecordingSettings(store: SettingsStore) {
+        findViewById<TextView>(R.id.file_base_label).text = S("File name")
+        val file = findViewById<EditText>(R.id.file_base)
+        val example = findViewById<TextView>(R.id.file_example)
+        ignoreFile = true
+        file.setText(store.fileBase)
+        ignoreFile = false
+        showFileExample(example, store.fileBase)
+        file.addTextChangedListener(simpleAfter {
+            if (ignoreFile) return@simpleAfter
+            val prefs = SettingsStore(this)
+            prefs.fileBase = file.text?.toString() ?: ""
+            val stored = prefs.fileBase
+            showFileExample(example, stored)
+            if (file.text?.toString() != stored && stored == DEFAULT_BASE && file.text.isNullOrBlank()) {
+                ignoreFile = true
+                file.setText(stored)
+                file.setSelection(file.text.length)
+                ignoreFile = false
+            }
+        })
+        findViewById<TextView>(R.id.split_label).text = S("Split every N GB")
+        val split = findViewById<EditText>(R.id.split_gb)
+        ignoreSplit = true
+        split.setText(if (store.splitGigabytes <= 0.0) "" else store.splitGigabytes.toString())
+        ignoreSplit = false
+        split.addTextChangedListener(simpleAfter {
+            if (ignoreSplit) return@simpleAfter
+            val raw = split.text?.toString()?.trim().orEmpty()
+            val value = if (raw.isEmpty()) 0.0 else raw.toDoubleOrNull() ?: return@simpleAfter
+            SettingsStore(this).splitGigabytes = value
+        })
+        val offered = listHardwareEncoders()
+        codecs = offered.map { it.codec }.ifEmpty { listOf("h264") }
+        findViewById<TextView>(R.id.codec_label).text = S("Video codec")
+        val codecLabels = codecs.map { codecLabel(it) }
+        val codecSpinner = findViewById<Spinner>(R.id.codec)
+        codecSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, codecLabels)
+        val codecNote = findViewById<TextView>(R.id.codec_note)
+        codecNote.text = S("HEVC and AV1 are harder for some editors to open.")
+        val codecIndex = codecs.indexOf(store.videoCodec).let { if (it < 0) 0 else it }
+        ignoreSpinner = true
+        codecSpinner.setSelection(codecIndex)
+        ignoreSpinner = false
+        codecSpinner.onItemSelectedListener = selected { position ->
+            if (ignoreSpinner) return@selected
+            SettingsStore(this).videoCodec = codecs[position]
+            showEncoderInfo()
+        }
+        findViewById<TextView>(R.id.bitrate_label).text = S("Video bitrate")
+        val bitrateLabels = listOf(S("Auto"), S("Half"), S("Double"), S("Quad"), S("Custom Mbps"))
+        val bitrate = findViewById<Spinner>(R.id.bitrate)
+        bitrate.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, bitrateLabels)
+        val custom = findViewById<EditText>(R.id.custom_mbps)
+        ignoreMbps = true
+        custom.setText(store.videoBitrateMbps.toString())
+        ignoreMbps = false
+        val modeIndex = bitrateModes.indexOf(store.videoBitrateMode).let { if (it < 0) 0 else it }
+        ignoreSpinner = true
+        bitrate.setSelection(modeIndex)
+        ignoreSpinner = false
+        custom.visibility = if (store.videoBitrateMode == "custom") View.VISIBLE else View.GONE
+        bitrate.onItemSelectedListener = selected { position ->
+            if (ignoreSpinner) return@selected
+            val mode = bitrateModes[position]
+            SettingsStore(this).videoBitrateMode = mode
+            custom.visibility = if (mode == "custom") View.VISIBLE else View.GONE
+            showEncoderInfo()
+        }
+        custom.addTextChangedListener(simpleAfter {
+            if (ignoreMbps) return@simpleAfter
+            val value = custom.text?.toString()?.toDoubleOrNull() ?: return@simpleAfter
+            SettingsStore(this).videoBitrateMbps = value
+            showEncoderInfo()
+        })
+        findViewById<TextView>(R.id.rate_label).text = S("Rate control")
+        val rateLabels = listOf(S("Variable bitrate"), S("Constant bitrate"), S("Constant quality"))
+        val rate = findViewById<Spinner>(R.id.rate)
+        rate.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, rateLabels)
+        val cbr = findViewById<TextView>(R.id.cbr_note)
+        cbr.text = S("Constant bitrate may split a pause into the next part.")
+        val rateIndex = rateModes.indexOf(store.rateControl).let { if (it < 0) 0 else it }
+        ignoreSpinner = true
+        rate.setSelection(rateIndex)
+        ignoreSpinner = false
+        cbr.visibility = if (store.rateControl == "cbr") View.VISIBLE else View.GONE
+        rate.onItemSelectedListener = selected { position ->
+            if (ignoreSpinner) return@selected
+            val mode = rateModes[position]
+            SettingsStore(this).rateControl = mode
+            cbr.visibility = if (mode == "cbr") View.VISIBLE else View.GONE
+            showEncoderInfo()
+        }
+        findViewById<TextView>(R.id.audio_bitrate_label).text = S("Audio bitrate")
+        val audioLabels = audioRates.map { if (it == 0) S("Auto") else S("%1$d kbps", it) }
+        val audioSpinner = findViewById<Spinner>(R.id.audio_bitrate)
+        audioSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, audioLabels)
+        val audioIndex = audioRates.indexOf(store.audioBitrateKbps).let { if (it < 0) 0 else it }
+        ignoreSpinner = true
+        audioSpinner.setSelection(audioIndex)
+        ignoreSpinner = false
+        audioSpinner.onItemSelectedListener = selected { position ->
+            if (ignoreSpinner) return@selected
+            SettingsStore(this).audioBitrateKbps = audioRates[position]
+            showEncoderInfo()
+        }
+        val gps = findViewById<SwitchCompat>(R.id.gps)
+        gps.text = S("Location in video")
+        gps.isChecked = store.gpsInVideo
+        findViewById<TextView>(R.id.gps_note).text =
+            S("The location is stored in the movie and travels with the file when you share it.")
+        gps.setOnCheckedChangeListener { _, checked ->
+            if (!checked) {
+                SettingsStore(this).gpsInVideo = false
+                return@setOnCheckedChangeListener
+            }
+            if (hasLocation()) {
+                SettingsStore(this).gpsInVideo = true
+                return@setOnCheckedChangeListener
+            }
+            locationLauncher.launch(arrayOf(
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            ))
+        }
+        findViewById<TextView>(R.id.orientation_label).text = S("Orientation")
+        val orientationLabels = listOf(
+            S("Landscape (either way)"),
+            S("Landscape (locked while live)"),
+            S("Portrait (either way)"),
+            S("Portrait (locked while live)"),
+            S("Any (follow sensor)"),
+            S("Any (locked while live)"),
+            S("Match the external display"),
+        )
+        val orientation = findViewById<Spinner>(R.id.orientation)
+        orientation.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, orientationLabels)
+        val orientationIndex = orientationModes.indexOf(store.orientationMode).let { if (it < 0) 0 else it }
+        ignoreSpinner = true
+        orientation.setSelection(orientationIndex)
+        ignoreSpinner = false
+        orientation.onItemSelectedListener = selected { position ->
+            if (ignoreSpinner) return@selected
+            SettingsStore(this).orientationMode = orientationModes[position]
+        }
+        showEncoderInfo()
+    }
+
+    private fun showFileExample(view: TextView, base: String) {
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        view.text = partFileName(base, stamp, 1)
+    }
+
+    private fun showEncoderInfo() {
+        val prefs = SettingsStore(this)
+        val offered = listHardwareEncoders()
+        val codec = codecOrDefault(prefs.videoCodec, offered)
+        val choice = offered.firstOrNull { it.codec == codec }
+        val name = choice?.name ?: codecLabel(codec)
+        val mime = videoMime(codec)
+        val range = if (choice != null) bitrateRange(choice.name, mime) else 500_000 to 80_000_000
+        val auto = autoVideoBitrate(1920, 1080, 30)
+        val bps = chooseVideoBitrate(auto, prefs.videoBitrateMode, prefs.videoBitrateMbps, range.first, range.second)
+        val audio = chooseAudioBitrate(prefs.audioBitrateKbps)
+        val mb = megabytesPerMinute(bps, audio)
+        val splits = choice != null && choice.name in prefs.paddingEncoders()
+        val info = findViewById<TextView>(R.id.encoder_info)
+        info.text = if (splits) {
+            S("Encoder %1$s, %2$.1f MB per minute. Pauses start the next part.", name, mb)
+        } else {
+            S("Encoder %1$s, %2$.1f MB per minute. Pauses stay in the file.", name, mb)
+        }
+    }
+
+    private fun hasLocation(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+        return fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun simpleAfter(block: () -> Unit) = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+        override fun afterTextChanged(s: Editable?) = block()
+    }
+
+    private fun selected(block: (Int) -> Unit) = object : AdapterView.OnItemSelectedListener {
+        override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = block(position)
+        override fun onNothingSelected(parent: AdapterView<*>?) = Unit
     }
 
     override fun onStart() {

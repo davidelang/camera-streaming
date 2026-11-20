@@ -48,7 +48,15 @@ With that setting off, the phone and a separate camera screen both stay live. Wi
 
 Open Settings from the overlay.
 
-Landscape lock is the default, so the preview stays landscape. Turn it off to follow the way you hold the phone.
+Orientation defaults to Landscape (either way). The list is Landscape, Landscape locked while live, Portrait, Portrait locked while live, Any, Any locked while live, and Match the external display. Live means recording or sending a picture to another screen. The movie’s orientation is fixed when you start.
+
+File name defaults to CameraCast. The saved file adds the date and a part number. Spaces are allowed. A change applies to the next recording.
+
+Split every N GB is off. A full disk and a FAT volume also start the next part.
+
+Video codec defaults to H.264. HEVC and AV1 appear when the phone has a hardware encoder for them. Those two are less widely editable. Video bitrate defaults to Auto. Rate control defaults to variable. Constant bitrate can make a pause start the next part. Audio bitrate defaults to Auto.
+
+Location in video is off. Turn it on and the phone asks to use location while Camera Cast is open. If you refuse, the setting turns off. A recent fix is stored in the movie file. It is not stored in the timeline. The location travels with the file when you share it.
 
 Record audio is on. If you deny the microphone, Camera Cast still records the movie and warns you once. The movie still has an audio track. That track is silent except for the chirp.
 

@@ -13,6 +13,10 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.hardware.camera2.CameraManager
 import android.hardware.display.DisplayManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Bundle as AndroidBundle
 import android.media.MediaRouter
 import android.net.Uri
 import android.os.Build
@@ -28,6 +32,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
+import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -79,6 +84,21 @@ class MainActivity : AppCompatActivity() {
     private var awaitingCamera = false
     private var storageWarned = false
     private var sessionAllowed = false
+    private var takeSurface: Surface? = null
+    private var takeSinkW = 0
+    private var takeSinkH = 0
+    private val fixListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            ForegroundFix.update(location)
+        }
+
+        override fun onProviderEnabled(provider: String) = Unit
+
+        override fun onProviderDisabled(provider: String) = Unit
+
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: AndroidBundle?) = Unit
+    }
 
     private val appVisibility: (Boolean) -> Unit = { foreground ->
         if (!isDestroyed) {
@@ -182,6 +202,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        watchLocation()
         applyOrientation()
         hideBars()
         if (gateVisible()) {
@@ -205,6 +226,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         resumed = false
+        stopLocation()
         super.onPause()
     }
 
@@ -663,6 +685,8 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, note, Toast.LENGTH_LONG).show()
         }
         showHint(snapshot)
+        applyOrientation()
+        syncTakePreview(snapshot)
     }
 
     private fun showHint(snapshot: SessionSnapshot) {
@@ -833,11 +857,86 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyOrientation() {
-        requestedOrientation = if (SettingsStore(this).landscapeLock) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        val snap = latest
+        val recording = snap?.phase == Phase.Recording || snap?.phase == Phase.Paused
+        val live = orangeDotLit(recording, facts.presentationShowing, mirrorRouteUp(facts), resumed)
+        val next = activityOrientation(SettingsStore(this).orientationMode, live, externalLandscape())
+        if (requestedOrientation != next) requestedOrientation = next
+    }
+
+    private fun externalLandscape(): Boolean? {
+        val display = presentation?.display ?: return null
+        val mode = modeOf(display) ?: return null
+        return mode.width >= mode.height
+    }
+
+    private fun watchLocation() {
+        ForegroundFix.foreground = true
+        if (!SettingsStore(this).gpsInVideo) return
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) return
+        val manager = getSystemService(LocationManager::class.java) ?: return
+        try {
+            for (name in manager.getProviders(true)) {
+                manager.requestLocationUpdates(name, 10_000L, 0f, fixListener, Looper.getMainLooper())
+                val last = manager.getLastKnownLocation(name)
+                if (last != null) ForegroundFix.update(last)
+            }
+        } catch (_: SecurityException) {
         }
+    }
+
+    private fun stopLocation() {
+        ForegroundFix.foreground = false
+        try {
+            getSystemService(LocationManager::class.java)?.removeUpdates(fixListener)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun syncTakePreview(snapshot: SessionSnapshot) {
+        if (!snapshot.showingTake) {
+            if (takeSurface != null) {
+                service?.attachPhoneSink(null)
+                takeSurface?.release()
+                takeSurface = null
+                attachPreview()
+            }
+            return
+        }
+        val preview = findViewById<PreviewView>(R.id.preview) ?: return
+        val texture = findTexture(preview) ?: return
+        val frame = if (snapshot.frameWidth > 0 && snapshot.frameHeight > 0) {
+            FrameSize(snapshot.frameWidth, snapshot.frameHeight)
+        } else {
+            null
+        }
+        val cap = previewCapSize(SettingsStore(this).capPreviewToDisplay, facts.presentationShowing, presentationMode)
+        val box = if (frame == null) null else cappedRecordingBox(frame, cap)
+        val w = (box?.width ?: preview.width).coerceAtLeast(2)
+        val h = (box?.height ?: preview.height).coerceAtLeast(2)
+        if (takeSurface != null && w == takeSinkW && h == takeSinkH) return
+        val buffer = texture.surfaceTexture ?: return
+        buffer.setDefaultBufferSize(w, h)
+        val surface = Surface(buffer)
+        val previous = takeSurface
+        takeSurface = surface
+        takeSinkW = w
+        takeSinkH = h
+        service?.attachPhoneSink(PreviewSink(surface, w, h))
+        previous?.release()
+    }
+
+    private fun findTexture(view: View): TextureView? {
+        if (view is TextureView) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                val found = findTexture(view.getChildAt(index))
+                if (found != null) return found
+            }
+        }
+        return null
     }
 
     private fun hideBars() {
@@ -1245,6 +1344,7 @@ class MainActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.output_text)?.text = outputSentence(chooseOutput(facts))
         }
         syncOutputLifetime()
+        applyOrientation()
     }
 
     private fun syncOutputLifetime() {

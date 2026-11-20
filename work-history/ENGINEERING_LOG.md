@@ -128,3 +128,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-pending-20261120-0148-plan.md
 - Work: preview is the recorded frame, top-right and uncropped; orange dot on the phone picture; LFS-safe translation check; DESIGN.md sentences; manual translations; play-bundle.aab symlink. Recorder waits on a CameraX probe David runs.
+
+## 2026-11-20 - camera cast recorder and Camera2 fallback
+
+- Approved plan: sandbox/plans/camera-cast-recorder-20261120-0551-plan.md
+- Work: in-place fragmented MP4 at the recording size, Camera2 when that camera and size miss, OTIO and sync WAV, timecode and encoding-tool tag, and the file, split, codec, GPS, and orientation settings. No device and no Play data-safety form.
