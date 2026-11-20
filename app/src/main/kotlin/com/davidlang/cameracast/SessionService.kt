@@ -102,6 +102,8 @@ class SessionService : LifecycleService() {
     private var previewUse: Preview? = null
     private var videoCapture: VideoCapture<Recorder>? = null
     private var recorder: Recorder? = null
+    /** Quality the open take's VideoCapture was built with. Null when no take is open. */
+    private var takeQuality: Quality? = null
     private var camera: Camera? = null
     private var active: CameraInfo? = null
     private var pendingSurface: Preview.SurfaceProvider? = null
@@ -732,6 +734,7 @@ class SessionService : LifecycleService() {
         awaitFirstMark = false
         videoCapture = null
         recorder = null
+        takeQuality = null
         val info = active
         val surface = pendingSurface
         if (info != null && surface != null && provider != null) {
@@ -867,7 +870,10 @@ class SessionService : LifecycleService() {
         }
     }
 
-    /** The existing Preview still targets the previous lens's recording size. */
+    /**
+     * Builds a new Preview for [active]. During an open take that size is the
+     * VideoCapture quality, not the new lens's own recording size.
+     */
     private fun retargetPreview() {
         val surface = pendingSurface ?: return
         previewUse = buildPreview()
@@ -886,7 +892,7 @@ class SessionService : LifecycleService() {
     private fun buildPreview(): Preview {
         val builder = Preview.Builder()
         val info = active
-        val recording = if (info != null) recordingSize(info) else null
+        val recording = if (info != null) previewRecordingFrame(info) else null
         if (recording != null) {
             val cap = previewLimit
             val target = cappedRecordingBox(recording, cap)
@@ -920,11 +926,47 @@ class SessionService : LifecycleService() {
         return selectRecordingSize(pairs.map { it.second }, SettingsStore(this).qualityCap)
     }
 
+    /** While a take is open, the preview shows that take's quality on this camera. */
+    private fun previewRecordingFrame(info: CameraInfo): FrameSize? {
+        val quality = takeQuality
+        if (quality != null && videoCapture != null) return frameForQuality(info, quality)
+        return recordingSize(info)
+    }
+
+    /**
+     * Size [quality] records on [info], including the selector's lower-then-higher fallback.
+     * This is the frame the existing VideoCapture will write.
+     */
+    private fun frameForQuality(info: CameraInfo, quality: Quality): FrameSize? {
+        val pairs = recordingQualities(info)
+        if (pairs.isEmpty()) return null
+        val ascending = listOf(Quality.SD, Quality.HD, Quality.FHD, Quality.UHD)
+        val pick = when (quality) {
+            Quality.HIGHEST -> ascending.asReversed().firstOrNull { q -> pairs.any { it.first == q } }
+            Quality.LOWEST -> ascending.firstOrNull { q -> pairs.any { it.first == q } }
+            else -> {
+                val index = ascending.indexOf(quality)
+                if (index < 0) {
+                    null
+                } else {
+                    val lower = ascending.take(index).asReversed()
+                    val higher = ascending.drop(index + 1)
+                    (listOf(quality) + lower + higher).firstOrNull { q -> pairs.any { it.first == q } }
+                }
+            }
+        }
+        return pairs.firstOrNull { it.first == pick }?.second
+    }
+
     private fun qualitySelector(info: CameraInfo, cap: FrameSize?): QualitySelector {
         val pairs = recordingQualities(info)
-        if (pairs.isEmpty()) return QualitySelector.from(Quality.HIGHEST)
+        if (pairs.isEmpty()) {
+            takeQuality = Quality.HIGHEST
+            return QualitySelector.from(Quality.HIGHEST)
+        }
         val chosen = selectRecordingSize(pairs.map { it.second }, cap)
         val quality = pairs.first { it.second == chosen }.first
+        takeQuality = quality
         return QualitySelector.from(quality, FallbackStrategy.lowerQualityOrHigherThan(quality))
     }
 
