@@ -114,8 +114,10 @@ class MainActivity : AppCompatActivity() {
                 finishExit(bound)
                 return
             }
-            if (bound.snapshot().cameraBlocked) {
-                showCameraGate()
+            val snapshot = bound.snapshot()
+            if (snapshot.cameraBlocked) {
+                latest = snapshot
+                showCameraGate(snapshot.cameraFault)
                 return
             }
             attachPreview()
@@ -333,8 +335,6 @@ class MainActivity : AppCompatActivity() {
             text = S("Exit")
             setOnClickListener { exitApp() }
         }
-        findViewById<TextView>(R.id.camera_denied_text).text =
-            S("Camera Cast is a camera app and cannot work without camera access.")
         findViewById<Button>(R.id.camera_allow).apply {
             isAllCaps = false
             setOnClickListener { onCameraAllow() }
@@ -447,15 +447,22 @@ class MainActivity : AppCompatActivity() {
         ensureSession()
     }
 
-    private fun showCameraGate() {
+    private fun showCameraGate(reported: CameraOpenFault? = null) {
         val gate = findViewById<View>(R.id.camera_gate) ?: return
         val fresh = gate.visibility != View.VISIBLE
         sessionAllowed = false
         gate.visibility = View.VISIBLE
-        findViewById<TextView>(R.id.camera_denied_text).text =
-            S("Camera Cast is a camera app and cannot work without camera access.")
-        findViewById<Button>(R.id.camera_allow).text =
-            if (cameraOpenSettings()) S("Open settings") else S("Allow camera")
+        val text = findViewById<TextView>(R.id.camera_denied_text)
+        val allow = findViewById<Button>(R.id.camera_allow)
+        if (!hasCamera()) {
+            text.text = cameraAccessSentence()
+            allow.visibility = View.VISIBLE
+            allow.text = if (cameraOpenSettings()) S("Open settings") else S("Allow camera")
+        } else {
+            val fault = localCameraFault() ?: reported ?: CameraOpenFault.CouldNotOpen
+            text.text = cameraOpenFaultSentence(fault)
+            allow.visibility = View.GONE
+        }
         if (fresh) handler.post { if (gateVisible()) releaseSession() }
     }
 
@@ -598,7 +605,7 @@ class MainActivity : AppCompatActivity() {
             fitPhonePreview()
         }
         showRecordButton(snapshot.phase)
-        if (snapshot.cameraBlocked) showCameraGate()
+        if (snapshot.cameraBlocked) showCameraGate(snapshot.cameraFault)
         val activityBlank = SettingsStore(this).blankPreviewOnPause
         val serviceBlank = service?.blankPreviewOnPause() ?: activityBlank
         val blank = blankScreen(snapshot.phase == Phase.Paused, activityBlank && serviceBlank, facts.presentationShowing)
@@ -858,15 +865,18 @@ class MainActivity : AppCompatActivity() {
         return !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
     }
 
-    private fun cameraUnusable(): Boolean {
-        if (!hasCamera()) return false
+    private fun cameraUnusable(): Boolean = localCameraFault() != null
+
+    /** Permission is not a fault. Administrator wins over an empty camera list. */
+    private fun localCameraFault(): CameraOpenFault? {
+        if (!hasCamera()) return null
         val policy = getSystemService(DevicePolicyManager::class.java)
-        if (policy != null && policy.getCameraDisabled(null)) return true
-        val manager = getSystemService(CameraManager::class.java) ?: return true
+        if (policy != null && policy.getCameraDisabled(null)) return CameraOpenFault.Administrator
+        val manager = getSystemService(CameraManager::class.java) ?: return CameraOpenFault.CouldNotOpen
         return try {
-            manager.cameraIdList.isEmpty()
+            if (manager.cameraIdList.isEmpty()) CameraOpenFault.NoCamera else null
         } catch (_: Exception) {
-            true
+            CameraOpenFault.CouldNotOpen
         }
     }
 

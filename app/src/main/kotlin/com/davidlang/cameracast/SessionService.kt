@@ -83,6 +83,7 @@ data class SessionSnapshot(
     val frameWidth: Int,
     val frameHeight: Int,
     val cameraBlocked: Boolean,
+    val cameraFault: CameraOpenFault?,
 )
 
 /**
@@ -136,6 +137,7 @@ class SessionService : LifecycleService() {
     private var message: String? = null
     private var saveFailed = false
     private var cameraBlocked = false
+    private var cameraFault: CameraOpenFault? = null
     private var outputLive = false
     private var accepted = false
     private var exitListener: (() -> Unit)? = null
@@ -226,11 +228,11 @@ class SessionService : LifecycleService() {
                 provider = future.get()
             } catch (e: Exception) {
                 Log.e(TAG, "camera provider ${e.message}")
-                blockCamera()
+                blockCamera(CameraOpenFault.CouldNotOpen)
                 return@addListener
             }
             if (provider?.availableCameraInfos.isNullOrEmpty()) {
-                blockCamera()
+                blockCamera(CameraOpenFault.NoCamera)
                 return@addListener
             }
             val surface = pendingSurface
@@ -355,13 +357,13 @@ class SessionService : LifecycleService() {
         preview.setTargetRotation(rotation)
         val infos = provider?.availableCameraInfos ?: return
         if (infos.isEmpty()) {
-            blockCamera()
+            blockCamera(CameraOpenFault.NoCamera)
             return
         }
         if (camera == null || phase == Phase.Idle) {
             val info = choose(infos)
             if (info == null) {
-                blockCamera()
+                blockCamera(CameraOpenFault.NoCamera)
                 return
             }
             active = info
@@ -553,6 +555,7 @@ class SessionService : LifecycleService() {
             frameWidth = frame.first,
             frameHeight = frame.second,
             cameraBlocked = cameraBlocked,
+            cameraFault = if (cameraBlocked) cameraFault else null,
         )
     }
 
@@ -776,7 +779,7 @@ class SessionService : LifecycleService() {
         } catch (e: Exception) {
             Log.e(TAG, "bind ${e.message}")
             if (phase != Phase.Recording && phase != Phase.Paused && phase != Phase.Finalizing) {
-                blockCamera()
+                blockCamera(CameraOpenFault.CouldNotOpen)
             } else {
                 message = S("Camera Cast needs the camera to show the preview.")
             }
@@ -785,9 +788,10 @@ class SessionService : LifecycleService() {
         }
     }
 
-    private fun blockCamera() {
+    private fun blockCamera(fault: CameraOpenFault) {
         if (cameraBlocked) return
         if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) return
+        cameraFault = fault
         cameraBlocked = true
         try {
             provider?.unbindAll()
@@ -802,7 +806,10 @@ class SessionService : LifecycleService() {
         if (switching || stopping) return
         if (phase != Phase.Recording && phase != Phase.Paused) {
             val code = state.error?.code
-            if (code != null && previewCannotStart(code)) blockCamera()
+            if (code != null) {
+                val fault = cameraFaultFor(code)
+                if (fault != null) blockCamera(fault)
+            }
             return
         }
         if (state.type == CameraState.Type.OPEN) cameraClosed = false
@@ -998,12 +1005,13 @@ class SessionService : LifecycleService() {
             PackageManager.PERMISSION_GRANTED
     }
 
-    private fun previewCannotStart(code: Int): Boolean = code == CameraState.ERROR_CAMERA_DISABLED ||
-        code == CameraState.ERROR_CAMERA_IN_USE ||
-        code == CameraState.ERROR_MAX_CAMERAS_IN_USE ||
-        code == CameraState.ERROR_CAMERA_FATAL_ERROR ||
-        code == CameraState.ERROR_STREAM_CONFIG ||
-        code == CameraState.ERROR_CAMERA_REMOVED
+    private fun cameraFaultFor(code: Int): CameraOpenFault? = when (code) {
+        CameraState.ERROR_CAMERA_DISABLED -> CameraOpenFault.Administrator
+        CameraState.ERROR_CAMERA_REMOVED -> CameraOpenFault.NoCamera
+        CameraState.ERROR_CAMERA_IN_USE, CameraState.ERROR_MAX_CAMERAS_IN_USE -> CameraOpenFault.InUse
+        CameraState.ERROR_CAMERA_FATAL_ERROR, CameraState.ERROR_STREAM_CONFIG -> CameraOpenFault.CouldNotOpen
+        else -> null
+    }
 
     private fun publish() {
         listener?.invoke(snapshot())

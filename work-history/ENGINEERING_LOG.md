@@ -118,3 +118,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-session-lifetime-20261119-2145-plan.md
 - Work: no camera foreground service without the camera permission, a full-screen explanation when the camera cannot be used, a storage warning on API 23–28 that greys Record and Stop, and release the camera as soon as the app leaves unless a take or another display is live.
+
+## 2026-11-20 - camera unavailable reason
+
+- Approved plan: sandbox/plans/camera-cast-camera-unavailable-20261120-0034-plan.md
+- Work: the camera gate names why the camera is unavailable, and Allow camera or Open settings only for permission. A wireless cast or cable mirror no longer keeps the camera after the app leaves; a take or a showing presentation still does.

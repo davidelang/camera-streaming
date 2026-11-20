@@ -1,11 +1,11 @@
 package com.davidlang.cameracast
 
 /**
- * The camera stays open in the background only while a take is open or another
- * display is live. A failed presentation is not a picture and is not a mirror.
+ * A showing presentation keeps the camera after Camera Cast leaves.
+ * A wireless copy, a cable mirror, and a failed presentation do not.
+ * Recording, paused, and finalizing stay up through [sessionStaysUp].
  */
-fun outputKeepsCamera(facts: OutputFacts): Boolean =
-    facts.presentationShowing || facts.wirelessRouteSelected || facts.externalWithoutPresentation
+fun outputKeepsCamera(facts: OutputFacts): Boolean = facts.presentationShowing
 
 fun sessionStaysUp(phase: Phase, facts: OutputFacts): Boolean = when (phase) {
     Phase.Recording, Phase.Paused, Phase.Finalizing -> true
