@@ -46,11 +46,33 @@ fun blankScreen(paused: Boolean, settingOn: Boolean, presentationShowing: Boolea
 }
 
 /**
- * The preview follows the presentation display's current mode only while that
- * picture is showing and the setting is on. Otherwise the preview is unchanged.
+ * The display mode is a resolution ceiling only while a presentation is showing
+ * and the setting is on. It may lower the preview. It does not change the
+ * recorded frame's shape. Otherwise the preview is unchanged.
  */
 fun previewCapSize(settingOn: Boolean, presentationShowing: Boolean, mode: FrameSize?): FrameSize? {
     if (!settingOn || !presentationShowing || mode == null) return null
     if (mode.width <= 0 || mode.height <= 0) return null
     return mode
+}
+
+/** A wireless copy or a cable that is not its own picture. A showing presentation is separate. */
+fun mirrorRouteUp(facts: OutputFacts): Boolean =
+    !facts.presentationShowing &&
+        (facts.wirelessRouteSelected || facts.externalWithoutPresentation || facts.presentationFailed)
+
+/**
+ * Lit while recording (including paused), while a presentation is showing,
+ * and while a cast or cable mirror is up and this app is in the foreground.
+ * Not lit while only aiming.
+ */
+fun orangeDotLit(
+    recordingOrPaused: Boolean,
+    presentationShowing: Boolean,
+    mirrorUp: Boolean,
+    foreground: Boolean,
+): Boolean {
+    if (recordingOrPaused) return true
+    if (presentationShowing) return true
+    return mirrorUp && foreground
 }

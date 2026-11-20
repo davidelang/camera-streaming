@@ -123,3 +123,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-camera-unavailable-20261120-0034-plan.md
 - Work: the camera gate names why the camera is unavailable, and Allow camera or Open settings only for permission. A wireless cast or cable mirror no longer keeps the camera after the app leaves; a take or a showing presentation still does.
+
+## 2026-11-20 - camera cast pending work
+
+- Approved plan: sandbox/plans/camera-cast-pending-20261120-0148-plan.md
+- Work: preview is the recorded frame, top-right and uncropped; orange dot on the phone picture; LFS-safe translation check; DESIGN.md sentences; manual translations; play-bundle.aab symlink. Recorder waits on a CameraX probe David runs.

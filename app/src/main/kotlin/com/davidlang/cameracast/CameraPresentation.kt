@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.Display
+import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -26,7 +27,7 @@ class CameraPresentation(context: Context, display: Display) : Presentation(cont
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val root = FrameLayout(context)
         val picture = ImageView(context)
-        picture.scaleType = ImageView.ScaleType.CENTER_CROP
+        picture.scaleType = ImageView.ScaleType.FIT_CENTER
         val cover = View(context)
         cover.setBackgroundColor(Color.BLACK)
         cover.visibility = View.GONE
@@ -39,13 +40,44 @@ class CameraPresentation(context: Context, display: Display) : Presentation(cont
         setContentView(root)
         image = picture
         blank = cover
+        root.viewTreeObserver.addOnGlobalLayoutListener { placePicture() }
     }
 
     fun setFrame(bitmap: Bitmap) {
         val previous = frame
         frame = bitmap
         image?.setImageBitmap(bitmap)
+        placePicture()
         if (previous != null && previous != bitmap) previous.recycle()
+    }
+
+    /** Top-right, the bitmap's own aspect, nothing clipped. No orange dot. */
+    private fun placePicture() {
+        val picture = image ?: return
+        val bmp = frame ?: return
+        val parent = picture.parent as? View ?: return
+        val fullW = parent.width
+        val fullH = parent.height
+        if (fullW == 0 || fullH == 0 || bmp.width <= 0 || bmp.height <= 0) return
+        val rect = framedPicture(
+            fullW,
+            fullH,
+            bmp.width.toFloat() / bmp.height.toFloat(),
+            column = 0,
+            landscape = fullW >= fullH,
+            fullScreen = true,
+        )
+        val width = rect.width().coerceAtLeast(1)
+        val height = rect.height().coerceAtLeast(1)
+        val lp = picture.layoutParams as FrameLayout.LayoutParams
+        val gravity = Gravity.TOP or Gravity.RIGHT
+        if (lp.width != width || lp.height != height || lp.gravity != gravity) {
+            lp.width = width
+            lp.height = height
+            lp.gravity = gravity
+            lp.setMargins(0, 0, 0, 0)
+            picture.layoutParams = lp
+        }
     }
 
     fun setBlank(on: Boolean) {

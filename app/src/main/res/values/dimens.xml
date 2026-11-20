@@ -2,4 +2,6 @@
 <resources>
     <dimen name="overlay_column">104dp</dimen>
     <dimen name="overlay_button_height">48dp</dimen>
+    <dimen name="orange_dot">12dp</dimen>
+    <dimen name="orange_dot_inset">8dp</dimen>
 </resources>

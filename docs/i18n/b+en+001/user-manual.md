@@ -1,0 +1,92 @@
+# Camera Cast
+
+Camera Cast shows the phone camera. The picture is the frame being recorded. It keeps that shape, anchored to the top and right, and nothing is clipped. With full screen off, the controls stay in the leftover band, on the left in landscape and along the bottom in portrait, in one column. They are already visible, and a double-tap does not hide them. Full screen uses the whole screen as the edges. It does not crop the picture. The controls sit in one column on top of it. Those stay hidden until you double-tap, then hide again after the time in Settings. The phone picture does not shrink when the controls open. One recording is one movie in Movies / Camera Cast.
+
+## Record and stop
+
+With full screen off, the controls are already in the blank band. With full screen on, tap the preview twice to show or hide the controls. The filled circle starts a movie from the preview and resumes after a pause. During a recording that same button is two bars, and it pauses. The square finishes the movie and stays on the preview. The next record starts a new movie.
+
+A small orange dot at the top-left of the phone picture is lit while recording, including while paused, while a separate camera screen is showing, and while a cast or cable is mirroring this phone and Camera Cast is in front. It is not lit while you are only aiming. It is not on a separate camera screen, and it is not in the movie.
+
+Exit saves an open movie, then leaves the app. From the preview, Exit leaves and does not delete a movie.
+
+Volume Up, pressed twice quickly, starts from the preview. While recording, the same double-press pauses or resumes. Hold Volume Up to stop and finish the movie. Holding Volume Up does not start a recording.
+
+The notification can pause, resume, and stop, and it opens the app.
+
+## Sync mark
+
+A recording starts with a chirp and a white flash. This is the sync mark. It does not repeat on resume.
+
+The chirp plays once from the phone speaker after the movie has started. Pause, resume, and a lens switch do not play it again. The white flash is the screen. It is not part of the saved movie. If the camera has a torch, it lights for the same moment, and that light is not drawn into the movie.
+
+## Zoom
+
+Pinch with two fingers to zoom. A short press of Volume Up zooms in. A short press of Volume Down zooms out. Volume Down pressed twice does nothing. Two fingers that do not spread do nothing.
+
+The overlay shows the current zoom as a bar. Dragging that bar does nothing. -- is a fast zoom out, - is a slow zoom out, + is a slow zoom in, and ++ is a fast zoom in.
+
+Zoom can reach the phone’s other rear lenses. A small circle at the left edge means a wider lens. A circle at the right edge means a longer lens. The circle fades after a few seconds and comes back the next time you pinch at that limit. It is not a button, and it is not part of the saved movie.
+
+## Switch camera
+
+The back camera is the default. On the back camera the overlay button says Front. On the front camera it says Back. That tap switches facing. When the phone has more than the main rear lens, those lenses are their own short buttons under it. Settings can also select the front camera.
+
+Double-tap with three fingers, with little movement, to switch toward the better lens in the last pinch direction. You can also pick a lens on the overlay.
+
+Digital zoom on the current lens works while the movie is being written. A facing change, or a lens change that cannot stay inside the current capture, is refused from Settings while frames are being written. The three-finger switch and the overlay lens control still work: they insert a short blank silent span, switch, and continue.
+
+## Pause
+
+Pause keeps the movie clock moving. The paused part of the file is blank and silent. Resume does not play a sound.
+
+The phone preview stays live during pause so you can aim. Turn on “Blank the picture while paused” in Settings to blank a screen. The file is blank during every pause either way.
+
+With that setting off, the phone and a separate camera screen both stay live. With it on, a separate camera screen goes blank and the phone stays live. With it on and no separate camera screen, the phone goes blank. A TV that is only a copy of the phone shows that blank phone.
+
+## Settings
+
+Open Settings from the overlay.
+
+Landscape lock is the default, so the preview stays landscape. Turn it off to follow the way you hold the phone.
+
+Record audio is on. If you deny the microphone, Camera Cast still records the movie and warns you once. The movie still has an audio track. That track is silent except for the chirp.
+
+Raise the volume for the sync mark is on. When the music volume is below 70 percent, Camera Cast raises it to 70 percent for the chirp and then puts the previous volume back.
+
+Recording size starts at the highest size the active camera can record. You can choose a lower cap. The movie is not scaled to a TV.
+
+Blank the picture while paused is off. Match the preview to the TV is off. Turn that on to lower the preview resolution while a separate camera picture is showing. It does not change the picture’s shape, and it does not change the saved movie. With no separate camera picture, it does nothing to the preview.
+
+The picture matches the frame being recorded. Settings does not switch that frame to 4:3.
+
+The screen stays on during preview and recording.
+
+Full screen is off. Turn it on and the picture uses the whole screen as its edges, still the recorded frame’s shape, with nothing clipped. The controls then sit on top of the picture, hidden until you double-tap. The phone picture does not shrink when the controls open.
+
+Hide the controls is on. With full screen on, they hide after 5 seconds. You can change that number of seconds. Turn hide the controls off and, in full screen, the panel stays until you double-tap. Touching a control starts the timer again. With full screen off, the controls stay in the band and do not hide.
+
+## Help
+
+Help is a list of tips. Tap a tip to read that one sentence. One button opens this manual. Help does not start or stop a recording.
+
+## On a TV
+
+Camera Cast can show the camera on another screen. The recording does not stop or pause when that screen is connected or removed. The chirp still plays from the phone speaker. It is not sent to the TV.
+
+Plug in a cable. If Android gives that screen its own picture, the TV shows the live camera in the recorded frame’s shape, anchored top-right, with nothing clipped. That picture has no controls, no lens circles, no orange dot, and no white flash. The phone still shows the live camera. The phone picture does not shrink when the controls open. The TV picture is not cropped to fill the screen.
+
+The overlay says what the TV is doing:
+
+- This phone’s screen is the picture. No extra screen is showing the camera.
+- The other screen shows the camera. The TV has its own camera picture.
+- The TV is a copy of this phone. A wireless display is mirroring the phone, including the controls.
+- This cable is not showing a separate camera picture. An external screen is connected, but Android is not giving it a separate camera picture, or that picture could not be shown.
+
+Cast, on the overlay, opens the system wireless-display or Cast settings. It is the entry for Cast, HDMI, and presentation. It does not add another way to show the picture. If that settings screen is not on the phone, the status stays on the phone-screen sentence.
+
+## About
+
+Camera Cast records the camera, not a picture of the buttons. Help is a list of short tips. About shows the app name, the version, the licenses, and a way to open this manual. Close leaves this manual.
+
+The display name is Camera Cast. This copy is in English.

@@ -41,7 +41,6 @@ import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.MeteringPointFactory
 import androidx.camera.core.MirrorMode
 import androidx.camera.core.Preview
-import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -107,7 +106,6 @@ class SessionService : LifecycleService() {
     private var active: CameraInfo? = null
     private var pendingSurface: Preview.SurfaceProvider? = null
     private var previewLimit: FrameSize? = null
-    private var previewFourByThree = false
     private var rotation = Surface.ROTATION_0
     private var phase = Phase.Idle
     private var recording: Recording? = null
@@ -336,13 +334,10 @@ class SessionService : LifecycleService() {
     }
 
     /**
-     * Asks for 16:9, or 4:3 when that setting is on. The closest ratio the camera
-     * can provide is accepted. Rebinding would drop an open take, so a change during
-     * recording waits until the preview is bound again.
+     * The recorded size changed. Rebinding would drop an open take, so a change
+     * during recording waits until the preview is bound again.
      */
-    fun updatePreviewAspect() {
-        val next = SettingsStore(this).previewFourByThree
-        if (next == previewFourByThree) return
+    fun updateRecordingPreview() {
         if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) return
         val info = active ?: return
         if (pendingSurface == null || provider == null) return
@@ -352,9 +347,6 @@ class SessionService : LifecycleService() {
     fun ensurePreview(surface: Preview.SurfaceProvider, rotation: Int) {
         pendingSurface = surface
         this.rotation = rotation
-        val preview = previewUse ?: buildPreview().also { previewUse = it }
-        preview.setSurfaceProvider(surface)
-        preview.setTargetRotation(rotation)
         val infos = provider?.availableCameraInfos ?: return
         if (infos.isEmpty()) {
             blockCamera(CameraOpenFault.NoCamera)
@@ -367,11 +359,18 @@ class SessionService : LifecycleService() {
                 return
             }
             active = info
+            val preview = buildPreview().also { previewUse = it }
+            preview.setSurfaceProvider(surface)
+            preview.setTargetRotation(rotation)
             bind(info, withVideo = false)
             if (cameraBlocked) return
             phase = Phase.Preview
             publish()
             updateNotification()
+        } else {
+            val preview = previewUse ?: buildPreview().also { previewUse = it }
+            preview.setSurfaceProvider(surface)
+            preview.setTargetRotation(rotation)
         }
     }
 
@@ -875,35 +874,44 @@ class SessionService : LifecycleService() {
     }
 
     private fun buildPreview(): Preview {
-        val fourByThree = SettingsStore(this).previewFourByThree
-        previewFourByThree = fourByThree
         val builder = Preview.Builder()
-        val selector = ResolutionSelector.Builder().setAspectRatioStrategy(
-            if (fourByThree) {
-                AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
-            } else {
-                AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
-            },
-        )
-        val limit = previewLimit
-        if (limit != null) {
-            selector.setResolutionStrategy(
-                ResolutionStrategy(
-                    Size(limit.width, limit.height),
-                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
-                ),
-            )
+        val info = active
+        val recording = if (info != null) recordingSize(info) else null
+        if (recording != null) {
+            val cap = previewLimit
+            val target = cappedRecordingBox(recording, cap)
+            val selector = ResolutionSelector.Builder()
+                .setResolutionStrategy(
+                    ResolutionStrategy(
+                        Size(target.width, target.height),
+                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
+                    ),
+                )
+                .setResolutionFilter { sizes, _ ->
+                    val frames = sizes.map { FrameSize(it.width, it.height) }
+                    orderPreviewSizes(frames, recording, cap).map { frame -> Size(frame.width, frame.height) }
+                }
+            builder.setResolutionSelector(selector.build())
         }
-        builder.setResolutionSelector(selector.build())
         return builder.build()
     }
 
-    private fun qualitySelector(info: CameraInfo, cap: FrameSize?): QualitySelector {
+    private fun recordingQualities(info: CameraInfo): List<Pair<Quality, FrameSize>> {
         val caps = Recorder.getVideoCapabilities(info)
-        val pairs = caps.getSupportedQualities(DynamicRange.SDR).mapNotNull { quality ->
+        return caps.getSupportedQualities(DynamicRange.SDR).mapNotNull { quality ->
             val size = QualitySelector.getResolution(info, quality) ?: return@mapNotNull null
             quality to FrameSize(size.width, size.height)
         }
+    }
+
+    private fun recordingSize(info: CameraInfo): FrameSize? {
+        val pairs = recordingQualities(info)
+        if (pairs.isEmpty()) return null
+        return selectRecordingSize(pairs.map { it.second }, SettingsStore(this).qualityCap)
+    }
+
+    private fun qualitySelector(info: CameraInfo, cap: FrameSize?): QualitySelector {
+        val pairs = recordingQualities(info)
         if (pairs.isEmpty()) return QualitySelector.from(Quality.HIGHEST)
         val chosen = selectRecordingSize(pairs.map { it.second }, cap)
         val quality = pairs.first { it.second == chosen }.first

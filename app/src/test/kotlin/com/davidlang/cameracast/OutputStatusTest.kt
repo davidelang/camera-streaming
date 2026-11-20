@@ -1,6 +1,8 @@
 package com.davidlang.cameracast
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OutputStatusTest {
@@ -45,5 +47,20 @@ class OutputStatusTest {
         assertEquals(null, previewCapSize(true, true, null))
         assertEquals(null, previewCapSize(true, true, FrameSize(0, 1080)))
         assertEquals(mode, previewCapSize(true, true, mode))
+    }
+
+    @Test
+    fun orangeDotMatchesRecordingPresentationAndForegroundMirror() {
+        assertFalse(orangeDotLit(false, false, false, true))
+        assertTrue(orangeDotLit(true, false, false, false))
+        assertTrue(orangeDotLit(false, true, false, false))
+        assertTrue(orangeDotLit(false, false, true, true))
+        assertFalse(orangeDotLit(false, false, true, false))
+        val cast = OutputFacts(false, true, false, false)
+        val cable = OutputFacts(false, false, true, false)
+        val shown = OutputFacts(true, true, true, false)
+        assertTrue(mirrorRouteUp(cast))
+        assertTrue(mirrorRouteUp(cable))
+        assertFalse(mirrorRouteUp(shown))
     }
 }

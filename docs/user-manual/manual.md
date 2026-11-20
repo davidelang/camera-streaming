@@ -1,10 +1,12 @@
 # Camera Cast
 
-Camera Cast shows the phone camera. The picture keeps its shape. With full screen off, the controls stay in the leftover band, on the left in landscape and along the bottom in portrait, in one column. They are already visible, and a double-tap does not hide them. Full screen fills the screen with the picture, and the controls sit in one column on top of it. Those stay hidden until you double-tap, then hide again after the time in Settings. The phone picture does not shrink when the controls open. One recording is one movie in Movies / Camera Cast.
+Camera Cast shows the phone camera. The picture is the frame being recorded. It keeps that shape, anchored to the top and right, and nothing is clipped. With full screen off, the controls stay in the leftover band, on the left in landscape and along the bottom in portrait, in one column. They are already visible, and a double-tap does not hide them. Full screen uses the whole screen as the edges. It does not crop the picture. The controls sit in one column on top of it. Those stay hidden until you double-tap, then hide again after the time in Settings. The phone picture does not shrink when the controls open. One recording is one movie in Movies / Camera Cast.
 
 ## Record and stop
 
 With full screen off, the controls are already in the blank band. With full screen on, tap the preview twice to show or hide the controls. The filled circle starts a movie from the preview and resumes after a pause. During a recording that same button is two bars, and it pauses. The square finishes the movie and stays on the preview. The next record starts a new movie.
+
+A small orange dot at the top-left of the phone picture is lit while recording, including while paused, while a separate camera screen is showing, and while a cast or cable is mirroring this phone and Camera Cast is in front. It is not lit while you are only aiming. It is not on a separate camera screen, and it is not in the movie.
 
 Exit saves an open movie, then leaves the app. From the preview, Exit leaves and does not delete a movie.
 
@@ -54,13 +56,13 @@ Raise the volume for the sync mark is on. When the music volume is below 70 perc
 
 Recording size starts at the highest size the active camera can record. You can choose a lower cap. The movie is not scaled to a TV.
 
-Blank the picture while paused is off. Match the preview to the TV is off. Turn that on to cap the preview to the TV’s current mode while a separate camera picture is showing. It does not change the saved movie. With no separate camera picture, it does nothing to the preview.
+Blank the picture while paused is off. Match the preview to the TV is off. Turn that on to lower the preview resolution while a separate camera picture is showing. It does not change the picture’s shape, and it does not change the saved movie. With no separate camera picture, it does nothing to the preview.
 
-The preview is 16:9, and Settings can switch it to 4:3.
+The picture matches the frame being recorded. Settings does not switch that frame to 4:3.
 
 The screen stays on during preview and recording.
 
-Full screen is off. Turn it on and the picture fills the screen, under the status and navigation bars. The controls then sit on top of the picture, hidden until you double-tap. The phone picture does not shrink when the controls open.
+Full screen is off. Turn it on and the picture uses the whole screen as its edges, still the recorded frame’s shape, with nothing clipped. The controls then sit on top of the picture, hidden until you double-tap. The phone picture does not shrink when the controls open.
 
 Hide the controls is on. With full screen on, they hide after 5 seconds. You can change that number of seconds. Turn hide the controls off and, in full screen, the panel stays until you double-tap. Touching a control starts the timer again. With full screen off, the controls stay in the band and do not hide.
 
@@ -72,7 +74,7 @@ Help is a list of tips. Tap a tip to read that one sentence. One button opens th
 
 Camera Cast can show the camera on another screen. The recording does not stop or pause when that screen is connected or removed. The chirp still plays from the phone speaker. It is not sent to the TV.
 
-Plug in a cable. If Android gives that screen its own picture, the TV shows the live camera full screen. That picture has no controls, no lens circles, and no white flash. The phone still shows the live camera. The phone picture does not shrink when the controls open. The TV picture stays full screen.
+Plug in a cable. If Android gives that screen its own picture, the TV shows the live camera in the recorded frame’s shape, anchored top-right, with nothing clipped. That picture has no controls, no lens circles, no orange dot, and no white flash. The phone still shows the live camera. The phone picture does not shrink when the controls open. The TV picture is not cropped to fill the screen.
 
 The overlay says what the TV is doing:
 

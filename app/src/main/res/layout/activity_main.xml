@@ -208,6 +208,17 @@
     </ScrollView>
 
     <View
+        android:id="@+id/orange_dot"
+        android:layout_width="@dimen/orange_dot"
+        android:layout_height="@dimen/orange_dot"
+        android:layout_gravity="top|left"
+        android:background="@drawable/orange_dot"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <View
         android:id="@+id/sync_flash"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity() {
     private var tipShowing = false
     private var laidFrameW = -1
     private var laidFrameH = -1
+    private var dotPlaced = false
     private var awaitingCamera = false
     private var storageWarned = false
     private var sessionAllowed = false
@@ -83,6 +84,7 @@ class MainActivity : AppCompatActivity() {
         if (!isDestroyed) {
             if (!foreground) app().session()?.noteOutput(outputKeepsCamera(facts))
             else if (sessionAllowed) ensureSession()
+            applyOrangeDot()
         }
     }
 
@@ -137,7 +139,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         app().addVisibilityListener(appVisibility)
         val preview = findViewById<PreviewView>(R.id.preview)
-        preview.scaleType = PreviewView.ScaleType.FILL_CENTER
+        preview.scaleType = PreviewView.ScaleType.FIT_CENTER
         preview.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         wireControls()
         padForSystemBars(findViewById(R.id.overlay))
@@ -464,10 +466,12 @@ class MainActivity : AppCompatActivity() {
             allow.visibility = View.GONE
         }
         if (fresh) handler.post { if (gateVisible()) releaseSession() }
+        applyOrangeDot()
     }
 
     private fun hideCameraGate() {
         findViewById<View>(R.id.camera_gate)?.visibility = View.GONE
+        applyOrangeDot()
     }
 
     private fun gateVisible(): Boolean =
@@ -612,6 +616,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.blackout).visibility = if (blank == BlankScreen.Phone) View.VISIBLE else View.GONE
         presentation?.setBlank(blank == BlankScreen.Presentation)
         findViewById<TextView>(R.id.output_text).text = outputSentence(chooseOutput(facts))
+        applyOrangeDot()
         if (snapshot.phase == Phase.Idle) {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
@@ -953,6 +958,7 @@ class MainActivity : AppCompatActivity() {
         scaler.translationX = 0f
         scaler.translationY = 0f
         placeOverlay(overlay, fullW, fullH, picture, column, landscape, fullScreen)
+        placeOrangeDot(picture)
         val wider = findViewById<View>(R.id.hint_wider)
         val longer = findViewById<View>(R.id.hint_longer)
         wider.translationX = picture.left.toFloat()
@@ -966,7 +972,7 @@ class MainActivity : AppCompatActivity() {
         val frameW = latest?.frameWidth ?: 0
         val frameH = latest?.frameHeight ?: 0
         if (frameW > 0 && frameH > 0) return frameW.toFloat() / frameH.toFloat()
-        val wide = if (SettingsStore(this).previewFourByThree) 4f / 3f else 16f / 9f
+        val wide = 16f / 9f
         return if (landscape) wide else 1f / wide
     }
 
@@ -978,29 +984,45 @@ class MainActivity : AppCompatActivity() {
         landscape: Boolean,
         fullScreen: Boolean,
     ): Rect {
-        if (fullScreen) return Rect(0, 0, fullW, fullH)
-        val safeAspect = if (aspect > 0.05f) aspect else 1f
-        if (landscape) {
-            var height = fullH
-            var width = (height * safeAspect).toInt().coerceAtLeast(1)
-            if (fullW - width < column) {
-                width = (fullW - column).coerceAtLeast(1)
-                height = (width / safeAspect).toInt().coerceIn(1, fullH)
-            }
-            if (width > fullW) width = fullW
-            val left = (fullW - width).coerceAtLeast(0)
-            val top = ((fullH - height) / 2).coerceAtLeast(0)
-            return Rect(left, top, left + width, top + height)
+        val framed = framedPicture(fullW, fullH, aspect, column, landscape, fullScreen)
+        return Rect(framed.left, framed.top, framed.right, framed.bottom)
+    }
+
+    private fun placeOrangeDot(picture: Rect) {
+        val dot = findViewById<View>(R.id.orange_dot) ?: return
+        val inset = resources.getDimensionPixelSize(R.dimen.orange_dot_inset)
+        val size = resources.getDimensionPixelSize(R.dimen.orange_dot)
+        val lp = dot.layoutParams as FrameLayout.LayoutParams
+        val left = picture.left + inset
+        val top = picture.top + inset
+        val gravity = Gravity.TOP or Gravity.LEFT
+        if (lp.width != size || lp.height != size || lp.gravity != gravity ||
+            lp.leftMargin != left || lp.topMargin != top
+        ) {
+            lp.width = size
+            lp.height = size
+            lp.gravity = gravity
+            lp.setMargins(left, top, 0, 0)
+            dot.layoutParams = lp
         }
-        var width = fullW
-        var height = (width / safeAspect).toInt().coerceAtLeast(1)
-        if (fullH - height < column) {
-            height = (fullH - column).coerceAtLeast(1)
-            width = (height * safeAspect).toInt().coerceIn(1, fullW)
+        dotPlaced = true
+        applyOrangeDot()
+    }
+
+    private fun applyOrangeDot() {
+        val dot = findViewById<View>(R.id.orange_dot) ?: return
+        if (!dotPlaced) {
+            dot.visibility = View.GONE
+            return
         }
-        if (height > fullH) height = fullH
-        val left = ((fullW - width) / 2).coerceAtLeast(0)
-        return Rect(left, 0, left + width, height)
+        val phase = latest?.phase ?: Phase.Preview
+        val lit = !gateVisible() && orangeDotLit(
+            phase == Phase.Recording || phase == Phase.Paused,
+            facts.presentationShowing,
+            mirrorRouteUp(facts),
+            app().isForeground(),
+        )
+        dot.visibility = if (lit) View.VISIBLE else View.GONE
     }
 
     private fun placeOverlay(
@@ -1217,7 +1239,7 @@ class MainActivity : AppCompatActivity() {
         presentationMode = mode
         val storedCap = SettingsStore(this).capPreviewToDisplay
         service?.updatePreviewCap(previewCapSize(storedCap, facts.presentationShowing, presentationMode))
-        service?.updatePreviewAspect()
+        applyOrangeDot()
         if (changed) {
             latest?.let { render(it) }
             findViewById<TextView>(R.id.output_text)?.text = outputSentence(chooseOutput(facts))

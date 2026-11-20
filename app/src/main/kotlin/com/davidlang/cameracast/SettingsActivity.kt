@@ -84,13 +84,6 @@ class SettingsActivity : AppCompatActivity() {
         previewCap.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).capPreviewToDisplay = checked
         }
-        val fourByThree = findViewById<SwitchCompat>(R.id.preview_four_by_three)
-        fourByThree.text = S("4:3 preview")
-        fourByThree.isChecked = store.previewFourByThree
-        fourByThree.setOnCheckedChangeListener { _, checked ->
-            SettingsStore(this).previewFourByThree = checked
-            service?.updatePreviewAspect()
-        }
         val fullScreen = findViewById<SwitchCompat>(R.id.full_screen)
         fullScreen.text = S("Full screen")
         fullScreen.isChecked = store.fullScreen
@@ -161,6 +154,7 @@ class SettingsActivity : AppCompatActivity() {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (ignoreSpinner) return
                 SettingsStore(this@SettingsActivity).qualityCap = caps[position]
+                service?.updateRecordingPreview()
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit

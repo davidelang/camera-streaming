@@ -320,14 +320,21 @@ def write_entries(path: Path, entries: list[dict]) -> None:
 def head_texts(path: Path) -> dict[str, str]:
     rel = path.relative_to(ROOT).as_posix()
     try:
+        # git show returns the Git LFS pointer. --filters smudges it to the catalog JSON.
         raw = subprocess.check_output(
-            ["git", "show", f"HEAD:{rel}"],
+            ["git", "cat-file", "--filters", f"HEAD:{rel}"],
             cwd=ROOT,
             stderr=subprocess.DEVNULL,
         )
     except subprocess.CalledProcessError:
         return {}
-    data = json.loads(raw.decode("utf-8"))
+    text = raw.decode("utf-8")
+    if text.startswith("version https://git-lfs.github.com/spec/v1"):
+        return {}
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return {}
     if not isinstance(data, list):
         return {}
     return {item["key"]: item.get("text", "") for item in data if "key" in item}
