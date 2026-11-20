@@ -138,6 +138,14 @@ class FrameFan {
         postAndWait { draw(black = true, preview = false, encoder = true) }
     }
 
+    /** One black encoder frame, then hold, with no camera frame between them. */
+    fun blackThenHold() {
+        postAndWait {
+            draw(black = true, preview = false, encoder = true)
+            encoderHold = true
+        }
+    }
+
     private fun postAndWait(block: () -> Unit) {
         val created = handler ?: return
         val latch = CountDownLatch(1)

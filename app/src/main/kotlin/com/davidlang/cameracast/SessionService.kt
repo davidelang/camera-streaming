@@ -386,10 +386,18 @@ class SessionService : LifecycleService() {
         val degrees = displayDegrees(rotation)
         if (takeLive || openingTake) {
             val front = active != null && facingOf(active!!) == CameraSelector.LENS_FACING_FRONT
-            fan?.setTurns(
-                videoQuarterTurns(sensorOrientation, degrees, front),
-                encoderExtraTurns(startDisplayDegrees, degrees),
-            )
+            val previewTurns = videoQuarterTurns(sensorOrientation, degrees, front)
+            if (takeLive && rotationNeedsNewPart(startDisplayDegrees, degrees)) {
+                val info = active
+                val size = takeSize
+                if (info != null && size != null) {
+                    fan?.setTurns(previewTurns, 0)
+                    startDisplayDegrees = degrees
+                    take?.rollForOrientation(specFor(info, size))
+                    return
+                }
+            }
+            fan?.setTurns(previewTurns, encoderExtraTurns(startDisplayDegrees, degrees))
             return
         }
         previewUse?.setTargetRotation(rotation)
@@ -569,6 +577,7 @@ class SessionService : LifecycleService() {
         if (partEnd != TakeEnd.Switch) return
         val previous = takeSize
         if (sameRecordingSize(previous, nextSize)) {
+            take?.markSettings(specFor(info, nextSize))
             take?.beginReopen()
             reopen(info, nextSize)
             return

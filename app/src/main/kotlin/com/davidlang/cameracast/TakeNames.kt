@@ -238,10 +238,30 @@ fun videoQuarterTurns(sensorOrientation: Int, displayDegrees: Int, front: Boolea
     return (degrees / 90) % 4
 }
 
-/** 180 from the start stays upright in the same frame. 90 does not change the coded size. */
+/** 180 from the start stays upright in the same frame. 90 and 270 need a new part. */
 fun encoderExtraTurns(startDisplayDegrees: Int, currentDisplayDegrees: Int): Int {
-    val delta = (((currentDisplayDegrees - startDisplayDegrees) % 360) + 360) % 360
+    val delta = displayDelta(startDisplayDegrees, currentDisplayDegrees)
     return if (delta == 180) 2 else 0
+}
+
+fun rotationNeedsNewPart(startDisplayDegrees: Int, currentDisplayDegrees: Int): Boolean {
+    val delta = displayDelta(startDisplayDegrees, currentDisplayDegrees)
+    return delta == 90 || delta == 270
+}
+
+fun displayDelta(startDisplayDegrees: Int, currentDisplayDegrees: Int): Int {
+    return (((currentDisplayDegrees - startDisplayDegrees) % 360) + 360) % 360
+}
+
+/** Early samples before the file opens, restamped so the part clock starts at zero. */
+fun restampedVideoPts(frames: Int, frameUs: Long): LongArray {
+    val step = frameUs.coerceAtLeast(1L)
+    return LongArray(frames.coerceAtLeast(0)) { index -> index * step }
+}
+
+fun restampedAudioPts(frames: Int, sampleRate: Int): LongArray {
+    val rate = sampleRate.coerceAtLeast(1)
+    return LongArray(frames.coerceAtLeast(0)) { index -> index * 1024L * 1_000_000L / rate }
 }
 
 fun orientedSize(size: FrameSize, quarterTurns: Int): FrameSize {

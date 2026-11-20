@@ -95,6 +95,10 @@ class TakeRecorder(
     private var pauseFramePending = false
     private var pauseVideoReady = false
     private var pauseAudioReady = false
+    private var pauseSilencePending = false
+    private var pauseSkipAudio = 0
+    private var audioFed = 0
+    private var audioAccepted = 0
     private var pauseFrameBytes = -1
     private var pauseUsSeen = -1L
     private var shiftAfterPauseFrame = false
@@ -165,10 +169,11 @@ class TakeRecorder(
                 latch.countDown()
                 return@post
             }
+            audioHold = true
+            dropQueuedPcm()
             split = if (known) {
                 pauseSplit = true
                 inFilePause = false
-                audioHold = true
                 fan?.setEncoderHold(true)
                 beginEnd(rollAfter = false, finishAfter = false, pauseAfter = true)
                 true
@@ -178,11 +183,10 @@ class TakeRecorder(
                 pauseFramePending = true
                 pauseVideoReady = false
                 pauseAudioReady = false
+                pauseSilencePending = true
                 pauseFrameBytes = -1
-                fan?.setEncoderHold(false)
-                fan?.renderBlackOnce()
-                fan?.setEncoderHold(true)
-                audioHold = true
+                fan?.blackThenHold()
+                pauseSkipAudio = (audioFed - audioAccepted).coerceAtLeast(0)
                 feedSilence()
                 false
             }
@@ -257,6 +261,38 @@ class TakeRecorder(
             latch.countDown()
         }
         latch.await(1500, TimeUnit.MILLISECONDS)
+    }
+
+    /** A 90° or 270° turn cannot stay upright in this coded size, so the next part starts. */
+    fun rollForOrientation(next: TakeSpec) {
+        val loop = handler ?: return
+        loop.post {
+            if (finishing) return@post
+            spec = next
+            if (ending) return@post
+            gapForNext = 0L
+            lostForNext = false
+            beginEnd(rollAfter = true, finishAfter = false, pauseAfter = false)
+        }
+    }
+
+    /** Same-size lens change stays in this part and records the new settings note. */
+    fun markSettings(next: TakeSpec) {
+        val loop = handler ?: return
+        loop.post {
+            spec = next
+            val note = settingsMarker(
+                videoBps,
+                autoBitrateMode(next.bitrateMode),
+                next.rateControl,
+                tool,
+                next.lens,
+                audioBps,
+            )
+            if (note == lastSettings) return@post
+            lastSettings = note
+            current?.markers?.add(OtioMarker(videoOrdinal.coerceAtLeast(0L), note))
+        }
     }
 
     fun rollForLimit() {
@@ -450,10 +486,9 @@ class TakeRecorder(
         writer.start()
         mux = writer
         muxLive = true
-        videoOrdinal = 0L
         videoShift = 0L
-        audioSamples = 0L
         audioShift = 0L
+        restampEarly()
         lastVideoPts = 0L
         lastAudioPts = 0L
         val settings = settingsMarker(videoBps, autoBitrateMode(take.bitrateMode), take.rateControl, tool, take.lens, audioBps)
@@ -619,7 +654,13 @@ class TakeRecorder(
     }
 
     private fun acceptAudio(bytes: ByteArray) {
-        if (inFilePause) pauseAudioReady = true
+        audioAccepted += 1
+        if (pauseSkipAudio > 0) {
+            pauseSkipAudio -= 1
+        } else if (pauseSilencePending && inFilePause) {
+            pauseSilencePending = false
+            pauseAudioReady = true
+        }
         val pts = audioSamples * 1_000_000L / Chirp.SAMPLE_RATE + audioShift
         audioSamples += 1024
         if (pts > lastAudioPts) lastAudioPts = pts
@@ -678,6 +719,29 @@ class TakeRecorder(
         return (System.nanoTime() - pauseStartNs) / 1_000L
     }
 
+    private fun dropQueuedPcm() {
+        synchronized(sync) { pcmQueue.clear() }
+    }
+
+    private fun restampEarly() {
+        val videoPts = restampedVideoPts(earlyVideo.size, frameUs)
+        val videos = ArrayDeque<Triple<ByteArray, Long, Boolean>>()
+        earlyVideo.forEachIndexed { index, sample ->
+            videos.add(Triple(sample.first, videoPts[index], sample.third))
+        }
+        earlyVideo.clear()
+        earlyVideo.addAll(videos)
+        videoOrdinal = videos.size.toLong()
+        val audioPts = restampedAudioPts(earlyAudio.size, Chirp.SAMPLE_RATE)
+        val audios = ArrayDeque<Pair<ByteArray, Long>>()
+        earlyAudio.forEachIndexed { index, sample ->
+            audios.add(sample.first to audioPts[index])
+        }
+        earlyAudio.clear()
+        earlyAudio.addAll(audios)
+        audioSamples = audios.size.toLong() * 1024L
+    }
+
     private fun beginNextPart(take: TakeSpec) {
         val next = onNextSpec(take)
         spec = next
@@ -687,7 +751,10 @@ class TakeRecorder(
     private fun feedSilence() {
         val codec = audio ?: return
         val zeros = ShortArray(1024)
-        synchronized(sync) { pcmQueue.add(zeros) }
+        synchronized(sync) {
+            pcmQueue.clear()
+            pcmQueue.add(zeros)
+        }
         val index = try {
             codec.dequeueInputBuffer(0)
         } catch (_: Exception) {
@@ -737,6 +804,7 @@ class TakeRecorder(
         buffer.put(data)
         val pts = audioSamples * 1_000_000L / Chirp.SAMPLE_RATE + audioShift
         codec.queueInputBuffer(index, 0, data.size, pts, 0)
+        audioFed += 1
     }
 
     private fun startAudio(take: TakeSpec, digital: Boolean) {
@@ -780,7 +848,7 @@ class TakeRecorder(
                 }
                 index += frame.size
                 synchronized(sync) {
-                    if (bufferAudio || pcmQueue.size < 64) pcmQueue.add(frame.copyOf())
+                    if (!audioHold && (bufferAudio || pcmQueue.size < 64)) pcmQueue.add(frame.copyOf())
                 }
             }
         }, "CameraCastAudio")
@@ -903,6 +971,9 @@ class TakeRecorder(
     private fun releaseCodecs() {
         videoReady = false
         audioReady = false
+        audioFed = 0
+        audioAccepted = 0
+        pauseSkipAudio = 0
         fan?.detachEncoder()
         try {
             video?.stop()
