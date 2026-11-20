@@ -7,6 +7,7 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaRecorder
+import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import java.nio.ByteBuffer
@@ -75,6 +76,7 @@ class TakeRecorder(
     private var audioSamples = 0L
     private var audioShift = 0L
     private var dropKick = true
+    private var awaitSync = true
     private var videoReady = false
     private var audioReady = false
     private var muxLive = false
@@ -389,6 +391,7 @@ class TakeRecorder(
         codec.start()
         fan?.attachEncoder(surface, take.size.width, take.size.height)
         dropKick = true
+        awaitSync = true
         fan?.renderBlackOnce()
         val audioCodec = MediaCodec.createEncoderByType("audio/mp4a-latm")
         audio = audioCodec
@@ -626,9 +629,17 @@ class TakeRecorder(
     }
 
     private fun acceptVideo(bytes: ByteArray, key: Boolean) {
-        if (dropKick) {
-            dropKick = false
-            return
+        when (partVideoAdmit(dropKick, awaitSync, key)) {
+            PartVideoAdmit.DropKick -> {
+                dropKick = false
+                requestSyncFrame()
+                return
+            }
+            PartVideoAdmit.WaitForSync -> {
+                requestSyncFrame()
+                return
+            }
+            PartVideoAdmit.Write -> awaitSync = false
         }
         val sample = lengthPrefixedSample(bytes)
         val pts = videoOrdinal * frameUs + videoShift
@@ -884,7 +895,8 @@ class TakeRecorder(
         val take = spec
         val record = current
         if (record != null) {
-            record.durationUs = maxOf(lastVideoPts, lastAudioPts, frameUs)
+            val mediaEnd = mux?.mediaEndUs() ?: maxOf(lastVideoPts, lastAudioPts)
+            record.durationUs = partDurationUs(mediaEnd, frameUs)
             nextStartUs += record.durationUs
             records.add(record)
         }
@@ -908,6 +920,7 @@ class TakeRecorder(
             rolling = false
             bufferAudio = false
             dropKick = true
+            awaitSync = true
             try {
                 beginNextPart(take)
             } catch (_: Exception) {
@@ -1025,6 +1038,16 @@ class TakeRecorder(
         return out
     }
 
+    private fun requestSyncFrame() {
+        val codec = video ?: return
+        try {
+            val params = Bundle()
+            params.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0)
+            codec.setParameters(params)
+        } catch (_: Exception) {
+        }
+    }
+
     private fun rateMode(mode: String): Int = when (mode) {
         "cbr" -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
         "cq" -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ
@@ -1043,3 +1066,15 @@ class TakeRecorder(
         var durationUs: Long = 0L,
     )
 }
+
+/** Kick is dropped. The first sample written is a sync sample. */
+internal enum class PartVideoAdmit { DropKick, WaitForSync, Write }
+
+internal fun partVideoAdmit(dropKick: Boolean, awaitSync: Boolean, key: Boolean): PartVideoAdmit {
+    if (dropKick) return PartVideoAdmit.DropKick
+    if (awaitSync && !key) return PartVideoAdmit.WaitForSync
+    return PartVideoAdmit.Write
+}
+
+/** Last sample PTS plus its duration, including a stretched pause. At least one frame. */
+internal fun partDurationUs(mediaEndUs: Long, frameUs: Long): Long = maxOf(mediaEndUs, frameUs)

@@ -237,6 +237,53 @@ class RecorderPlanTest {
         assertTrue(held in 2_000..2_100)
         assertTrue(boxesFit(out.toByteArray()))
     }
+
+    @Test
+    fun eachPartStartsOnASyncSample() {
+        assertEquals(PartVideoAdmit.DropKick, partVideoAdmit(dropKick = true, awaitSync = true, key = true))
+        assertEquals(PartVideoAdmit.WaitForSync, partVideoAdmit(dropKick = false, awaitSync = true, key = false))
+        assertEquals(PartVideoAdmit.Write, partVideoAdmit(dropKick = false, awaitSync = true, key = true))
+        assertEquals(PartVideoAdmit.Write, partVideoAdmit(dropKick = false, awaitSync = false, key = false))
+    }
+
+    @Test
+    fun stoppedPauseStaysInThePartDuration() {
+        val out = MemOut()
+        val mp4 = FragmentedMp4(out)
+        mp4.configure(
+            width = 320,
+            height = 240,
+            frameRate = 30,
+            rotationDegrees = 0,
+            codec = "h264",
+            videoCsd = videoConfig("h264", byteArrayOf(0x67, 0x42), null),
+            audioCsd = aacAudioSpecificConfig(48_000, 1),
+            audioDelaySamples = 0,
+            sampleRate = 48_000,
+            tool = "c2.qti.avc.encoder (H.264)",
+            location = null,
+            firstFrameTimeUs = 0L,
+            creationUnixMs = 1_763_000_000_000L,
+        )
+        mp4.start()
+        val frameUs = 1_000_000L / 30
+        val frame = lengthPrefixedSample(byteArrayOf(0x65, 0x11))
+        mp4.writeVideo(frame, 0L, true)
+        mp4.writeVideo(frame, frameUs, false)
+        mp4.writeAudio(byteArrayOf(0x21), 0L)
+        mp4.writeAudio(byteArrayOf(0x21), 21_333L)
+        assertEquals(frameUs + frameUs, mp4.mediaEndUs())
+        mp4.stretchOpen(2_000_000L, 2_000_000L)
+        assertEquals(frameUs + 2_000_000L, mp4.mediaEndUs())
+        assertEquals(frameUs + 2_000_000L, partDurationUs(mp4.mediaEndUs(), frameUs))
+        mp4.checkpoint()
+        assertEquals(frameUs + 2_000_000L, mp4.mediaEndUs())
+        mp4.stretchOpen(3_000_000L, 3_000_000L)
+        assertEquals(frameUs + 3_000_000L, mp4.mediaEndUs())
+        assertEquals(frameUs + 3_000_000L, partDurationUs(mp4.mediaEndUs(), frameUs))
+        assertEquals(frameUs, partDurationUs(0L, frameUs))
+        assertTrue(boxesFit(out.toByteArray()))
+    }
 }
 
 private class MemOut : Mp4Out {

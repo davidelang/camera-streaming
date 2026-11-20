@@ -133,3 +133,8 @@
 
 - Approved plan: sandbox/plans/camera-cast-recorder-20261120-0551-plan.md
 - Work: in-place fragmented MP4 at the recording size, Camera2 when that camera and size miss, OTIO and sync WAV, timecode and encoding-tool tag, and the file, split, codec, GPS, and orientation settings. No device and no Play data-safety form.
+
+## 2026-11-20 - recorder sync start and pause timeline
+
+- Approved plan: sandbox/plans/camera-cast-recorder-fix-20261120-0813-plan.md
+- Work: each part's first written video sample is a sync frame after the black kick is dropped, and a stop during an in-file pause keeps that stretched span in the part duration the .otio uses.

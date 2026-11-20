@@ -132,6 +132,9 @@ class FragmentedMp4(private val out: Mp4Out) {
 
     fun bytesWritten(): Long = out.position()
 
+    /** PTS plus duration of the last video and audio samples, after stretchOpen. */
+    fun mediaEndUs(): Long = synchronized(lock) { sampleEndUs() }
+
     private fun queue(list: ArrayList<Sample>, videoTrack: Boolean, data: ByteArray, ptsUs: Long, flags: Int) {
         val pts = ptsUs.coerceAtLeast(0L)
         val previous = if (videoTrack) lastVideo else lastAudio
@@ -240,11 +243,14 @@ class FragmentedMp4(private val out: Mp4Out) {
         }
     }
 
-    private fun patchEdit() {
+    private fun sampleEndUs(): Long {
         val openVideo = lastVideo?.let { it.ptsUs + it.durationUs } ?: 0L
         val openAudio = lastAudio?.let { it.ptsUs + it.durationUs } ?: 0L
-        val endUs = maxOf(lastWrittenVideoUs, lastWrittenAudioUs, openVideo, openAudio)
-        val ms = (endUs / 1000L).toInt()
+        return maxOf(lastWrittenVideoUs, lastWrittenAudioUs, openVideo, openAudio)
+    }
+
+    private fun patchEdit() {
+        val ms = (sampleEndUs() / 1000L).toInt()
         if (elstAt >= 0 && ms > 0) patchU32(elstAt, ms)
     }
 
