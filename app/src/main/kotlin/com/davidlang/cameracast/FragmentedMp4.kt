@@ -28,6 +28,10 @@ class FragmentedMp4(private val out: Mp4Out) {
     private var timecodeWritten = false
     private val lock = Any()
     private var elstAt = -1L
+    private var videoTailAt = -1L
+    private var audioTailAt = -1L
+    private var videoTailPts = 0L
+    private var audioTailPts = 0L
     private var fragmentOpenedUs = 0L
     private var lastWrittenVideoUs = 0L
     private var lastWrittenAudioUs = 0L
@@ -96,12 +100,24 @@ class FragmentedMp4(private val out: Mp4Out) {
         }
     }
 
+    /**
+     * The open pause sample, or the one already sealed, covers [videoUs] and [audioUs].
+     * A later checkpoint keeps that length in the edit list.
+     */
+    fun stretchOpen(videoUs: Long, audioUs: Long) {
+        synchronized(lock) {
+            if (videoUs > 0L) stretchTrack(video = true, durationUs = videoUs)
+            if (audioUs > 0L) stretchTrack(video = false, durationUs = audioUs)
+        }
+    }
+
     /** Writes every queued sample, including the latest, so a sync can keep it. */
     fun checkpoint() {
         synchronized(lock) {
             closeOpen(video, true)
             closeOpen(audio, false)
             flush()
+            patchEdit()
         }
     }
 
@@ -110,14 +126,7 @@ class FragmentedMp4(private val out: Mp4Out) {
             closeOpen(video, true)
             closeOpen(audio, false)
             flush()
-            val endUs = maxOf(lastWrittenVideoUs, lastWrittenAudioUs)
-            val ms = (endUs / 1000L).toInt().coerceAtLeast(0)
-            if (elstAt >= 0 && ms > 0) {
-                val end = out.position()
-                out.seek(elstAt)
-                out.write(be32(ms))
-                out.seek(end)
-            }
+            patchEdit()
         }
     }
 
@@ -179,7 +188,9 @@ class FragmentedMp4(private val out: Mp4Out) {
             timecodeWritten = true
         }
         if (tracks.isEmpty()) return
+        val moofStart = out.position()
         val moof = moof(tracks)
+        noteTailOffsets(moofStart, tracks)
         val mdatBody = ByteArray(tracks.sumOf { run -> run.pieces.sumOf { it.data.size } })
         var pos = 0
         for (run in tracks) {
@@ -191,6 +202,57 @@ class FragmentedMp4(private val out: Mp4Out) {
         out.write(moof)
         out.write(box("mdat", mdatBody))
         sequence++
+    }
+
+    private fun stretchTrack(video: Boolean, durationUs: Long) {
+        val dur = durationUs.coerceAtLeast(1L)
+        val open = if (video) lastVideo else lastAudio
+        if (open != null) {
+            val stretched = open.copy(durationUs = dur)
+            if (video) lastVideo = stretched else lastAudio = stretched
+            return
+        }
+        val at = if (video) videoTailAt else audioTailAt
+        if (at < 0L) return
+        val units = if (video) dur.coerceAtMost(0x7FFFFFFFL).toInt() else usToSamples(dur).coerceIn(1L, 0x7FFFFFFFL).toInt()
+        patchU32(at, units)
+        val pts = if (video) videoTailPts else audioTailPts
+        val end = pts + dur
+        if (video) {
+            if (end > lastWrittenVideoUs) lastWrittenVideoUs = end
+        } else if (end > lastWrittenAudioUs) {
+            lastWrittenAudioUs = end
+        }
+    }
+
+    private fun noteTailOffsets(moofStart: Long, tracks: List<TrackRun>) {
+        var rel = 24
+        for (run in tracks) {
+            val n = run.pieces.size
+            if (n > 0 && run.trackId == 1) {
+                videoTailAt = moofStart + rel + 64 + (n - 1) * 12
+                videoTailPts = video.lastOrNull()?.ptsUs ?: videoTailPts
+            } else if (n > 0 && run.trackId == 2) {
+                audioTailAt = moofStart + rel + 64 + (n - 1) * 12
+                audioTailPts = audio.lastOrNull()?.ptsUs ?: audioTailPts
+            }
+            rel += 64 + n * 12
+        }
+    }
+
+    private fun patchEdit() {
+        val openVideo = lastVideo?.let { it.ptsUs + it.durationUs } ?: 0L
+        val openAudio = lastAudio?.let { it.ptsUs + it.durationUs } ?: 0L
+        val endUs = maxOf(lastWrittenVideoUs, lastWrittenAudioUs, openVideo, openAudio)
+        val ms = (endUs / 1000L).toInt()
+        if (elstAt >= 0 && ms > 0) patchU32(elstAt, ms)
+    }
+
+    private fun patchU32(at: Long, value: Int) {
+        val end = out.position()
+        out.seek(at)
+        out.write(be32(value))
+        out.seek(end)
     }
 
     private fun audioPiece(sample: Sample): Piece {

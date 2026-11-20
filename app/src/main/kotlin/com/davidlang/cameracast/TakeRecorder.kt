@@ -48,6 +48,8 @@ class TakeRecorder(
     private val context: Context,
     private val onPaddingEncoder: (String) -> Unit,
     private val onPartUri: (String) -> Unit,
+    private val onNextSpec: (TakeSpec) -> TakeSpec,
+    private val endOfTake: () -> TakeEnd?,
 ) {
     private val frameUs: Long
         get() = 1_000_000L / fps.coerceAtLeast(1)
@@ -88,7 +90,11 @@ class TakeRecorder(
     @Volatile private var bufferAudio = false
     private val pcmQueue = ArrayDeque<ShortArray>()
     private var pauseSplit = false
+    private var inFilePause = false
+    private var pauseStartNs = 0L
     private var pauseFramePending = false
+    private var pauseVideoReady = false
+    private var pauseAudioReady = false
     private var pauseFrameBytes = -1
     private var pauseUsSeen = -1L
     private var shiftAfterPauseFrame = false
@@ -147,20 +153,31 @@ class TakeRecorder(
     }
 
     fun holdForPause(): Boolean {
+        if (endOfTake() != TakeEnd.Pause) return false
         val take = spec ?: return false
         val known = encoder.isNotEmpty() && encoder in take.paddingEncoders
         val loop = handler ?: return known
         val latch = CountDownLatch(1)
         var split = known
         loop.post {
+            if (endOfTake() != TakeEnd.Pause) {
+                split = false
+                latch.countDown()
+                return@post
+            }
             split = if (known) {
                 pauseSplit = true
+                inFilePause = false
                 audioHold = true
                 fan?.setEncoderHold(true)
                 beginEnd(rollAfter = false, finishAfter = false, pauseAfter = true)
                 true
             } else {
+                inFilePause = true
+                pauseStartNs = System.nanoTime()
                 pauseFramePending = true
+                pauseVideoReady = false
+                pauseAudioReady = false
                 pauseFrameBytes = -1
                 fan?.setEncoderHold(false)
                 fan?.renderBlackOnce()
@@ -193,6 +210,11 @@ class TakeRecorder(
                     partClosedForPause = false
                     beginEncoders(take)
                 }
+            } else if (overPauseBudget(gap)) {
+                inFilePause = false
+                audioHold = false
+                fan?.setEncoderHold(false)
+                rememberAndRoll(gap)
             } else {
                 pendingPauseUs = gap
                 pauseUsSeen = gap
@@ -200,7 +222,7 @@ class TakeRecorder(
                     shiftAfterPauseFrame = true
                 } else {
                     applyPauseShift(gap)
-                    considerBudget()
+                    inFilePause = false
                 }
                 audioHold = false
                 fan?.setEncoderHold(false)
@@ -220,9 +242,14 @@ class TakeRecorder(
 
     /** Different picture size. Audio is queued across the new part; the timeline has no gap. */
     fun rollForSize(next: TakeSpec) {
+        if (endOfTake() != TakeEnd.Switch) return
         val loop = handler ?: return
         val latch = CountDownLatch(1)
         loop.post {
+            if (endOfTake() != TakeEnd.Switch) {
+                latch.countDown()
+                return@post
+            }
             spec = next
             gapForNext = 0L
             lostForNext = false
@@ -260,6 +287,13 @@ class TakeRecorder(
         }
         doneCallback = done
         loop.post {
+            if (endOfTake() != TakeEnd.Finish) {
+                val callback = doneCallback
+                doneCallback = null
+                callback?.invoke(false)
+                return@post
+            }
+            coverPauseForSeal(stopping = true)
             finishing = true
             beginEnd(rollAfter = false, finishAfter = true, pauseAfter = false)
         }
@@ -272,6 +306,7 @@ class TakeRecorder(
         loop.post {
             finishing = false
             try {
+                coverPauseForSeal(stopping = true)
                 mux?.checkpoint()
                 movie?.force()
             } catch (_: Exception) {
@@ -453,6 +488,12 @@ class TakeRecorder(
 
     private val syncTick = object : Runnable {
         override fun run() {
+            val split = try {
+                coverPauseForSeal(stopping = false)
+            } catch (_: Exception) {
+                false
+            }
+            if (split) return
             try {
                 mux?.checkpoint()
                 movie?.force()
@@ -562,16 +603,23 @@ class TakeRecorder(
         if (writer == null) earlyVideo.add(Triple(sample, pts, key)) else writer.writeVideo(sample, pts, key)
         if (pauseFramePending) {
             pauseFramePending = false
+            pauseVideoReady = true
             pauseFrameBytes = sample.size
             if (shiftAfterPauseFrame) {
                 shiftAfterPauseFrame = false
-                applyPauseShift(pendingPauseUs)
-                considerBudget()
+                if (overPauseBudget(pendingPauseUs)) {
+                    inFilePause = false
+                    rememberAndRoll(pendingPauseUs)
+                } else {
+                    applyPauseShift(pendingPauseUs)
+                    inFilePause = false
+                }
             }
         }
     }
 
     private fun acceptAudio(bytes: ByteArray) {
+        if (inFilePause) pauseAudioReady = true
         val pts = audioSamples * 1_000_000L / Chirp.SAMPLE_RATE + audioShift
         audioSamples += 1024
         if (pts > lastAudioPts) lastAudioPts = pts
@@ -586,13 +634,54 @@ class TakeRecorder(
         audioShift += (pauseUs - audioFrame).coerceAtLeast(0L)
     }
 
-    private fun considerBudget() {
+    private fun overPauseBudget(gap: Long): Boolean {
         val bytes = pauseFrameBytes
-        val gap = pauseUsSeen
-        if (bytes < 0 || gap < 0L) return
-        pauseFrameBytes = -1
-        pauseUsSeen = -1L
-        if (!pauseFitsBudget(bytes.toLong(), videoBps, gap)) onPaddingEncoder(encoder)
+        if (bytes < 0 || gap < 0L) return false
+        return !pauseFitsBudget(bytes.toLong(), videoBps, gap)
+    }
+
+    /** The measured black frame is past F4, so this part ends and the next one starts. */
+    private fun rememberAndRoll(gap: Long) {
+        if (encoder.isNotEmpty()) onPaddingEncoder(encoder)
+        pauseSplit = false
+        gapForNext = gap
+        lostForNext = false
+        if (!ending) beginEnd(rollAfter = true, finishAfter = false, pauseAfter = false)
+    }
+
+    /**
+     * An in-file pause stays one black frame and one silent frame for the whole span.
+     * Past the F4 budget, the part ends instead and resume opens the next one.
+     * Returns true when that end has started.
+     */
+    private fun coverPauseForSeal(stopping: Boolean): Boolean {
+        if (!inFilePause || !pauseVideoReady) return false
+        val elapsed = pauseLengthUs().coerceAtLeast(frameUs)
+        if (overPauseBudget(elapsed)) {
+            if (encoder.isNotEmpty()) onPaddingEncoder(encoder)
+            inFilePause = false
+            if (!stopping) {
+                pauseSplit = true
+                gapForNext = elapsed
+                lostForNext = false
+                if (!ending) beginEnd(rollAfter = false, finishAfter = false, pauseAfter = true)
+                return true
+            }
+            return false
+        }
+        mux?.stretchOpen(elapsed, if (pauseAudioReady) elapsed else 0L)
+        return false
+    }
+
+    private fun pauseLengthUs(): Long {
+        if (pauseStartNs == 0L) return 0L
+        return (System.nanoTime() - pauseStartNs) / 1_000L
+    }
+
+    private fun beginNextPart(take: TakeSpec) {
+        val next = onNextSpec(take)
+        spec = next
+        beginEncoders(next)
     }
 
     private fun feedSilence() {
@@ -752,7 +841,7 @@ class TakeRecorder(
             bufferAudio = false
             dropKick = true
             try {
-                beginEncoders(take)
+                beginNextPart(take)
             } catch (_: Exception) {
             }
         } else if (finishing && take != null) {
@@ -767,7 +856,7 @@ class TakeRecorder(
             if (resumePending && take != null) {
                 resumePending = false
                 partClosedForPause = false
-                beginEncoders(take)
+                beginNextPart(take)
             }
         } else {
             stopAudio()

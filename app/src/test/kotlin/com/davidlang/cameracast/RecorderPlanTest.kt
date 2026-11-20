@@ -60,6 +60,10 @@ class RecorderPlanTest {
         assertEquals(listOf("h264", "hevc"), offered.map { it.codec })
         assertEquals("c2.qti.avc.encoder", offered.first().name)
         assertEquals("h264", codecOrDefault("av1", offered))
+        val cameraFit = codecsForCamera(offered, 1920, 1080, 30) { choice, _, _, _ -> choice.codec == "h264" }
+        assertEquals(listOf("h264"), cameraFit.map { it.codec })
+        assertEquals(listOf("vbr", "cbr"), rateModesOffered(setOf("cbr", "vbr", "unused")))
+        assertEquals(listOf("vbr"), rateModesOffered(emptySet()))
         assertEquals("c2.qti.avc.encoder (H.264)", encodingTool("c2.qti.avc.encoder", "h264"))
         assertFalse(encodingTool("c2.qti.avc.encoder", "h264").contains("Camera Cast"))
         val auto = autoVideoBitrate(1920, 1080, 30)
@@ -189,6 +193,41 @@ class RecorderPlanTest {
         assertTrue(ascii.contains("c2.qti.avc.encoder (H.264)"))
         assertTrue(ascii.contains("+37.4210-122.0840/"))
         assertFalse(ascii.contains("Camera Cast"))
+        assertTrue(editDurationMs(bytes) in 1..10_000)
+    }
+
+    @Test
+    fun checkpointWritesTheRealEditDuration() {
+        val out = MemOut()
+        val mp4 = FragmentedMp4(out)
+        mp4.configure(
+            width = 320,
+            height = 240,
+            frameRate = 30,
+            rotationDegrees = 0,
+            codec = "h264",
+            videoCsd = videoConfig("h264", byteArrayOf(0x67, 0x42), null),
+            audioCsd = aacAudioSpecificConfig(48_000, 1),
+            audioDelaySamples = 0,
+            sampleRate = 48_000,
+            tool = "c2.qti.avc.encoder (H.264)",
+            location = null,
+            firstFrameTimeUs = 0L,
+            creationUnixMs = 1_763_000_000_000L,
+        )
+        mp4.start()
+        assertEquals(0x7FFFFFFF, editDurationMs(out.toByteArray()))
+        val frame = lengthPrefixedSample(byteArrayOf(0x65, 0x11))
+        mp4.writeVideo(frame, 0L, true)
+        mp4.writeAudio(byteArrayOf(0x21, 0x22), 0L)
+        mp4.checkpoint()
+        val sealed = editDurationMs(out.toByteArray())
+        assertTrue(sealed in 1..10_000)
+        mp4.stretchOpen(2_000_000L, 2_000_000L)
+        mp4.checkpoint()
+        val held = editDurationMs(out.toByteArray())
+        assertTrue(held in 2_000..2_100)
+        assertTrue(boxesFit(out.toByteArray()))
     }
 }
 
@@ -208,6 +247,21 @@ private class MemOut : Mp4Out {
     }
 
     fun toByteArray(): ByteArray = data.toByteArray()
+}
+
+private fun editDurationMs(bytes: ByteArray): Int {
+    for (i in 4 until bytes.size - 16) {
+        if (bytes[i] == 'e'.code.toByte() && bytes[i + 1] == 'l'.code.toByte() &&
+            bytes[i + 2] == 's'.code.toByte() && bytes[i + 3] == 't'.code.toByte()
+        ) {
+            val at = i + 12
+            return ((bytes[at].toInt() and 0xFF) shl 24) or
+                ((bytes[at + 1].toInt() and 0xFF) shl 16) or
+                ((bytes[at + 2].toInt() and 0xFF) shl 8) or
+                (bytes[at + 3].toInt() and 0xFF)
+        }
+    }
+    return -1
 }
 
 private fun boxesFit(bytes: ByteArray): Boolean {

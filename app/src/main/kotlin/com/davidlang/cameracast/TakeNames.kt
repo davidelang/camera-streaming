@@ -130,6 +130,27 @@ fun codecsOffered(found: List<EncoderChoice>): List<EncoderChoice> {
     return listOfNotNull(h264Pick) + extras
 }
 
+/** Keeps encoders that can record this camera size and frame rate. H.264 remains if none match. */
+fun codecsForCamera(
+    offered: List<EncoderChoice>,
+    width: Int,
+    height: Int,
+    fps: Int,
+    supports: (EncoderChoice, Int, Int, Int) -> Boolean,
+): List<EncoderChoice> {
+    if (width <= 0 || height <= 0) return offered
+    val fit = offered.filter { supports(it, width, height, fps) }
+    if (fit.isNotEmpty()) return fit
+    val h264 = offered.filter { it.codec == "h264" }
+    return h264.ifEmpty { offered.take(1) }
+}
+
+/** Rate control in display order, limited to modes the encoder actually supports. */
+fun rateModesOffered(supported: Set<String>): List<String> {
+    val kept = listOf("vbr", "cbr", "cq").filter { it in supported }
+    return kept.ifEmpty { listOf("vbr") }
+}
+
 fun codecOrDefault(requested: String, offered: List<EncoderChoice>): String {
     if (offered.any { it.codec == requested }) return requested
     if (offered.any { it.codec == "h264" }) return "h264"

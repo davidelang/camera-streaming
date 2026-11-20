@@ -41,12 +41,31 @@ fun bitrateRange(codecName: String, mime: String): Pair<Int, Int> {
 }
 
 fun encoderSupportsSize(codecName: String, mime: String, width: Int, height: Int): Boolean {
+    return encoderSupportsFrame(codecName, mime, width, height, 0)
+}
+
+fun encoderSupportsFrame(codecName: String, mime: String, width: Int, height: Int, fps: Int): Boolean {
     return try {
         val info = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
             .firstOrNull { it.name == codecName } ?: return true
         val video = info.getCapabilitiesForType(mime).videoCapabilities ?: return true
-        video.isSizeSupported(width, height)
+        if (fps > 0) video.areSizeAndRateSupported(width, height, fps.toDouble()) else video.isSizeSupported(width, height)
     } catch (_: Exception) {
         true
+    }
+}
+
+fun supportedRateModes(codecName: String, mime: String): Set<String> {
+    return try {
+        val info = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
+            .firstOrNull { it.name == codecName } ?: return setOf("vbr")
+        val caps = info.getCapabilitiesForType(mime).encoderCapabilities ?: return setOf("vbr")
+        val modes = HashSet<String>()
+        if (caps.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)) modes.add("vbr")
+        if (caps.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)) modes.add("cbr")
+        if (caps.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ)) modes.add("cq")
+        modes.ifEmpty { setOf("vbr") }
+    } catch (_: Exception) {
+        setOf("vbr")
     }
 }

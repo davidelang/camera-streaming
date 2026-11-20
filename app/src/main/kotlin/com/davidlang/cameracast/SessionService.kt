@@ -468,6 +468,7 @@ class SessionService : LifecycleService() {
     fun pause() {
         if (!writingFrames()) return
         partEnd = TakeEnd.Pause
+        if (partEnd != TakeEnd.Pause) return
         holdStartNs = System.nanoTime()
         take?.holdForPause()
         phase = Phase.Paused
@@ -490,6 +491,7 @@ class SessionService : LifecycleService() {
         if (phase != Phase.Recording && phase != Phase.Paused) return
         if (phase == Phase.Finalizing) return
         partEnd = TakeEnd.Finish
+        if (partEnd != TakeEnd.Finish) return
         handler.removeCallbacks(storageTick)
         if (openingTake && !takeLive) {
             openingTake = false
@@ -564,6 +566,7 @@ class SessionService : LifecycleService() {
         }
         val nextSize = recordingSize(info) ?: return
         partEnd = TakeEnd.Switch
+        if (partEnd != TakeEnd.Switch) return
         val previous = takeSize
         if (sameRecordingSize(previous, nextSize)) {
             take?.beginReopen()
@@ -871,6 +874,8 @@ class SessionService : LifecycleService() {
             this,
             onPaddingEncoder = { name -> SettingsStore(this).rememberPadding(name) },
             onPartUri = { uri -> SettingsStore(this).rememberOpenPart(uri) },
+            onNextSpec = { current -> freshSpec(current) },
+            endOfTake = { partEnd },
         )
         store.takeInterrupted = true
         val ok = recorder.start(draw, spec)
@@ -881,6 +886,31 @@ class SessionService : LifecycleService() {
         take = recorder
         takeFps = spec.fps
         return true
+    }
+
+    /** A later part reads the preferences again. Size, lens, and the take clock stay. */
+    private fun freshSpec(current: TakeSpec): TakeSpec {
+        val store = SettingsStore(this)
+        val fix = if (store.gpsInVideo) readFix(store) else null
+        return current.copy(
+            codec = store.videoCodec,
+            bitrateMode = store.videoBitrateMode,
+            customMbps = store.videoBitrateMbps,
+            rateControl = store.rateControl,
+            audioKbps = store.audioBitrateKbps,
+            mic = recordAudio,
+            base = store.fileBase,
+            splitGb = store.splitGigabytes,
+            latitude = if (store.gpsInVideo) fix?.first ?: current.latitude else null,
+            longitude = if (store.gpsInVideo) fix?.second ?: current.longitude else null,
+            paddingEncoders = store.paddingEncoders(),
+        )
+    }
+
+    fun recordingChoice(): Pair<FrameSize, Int>? {
+        val info = active ?: return null
+        val size = recordingSize(info) ?: return null
+        return size to fpsFor(cameraId(info))
     }
 
     private fun specFor(info: CameraInfo, size: FrameSize): TakeSpec {

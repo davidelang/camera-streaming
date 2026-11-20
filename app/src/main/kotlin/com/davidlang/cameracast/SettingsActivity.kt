@@ -43,9 +43,12 @@ class SettingsActivity : AppCompatActivity() {
         ORI_EXTERNAL,
     )
     private val bitrateModes = listOf("auto", "half", "double", "quad", "custom")
-    private val rateModes = listOf("vbr", "cbr", "cq")
+    private var rateModes = listOf("vbr", "cbr", "cq")
     private val audioRates = listOf(0, 64, 96, 128, 192, 256)
     private var codecs = listOf("h264")
+    private var codecChoices = emptyList<EncoderChoice>()
+    private var codecSpinner: Spinner? = null
+    private var rateSpinner: Spinner? = null
     private val locationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
@@ -68,6 +71,7 @@ class SettingsActivity : AppCompatActivity() {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             service = (binder as? SessionService.LocalBinder)?.service()
             findViewById<SwitchCompat>(R.id.front).isEnabled = service?.writingFrames() != true
+            refreshRecordingChoices()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -220,23 +224,18 @@ class SettingsActivity : AppCompatActivity() {
             val value = if (raw.isEmpty()) 0.0 else raw.toDoubleOrNull() ?: return@simpleAfter
             SettingsStore(this).splitGigabytes = value
         })
-        val offered = listHardwareEncoders()
-        codecs = offered.map { it.codec }.ifEmpty { listOf("h264") }
         findViewById<TextView>(R.id.codec_label).text = S("Video codec")
-        val codecLabels = codecs.map { codecLabel(it) }
-        val codecSpinner = findViewById<Spinner>(R.id.codec)
-        codecSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, codecLabels)
+        codecSpinner = findViewById(R.id.codec)
         val codecNote = findViewById<TextView>(R.id.codec_note)
         codecNote.text = S("HEVC and AV1 are harder for some editors to open.")
-        val codecIndex = codecs.indexOf(store.videoCodec).let { if (it < 0) 0 else it }
-        ignoreSpinner = true
-        codecSpinner.setSelection(codecIndex)
-        ignoreSpinner = false
-        codecSpinner.onItemSelectedListener = selected { position ->
+        codecSpinner?.onItemSelectedListener = selected { position ->
             if (ignoreSpinner) return@selected
+            if (position !in codecs.indices) return@selected
             SettingsStore(this).videoCodec = codecs[position]
+            refreshRateChoices(SettingsStore(this))
             showEncoderInfo()
         }
+        refreshRecordingChoices()
         findViewById<TextView>(R.id.bitrate_label).text = S("Video bitrate")
         val bitrateLabels = listOf(S("Auto"), S("Half"), S("Double"), S("Quad"), S("Custom Mbps"))
         val bitrate = findViewById<Spinner>(R.id.bitrate)
@@ -264,23 +263,17 @@ class SettingsActivity : AppCompatActivity() {
             showEncoderInfo()
         })
         findViewById<TextView>(R.id.rate_label).text = S("Rate control")
-        val rateLabels = listOf(S("Variable bitrate"), S("Constant bitrate"), S("Constant quality"))
-        val rate = findViewById<Spinner>(R.id.rate)
-        rate.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, rateLabels)
-        val cbr = findViewById<TextView>(R.id.cbr_note)
-        cbr.text = S("Constant bitrate may split a pause into the next part.")
-        val rateIndex = rateModes.indexOf(store.rateControl).let { if (it < 0) 0 else it }
-        ignoreSpinner = true
-        rate.setSelection(rateIndex)
-        ignoreSpinner = false
-        cbr.visibility = if (store.rateControl == "cbr") View.VISIBLE else View.GONE
-        rate.onItemSelectedListener = selected { position ->
+        rateSpinner = findViewById(R.id.rate)
+        findViewById<TextView>(R.id.cbr_note).text = S("Constant bitrate may split a pause into the next part.")
+        rateSpinner?.onItemSelectedListener = selected { position ->
             if (ignoreSpinner) return@selected
+            if (position !in rateModes.indices) return@selected
             val mode = rateModes[position]
             SettingsStore(this).rateControl = mode
-            cbr.visibility = if (mode == "cbr") View.VISIBLE else View.GONE
+            findViewById<TextView>(R.id.cbr_note).visibility = if (mode == "cbr") View.VISIBLE else View.GONE
             showEncoderInfo()
         }
+        refreshRateChoices(store)
         findViewById<TextView>(R.id.audio_bitrate_label).text = S("Audio bitrate")
         val audioLabels = audioRates.map { if (it == 0) S("Auto") else S("%1\$d kbps", it) }
         val audioSpinner = findViewById<Spinner>(R.id.audio_bitrate)
@@ -336,6 +329,53 @@ class SettingsActivity : AppCompatActivity() {
         showEncoderInfo()
     }
 
+    private fun offeredNow(): List<EncoderChoice> {
+        val all = listHardwareEncoders()
+        val target = service?.recordingChoice() ?: return all
+        return codecsForCamera(all, target.first.width, target.first.height, target.second) { choice, width, height, fps ->
+            encoderSupportsFrame(choice.name, choice.mime, width, height, fps)
+        }
+    }
+
+    private fun refreshRecordingChoices() {
+        codecChoices = offeredNow()
+        codecs = codecChoices.map { it.codec }.ifEmpty { listOf("h264") }
+        val spinner = codecSpinner ?: return
+        val labels = codecs.map { codecLabel(it) }
+        val prefs = SettingsStore(this)
+        val pick = codecOrDefault(prefs.videoCodec, codecChoices)
+        if (pick != prefs.videoCodec) prefs.videoCodec = pick
+        ignoreSpinner = true
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        val index = codecs.indexOf(pick).let { if (it < 0) 0 else it }
+        spinner.setSelection(index)
+        refreshRateChoices(prefs)
+        ignoreSpinner = false
+        showEncoderInfo()
+    }
+
+    private fun refreshRateChoices(prefs: SettingsStore) {
+        val spinner = rateSpinner ?: return
+        val codec = codecOrDefault(prefs.videoCodec, codecChoices)
+        val choice = codecChoices.firstOrNull { it.codec == codec }
+        val supported = if (choice == null) setOf("vbr") else supportedRateModes(choice.name, choice.mime)
+        rateModes = rateModesOffered(supported)
+        val labels = rateModes.map { rateLabel(it) }
+        val pick = if (prefs.rateControl in rateModes) prefs.rateControl else rateModes.first()
+        if (pick != prefs.rateControl) prefs.rateControl = pick
+        ignoreSpinner = true
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        spinner.setSelection(rateModes.indexOf(pick).coerceAtLeast(0))
+        ignoreSpinner = false
+        findViewById<TextView>(R.id.cbr_note).visibility = if (pick == "cbr") View.VISIBLE else View.GONE
+    }
+
+    private fun rateLabel(mode: String): String = when (mode) {
+        "cbr" -> S("Constant bitrate")
+        "cq" -> S("Constant quality")
+        else -> S("Variable bitrate")
+    }
+
     private fun showFileExample(view: TextView, base: String) {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         view.text = partFileName(base, stamp, 1)
@@ -343,22 +383,40 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showEncoderInfo() {
         val prefs = SettingsStore(this)
-        val offered = listHardwareEncoders()
-        val codec = codecOrDefault(prefs.videoCodec, offered)
-        val choice = offered.firstOrNull { it.codec == codec }
+        val codec = codecOrDefault(prefs.videoCodec, codecChoices)
+        val choice = codecChoices.firstOrNull { it.codec == codec }
         val name = choice?.name ?: codecLabel(codec)
         val mime = videoMime(codec)
         val range = if (choice != null) bitrateRange(choice.name, mime) else 500_000 to 80_000_000
-        val auto = autoVideoBitrate(1920, 1080, 30)
+        val target = service?.recordingChoice()
+        val auto = if (target != null) {
+            autoVideoBitrate(target.first.width, target.first.height, target.second)
+        } else {
+            autoVideoBitrate(1920, 1080, 30)
+        }
         val bps = chooseVideoBitrate(auto, prefs.videoBitrateMode, prefs.videoBitrateMbps, range.first, range.second)
         val audio = chooseAudioBitrate(prefs.audioBitrateKbps)
         val mb = megabytesPerMinute(bps, audio)
         val splits = choice != null && choice.name in prefs.paddingEncoders()
         val info = findViewById<TextView>(R.id.encoder_info)
         info.text = if (splits) {
-            S("Encoder %1\$s, %2\$.1f MB per minute. Pauses start the next part.", name, mb)
+            S(
+                "Encoder %1\$s, %2\$d to %3\$d bps, Auto %4\$d bps, %5\$.1f MB per minute. Pauses start the next part.",
+                name,
+                range.first,
+                range.second,
+                auto,
+                mb,
+            )
         } else {
-            S("Encoder %1\$s, %2\$.1f MB per minute. Pauses stay in the file.", name, mb)
+            S(
+                "Encoder %1\$s, %2\$d to %3\$d bps, Auto %4\$d bps, %5\$.1f MB per minute. Pauses stay in the file.",
+                name,
+                range.first,
+                range.second,
+                auto,
+                mb,
+            )
         }
     }
 
