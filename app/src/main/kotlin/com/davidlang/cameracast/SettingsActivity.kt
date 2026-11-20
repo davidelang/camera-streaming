@@ -282,7 +282,7 @@ class SettingsActivity : AppCompatActivity() {
             showEncoderInfo()
         }
         findViewById<TextView>(R.id.audio_bitrate_label).text = S("Audio bitrate")
-        val audioLabels = audioRates.map { if (it == 0) S("Auto") else S("%1$d kbps", it) }
+        val audioLabels = audioRates.map { if (it == 0) S("Auto") else S("%1\$d kbps", it) }
         val audioSpinner = findViewById<Spinner>(R.id.audio_bitrate)
         audioSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, audioLabels)
         val audioIndex = audioRates.indexOf(store.audioBitrateKbps).let { if (it < 0) 0 else it }
@@ -356,9 +356,9 @@ class SettingsActivity : AppCompatActivity() {
         val splits = choice != null && choice.name in prefs.paddingEncoders()
         val info = findViewById<TextView>(R.id.encoder_info)
         info.text = if (splits) {
-            S("Encoder %1$s, %2$.1f MB per minute. Pauses start the next part.", name, mb)
+            S("Encoder %1\$s, %2\$.1f MB per minute. Pauses start the next part.", name, mb)
         } else {
-            S("Encoder %1$s, %2$.1f MB per minute. Pauses stay in the file.", name, mb)
+            S("Encoder %1\$s, %2\$.1f MB per minute. Pauses stay in the file.", name, mb)
         }
     }
 
