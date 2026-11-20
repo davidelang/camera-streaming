@@ -484,6 +484,7 @@ class SessionService : LifecycleService() {
         }
         if (!writingFrames()) {
             active = info
+            retargetPreview()
             bind(info, withVideo = videoCapture != null && phase != Phase.Preview && phase != Phase.Idle)
             publish()
             return
@@ -640,6 +641,7 @@ class SessionService : LifecycleService() {
                 pendingInfo = null
                 if (info != null) {
                     active = info
+                    retargetPreview()
                     bind(info, withVideo = true)
                 }
                 startSegment()
@@ -863,6 +865,14 @@ class SessionService : LifecycleService() {
             intrinsic >= max - 0.05f && intrinsic > 1.05f -> S("Long")
             else -> S("Main")
         }
+    }
+
+    /** The existing Preview still targets the previous lens's recording size. */
+    private fun retargetPreview() {
+        val surface = pendingSurface ?: return
+        previewUse = buildPreview()
+        previewUse?.setSurfaceProvider(surface)
+        previewUse?.setTargetRotation(rotation)
     }
 
     private fun replacePreview(info: CameraInfo) {
