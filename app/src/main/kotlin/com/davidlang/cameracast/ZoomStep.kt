@@ -36,12 +36,12 @@ object ZoomStep {
             if (zoomIn && candidate <= ratio) return current
             if (!zoomIn && candidate >= ratio) return current
             var nextLinear = linearFromRatio(candidate, min, max)
-            if (zoomIn && nextLinear <= current) nextLinear = kotlin.math.nextUp(current)
-            if (!zoomIn && nextLinear >= current) nextLinear = kotlin.math.nextDown(current)
+            if (zoomIn && nextLinear <= current) nextLinear = java.lang.Math.nextUp(current)
+            if (!zoomIn && nextLinear >= current) nextLinear = java.lang.Math.nextDown(current)
             nextLinear = nextLinear.coerceIn(0f, 1f)
             val mapped = ratioFromLinear(nextLinear, min, max)
             if (nextLinear != current && cropChanged(ratio, mapped, arrayW, arrayH, zoomIn)) return nextLinear
-            val further = if (zoomIn) kotlin.math.nextUp(candidate) else kotlin.math.nextDown(candidate)
+            val further = if (zoomIn) java.lang.Math.nextUp(candidate) else java.lang.Math.nextDown(candidate)
             val stepped = nearestPixelRatio(further, arrayW, arrayH, zoomIn)
             if (stepped == candidate) return current
             candidate = stepped
@@ -79,11 +79,11 @@ private fun pixelRatio(ratio: Float, side: Int, zoomIn: Boolean): Float {
     if (zoomIn) {
         if (crop <= 1) return safe
         val boundary = side.toDouble() / crop.toDouble()
-        var next = kotlin.math.nextUp(boundary.toFloat())
-        if (next <= safe) next = kotlin.math.nextUp(safe)
+        var next = java.lang.Math.nextUp(boundary.toFloat())
+        if (next <= safe) next = java.lang.Math.nextUp(safe)
         var guard = 0
         while (cropSide(side, next) >= crop && guard < 24) {
-            next = kotlin.math.nextUp(next)
+            next = java.lang.Math.nextUp(next)
             guard++
         }
         return next
@@ -91,10 +91,10 @@ private fun pixelRatio(ratio: Float, side: Int, zoomIn: Boolean): Float {
     if (crop >= side) return safe
     val boundary = side.toDouble() / (crop + 1).toDouble()
     var next = boundary.toFloat()
-    if (next >= safe) next = kotlin.math.nextDown(safe)
+    if (next >= safe) next = java.lang.Math.nextDown(safe)
     var guard = 0
     while (next > 0f && cropSide(side, next) <= crop && guard < 24) {
-        next = kotlin.math.nextDown(next)
+        next = java.lang.Math.nextDown(next)
         guard++
     }
     return next.coerceAtLeast(1e-4f)
