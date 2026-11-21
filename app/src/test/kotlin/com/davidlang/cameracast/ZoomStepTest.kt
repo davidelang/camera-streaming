@@ -37,4 +37,26 @@ class ZoomStepTest {
         assertTrue(linear > 0.5f)
         assertTrue(linear < 1f)
     }
+
+    @Test
+    fun cameraXLinearIsCropWidth() {
+        assertEquals(1f, ratioFromCropLinear(0f, 1f, 8f), 0f)
+        assertEquals(8f, ratioFromCropLinear(1f, 1f, 8f), 0f)
+        val saved = 2f
+        val restored = cropLinearFromRatio(saved, 1f, 8f)
+        assertEquals(saved, ratioFromCropLinear(restored, 1f, 8f), 0.0001f)
+        val beforeW = cropSide(4000, saved)
+        val beforeH = cropSide(3000, saved)
+        val stepped = ZoomStep.onePixel(restored, 1f, 8f, 4000, 3000, zoomIn = true, cropWidth = true)
+        val ratio = ratioFromCropLinear(stepped, 1f, 8f)
+        val afterW = cropSide(4000, ratio)
+        val afterH = cropSide(3000, ratio)
+        assertTrue(beforeW - afterW == 1 || beforeH - afterH == 1)
+        assertTrue(beforeW - afterW <= 1 && beforeH - afterH <= 1)
+        val out = ZoomStep.onePixel(stepped, 1f, 8f, 4000, 3000, zoomIn = false, cropWidth = true)
+        val backW = cropSide(4000, ratioFromCropLinear(out, 1f, 8f))
+        val backH = cropSide(3000, ratioFromCropLinear(out, 1f, 8f))
+        assertTrue(backW - afterW == 1 || backH - afterH == 1)
+        assertTrue(backW - afterW <= 1 && backH - afterH <= 1)
+    }
 }

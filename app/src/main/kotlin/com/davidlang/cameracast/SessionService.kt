@@ -625,7 +625,7 @@ class SessionService : LifecycleService() {
         }
         val state = camera?.cameraInfo?.zoomState?.value
         if (state != null) {
-            val ratio = ratioFromLinear(clamped, state.minZoomRatio, state.maxZoomRatio)
+            val ratio = ratioFromCropLinear(clamped, state.minZoomRatio, state.maxZoomRatio)
             zoomRatio = ratio
             linearZoom = clamped
             rememberZoom(ratio)
@@ -675,7 +675,7 @@ class SessionService : LifecycleService() {
         val want = requestedZoom ?: return
         val state = cam.cameraInfo.zoomState.value
         if (state != null && state.maxZoomRatio > state.minZoomRatio) {
-            cam.cameraControl.setLinearZoom(linearFromRatio(want, state.minZoomRatio, state.maxZoomRatio))
+            cam.cameraControl.setLinearZoom(cropLinearFromRatio(want, state.minZoomRatio, state.maxZoomRatio))
             return
         }
         cam.cameraControl.setZoomRatio(want)
@@ -687,7 +687,7 @@ class SessionService : LifecycleService() {
         val want = requestedZoom
         if (want != null && !adoptReportedZoom(want, state.zoomRatio)) {
             zoomRatio = want
-            linearZoom = linearFromRatio(want, minZoom, maxZoom)
+            linearZoom = if (usingCamera2) linearFromRatio(want, minZoom, maxZoom) else cropLinearFromRatio(want, minZoom, maxZoom)
             if (!usingCamera2 && !applyingZoom && zoomRetries < 2) {
                 zoomRetries++
                 applyingZoom = true
@@ -714,7 +714,17 @@ class SessionService : LifecycleService() {
     fun stepOnePixel(zoomIn: Boolean) {
         val (low, high) = zoomEnds()
         val array = cropArray() ?: return
-        setLinearZoom(ZoomStep.onePixel(currentLinear(), low, high, array.first, array.second, zoomIn))
+        setLinearZoom(
+            ZoomStep.onePixel(
+                currentLinear(),
+                low,
+                high,
+                array.first,
+                array.second,
+                zoomIn,
+                cropWidth = !usingCamera2,
+            ),
+        )
     }
 
     private fun currentLinear(): Float {
