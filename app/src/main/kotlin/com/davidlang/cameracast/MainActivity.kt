@@ -617,14 +617,15 @@ class MainActivity : AppCompatActivity() {
             snapshot.phase != Phase.Recording &&
             snapshot.phase != Phase.Paused &&
             snapshot.phase != Phase.Finalizing
-        state.text = if (showFailure) {
+        val status = if (showFailure) {
             S("The recording could not be saved.")
-        } else when (snapshot.phase) {
-            Phase.Recording -> S("Recording.")
-            Phase.Paused -> S("Recording is paused.")
-            Phase.Finalizing -> S("Saving the recording.")
-            else -> S("Preview.")
+        } else if (snapshot.phase == Phase.Finalizing) {
+            S("Saving the recording.")
+        } else {
+            ""
         }
+        state.text = status
+        state.visibility = if (status.isEmpty()) View.GONE else View.VISIBLE
         if (snapshot.frameWidth != laidFrameW || snapshot.frameHeight != laidFrameH) {
             laidFrameW = snapshot.frameWidth
             laidFrameH = snapshot.frameHeight

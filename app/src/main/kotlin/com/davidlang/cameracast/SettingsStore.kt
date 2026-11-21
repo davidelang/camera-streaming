@@ -27,6 +27,17 @@ class SettingsStore(context: Context) {
             prefs.edit().putFloat(REAR, value).commit()
         }
 
+    /** Zoom ratio for the open facing. The session service is the only writer. */
+    fun zoomRatio(front: Boolean): Float {
+        val value = prefs.getFloat(if (front) FRONT_ZOOM else BACK_ZOOM, 1f)
+        return if (value.isFinite() && value > 0f) value else 1f
+    }
+
+    fun putZoom(front: Boolean, ratio: Float) {
+        if (!ratio.isFinite() || ratio <= 0f) return
+        prefs.edit().putFloat(if (front) FRONT_ZOOM else BACK_ZOOM, ratio).commit()
+    }
+
     var recordAudio: Boolean
         get() = prefs.getBoolean(AUDIO, true)
         set(value) {
@@ -263,6 +274,8 @@ class SettingsStore(context: Context) {
         const val LANDSCAPE = "landscape_lock"
         const val FRONT = "prefer_front"
         const val REAR = "rear_intrinsic"
+        const val FRONT_ZOOM = "front_zoom"
+        const val BACK_ZOOM = "back_zoom"
         const val AUDIO = "record_audio"
         const val VOLUME_BUMP = "volume_bump"
         const val BLANK = "blank_preview"

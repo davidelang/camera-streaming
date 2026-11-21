@@ -27,11 +27,10 @@ fun chooseOutput(facts: OutputFacts): OutputCase {
     return OutputCase.PhoneScreen
 }
 
+/** One word. The phone and a presentation are the picture. A copy route is a mirror. */
 fun outputSentence(case: OutputCase): String = when (case) {
-    OutputCase.PhoneScreen -> S("This phone's screen is the picture.")
-    OutputCase.SeparatePicture -> S("The other screen shows the camera.")
-    OutputCase.WirelessCopy -> S("The TV is a copy of this phone.")
-    OutputCase.CableNotSeparate -> S("This cable is not showing a separate camera picture.")
+    OutputCase.PhoneScreen, OutputCase.SeparatePicture -> S("camera")
+    OutputCase.WirelessCopy, OutputCase.CableNotSeparate -> S("mirror")
 }
 
 enum class BlankScreen { None, Phone, Presentation }

@@ -35,6 +35,7 @@ class FragmentedMp4(private val out: Mp4Out) {
     private var fragmentOpenedUs = 0L
     private var lastWrittenVideoUs = 0L
     private var lastWrittenAudioUs = 0L
+    private var timecodeDurAt = -1L
     private val video = ArrayList<Sample>()
     private val audio = ArrayList<Sample>()
     private var lastVideo: Sample? = null
@@ -96,6 +97,8 @@ class FragmentedMp4(private val out: Mp4Out) {
         if (sample.isEmpty()) return
         synchronized(lock) {
             if (!started) return
+            val end = videoEndUs()
+            if (sawVideo && ptsUs > end + frameUs()) return
             queue(audio, false, sample, ptsUs, 0x02000000)
         }
     }
@@ -114,26 +117,30 @@ class FragmentedMp4(private val out: Mp4Out) {
     /** Writes every queued sample, including the latest, so a sync can keep it. */
     fun checkpoint() {
         synchronized(lock) {
+            trimAudioOpen()
             closeOpen(video, true)
             closeOpen(audio, false)
             flush()
             patchEdit()
+            patchTimecode()
         }
     }
 
     fun finish() {
         synchronized(lock) {
+            trimAudioOpen()
             closeOpen(video, true)
             closeOpen(audio, false)
             flush()
             patchEdit()
+            patchTimecode()
         }
     }
 
     fun bytesWritten(): Long = out.position()
 
-    /** PTS plus duration of the last video and audio samples, after stretchOpen. */
-    fun mediaEndUs(): Long = synchronized(lock) { sampleEndUs() }
+    /** PTS plus duration of the picture, after stretchOpen. Audio does not extend it. */
+    fun mediaEndUs(): Long = synchronized(lock) { videoEndUs() }
 
     private fun queue(list: ArrayList<Sample>, videoTrack: Boolean, data: ByteArray, ptsUs: Long, flags: Int) {
         val pts = ptsUs.coerceAtLeast(0L)
@@ -238,20 +245,49 @@ class FragmentedMp4(private val out: Mp4Out) {
             } else if (n > 0 && run.trackId == 2) {
                 audioTailAt = moofStart + rel + 64 + (n - 1) * 12
                 audioTailPts = audio.lastOrNull()?.ptsUs ?: audioTailPts
+            } else if (n > 0 && run.trackId == 3 && timecodeDurAt < 0L) {
+                timecodeDurAt = moofStart + rel + 64
             }
             rel += 64 + n * 12
         }
     }
 
-    private fun sampleEndUs(): Long {
+    private fun videoEndUs(): Long {
         val openVideo = lastVideo?.let { it.ptsUs + it.durationUs } ?: 0L
-        val openAudio = lastAudio?.let { it.ptsUs + it.durationUs } ?: 0L
-        return maxOf(lastWrittenVideoUs, lastWrittenAudioUs, openVideo, openAudio)
+        return maxOf(lastWrittenVideoUs, openVideo)
+    }
+
+    private fun sampleEndUs(): Long = videoEndUs()
+
+    /** The open audio sample must not run past the picture. */
+    private fun trimAudioOpen() {
+        if (!sawVideo) return
+        val end = videoEndUs()
+        val open = lastAudio ?: return
+        if (open.ptsUs >= end) {
+            lastAudio = null
+            return
+        }
+        val maxDur = (end - open.ptsUs).coerceAtLeast(1L)
+        if (open.durationUs > maxDur) lastAudio = open.copy(durationUs = maxDur)
     }
 
     private fun patchEdit() {
         val ms = (sampleEndUs() / 1000L).toInt()
         if (elstAt >= 0 && ms > 0) patchU32(elstAt, ms)
+    }
+
+    private fun patchTimecode() {
+        val at = timecodeDurAt
+        if (at < 0L) return
+        patchU32(at, timecodeSpanFrames())
+    }
+
+    private fun timecodeSpanFrames(): Int {
+        val end = videoEndUs()
+        if (end <= 0L) return 1
+        val frames = (end * frameRate + 1_000_000L - 1L) / 1_000_000L
+        return frames.coerceIn(1L, 0x7FFFFFFFL).toInt()
     }
 
     private fun patchU32(at: Long, value: Int) {
@@ -595,12 +631,14 @@ class FragmentedMp4(private val out: Mp4Out) {
 
     private fun appleBox(type: ByteArray, text: String): ByteArray {
         val bytes = text.encodeToByteArray()
-        val body = ByteArray(4 + bytes.size)
-        body[0] = 0
-        body[1] = 0x15
-        body[2] = (bytes.size shr 8).toByte()
-        body[3] = bytes.size.toByte()
-        bytes.copyInto(body, 4)
+        val n = bytes.size.coerceAtMost(0xFFFF)
+        val body = ByteArray(4 + n)
+        // Length then language. A fixed 0x15 in the length field cuts the tool name.
+        body[0] = (n shr 8).toByte()
+        body[1] = n.toByte()
+        body[2] = 0
+        body[3] = 0
+        bytes.copyInto(body, 4, 0, n)
         val out = ByteArray(8 + body.size)
         writeBe32(out, 0, out.size)
         type.copyInto(out, 4)
@@ -716,7 +754,10 @@ private fun matrix(degrees: Int, width: Int, height: Int): ByteArray {
 
 private fun unixTo1904(unixMs: Long): Int {
     val seconds = unixMs / 1000L + 2082844800L
-    return seconds.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+    if (seconds <= 0L) return 0
+    // Unsigned 32-bit. Clamping to a signed max lands on 1972-01-19.
+    if (seconds >= 0x1_0000_0000L) return 0xFFFFFFFF.toInt()
+    return seconds.toInt()
 }
 
 private fun compressor(name: String): ByteArray {

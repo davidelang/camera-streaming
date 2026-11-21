@@ -48,7 +48,7 @@ class Camera2Session(context: Context) {
         return sizes.any { it.width == size.width && it.height == size.height }
     }
 
-    fun open(cameraId: String, size: FrameSize, target: Surface, fps: Int, callbacks: Callbacks) {
+    fun open(cameraId: String, size: FrameSize, target: Surface, fps: Int, initialZoom: Float, callbacks: Callbacks) {
         closed = false
         if (!supports(cameraId, size)) {
             callbacks.onFailed()
@@ -65,7 +65,7 @@ class Camera2Session(context: Context) {
         val range = zoomRange(chars)
         minRatio = range.first
         maxRatio = range.second
-        zoom = 1f.coerceIn(minRatio, maxRatio)
+        zoom = initialZoom.coerceIn(minRatio, maxRatio)
         flash = chars?.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
         surface = target
         try {
@@ -232,12 +232,7 @@ class Camera2Session(context: Context) {
             }
         }
         val array = activeArray ?: return
-        val ratio = zoom.coerceAtLeast(1f)
-        val cropW = (array.width() / ratio).toInt().coerceAtLeast(1)
-        val cropH = (array.height() / ratio).toInt().coerceAtLeast(1)
-        val left = array.left + (array.width() - cropW) / 2
-        val top = array.top + (array.height() - cropH) / 2
-        builder.set(CaptureRequest.SCALER_CROP_REGION, Rect(left, top, left + cropW, top + cropH))
+        builder.set(CaptureRequest.SCALER_CROP_REGION, zoomCrop(array, zoom))
     }
 
     private fun ensureThread() {
@@ -276,6 +271,15 @@ class Camera2Session(context: Context) {
         if (covers.isNotEmpty()) return covers.minBy { abs(it.upper - it.lower) }
         return ranges.maxByOrNull { it.upper }
     }
+}
+
+fun zoomCrop(array: Rect, ratio: Float): Rect {
+    val use = ratio.coerceAtLeast(1f)
+    val cropW = (array.width() / use).toInt().coerceAtLeast(1)
+    val cropH = (array.height() / use).toInt().coerceAtLeast(1)
+    val left = array.left + (array.width() - cropW) / 2
+    val top = array.top + (array.height() - cropH) / 2
+    return Rect(left, top, left + cropW, top + cropH)
 }
 
 fun ratioFromLinear(linear: Float, min: Float, max: Float): Float {

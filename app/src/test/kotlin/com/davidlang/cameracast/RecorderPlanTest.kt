@@ -81,6 +81,14 @@ class RecorderPlanTest {
         assertFalse(freshFix(1_000L, 200_000L))
         assertEquals(2, encoderExtraTurns(0, 180))
         assertEquals(0, encoderExtraTurns(0, 90))
+        assertEquals(videoQuarterTurns(90, 90, false), videoQuarterTurns(90, 90, true))
+        assertEquals(0, videoQuarterTurns(90, 90, true))
+        assertEquals(videoQuarterTurns(270, 0, false), videoQuarterTurns(270, 0, true))
+        assertTrue(keepMicFrame(MIC_QUEUE_CAP - 1))
+        assertFalse(keepMicFrame(MIC_QUEUE_CAP))
+        assertTrue(adoptReportedZoom(2f, 2f))
+        assertFalse(adoptReportedZoom(2f, 1f))
+        assertTrue(adoptReportedZoom(2f, 4f))
         assertTrue(rotationNeedsNewPart(0, 90))
         assertTrue(rotationNeedsNewPart(0, 270))
         assertFalse(rotationNeedsNewPart(0, 180))
@@ -202,6 +210,44 @@ class RecorderPlanTest {
         assertTrue(ascii.contains("+37.4210-122.0840/"))
         assertFalse(ascii.contains("Camera Cast"))
         assertTrue(editDurationMs(bytes) in 1..10_000)
+        assertEquals(1_763_000_000L + 2_082_844_800L, mvhdCreation(bytes))
+        assertEquals("c2.qti.avc.encoder (H.264)", udtaText(bytes, byteArrayOf(0xA9.toByte(), 't'.code.toByte(), 'o'.code.toByte(), 'o'.code.toByte())))
+        assertTrue(compressorStaysInItsField(bytes))
+        assertTrue(timecodeSampleDuration(bytes) >= 2)
+    }
+
+    @Test
+    fun longToolNameFitsWithoutSpilling() {
+        val out = MemOut()
+        val mp4 = FragmentedMp4(out)
+        val tool = "OMX.MTK.VIDEO.ENCODER.AVC (H.264)"
+        mp4.configure(
+            width = 320,
+            height = 240,
+            frameRate = 30,
+            rotationDegrees = 0,
+            codec = "h264",
+            videoCsd = videoConfig("h264", byteArrayOf(0x67, 0x42), null),
+            audioCsd = aacAudioSpecificConfig(48_000, 1),
+            audioDelaySamples = 0,
+            sampleRate = 48_000,
+            tool = tool,
+            location = null,
+            firstFrameTimeUs = 0L,
+            creationUnixMs = 1_763_000_000_000L,
+        )
+        mp4.start()
+        val frame = lengthPrefixedSample(byteArrayOf(0x65, 0x11))
+        mp4.writeVideo(frame, 0L, true)
+        mp4.writeAudio(byteArrayOf(0x11), 0L)
+        mp4.writeAudio(byteArrayOf(0x11), 5_000_000L)
+        mp4.finish()
+        val bytes = out.toByteArray()
+        assertTrue(boxesFit(bytes))
+        assertEquals(tool, udtaText(bytes, byteArrayOf(0xA9.toByte(), 't'.code.toByte(), 'o'.code.toByte(), 'o'.code.toByte())))
+        assertTrue(compressorStaysInItsField(bytes))
+        val frameUs = 1_000_000L / 30
+        assertEquals(frameUs, mp4.mediaEndUs())
     }
 
     @Test
@@ -302,6 +348,81 @@ private class MemOut : Mp4Out {
     }
 
     fun toByteArray(): ByteArray = data.toByteArray()
+}
+
+private fun mvhdCreation(bytes: ByteArray): Long {
+    val at = indexOf(bytes, "mvhd".encodeToByteArray())
+    if (at < 0 || bytes[at + 4].toInt() != 0) return -1
+    return u32(bytes, at + 8)
+}
+
+private fun udtaText(bytes: ByteArray, type: ByteArray): String? {
+    var pos = 0
+    while (pos + 8 < bytes.size) {
+        val at = indexOf(bytes, type, pos)
+        if (at < 0 || at + 8 > bytes.size) return null
+        val n = ((bytes[at + 4].toInt() and 0xFF) shl 8) or (bytes[at + 5].toInt() and 0xFF)
+        if (at + 8 + n > bytes.size) return null
+        return String(bytes, at + 8, n, StandardCharsets.ISO_8859_1)
+    }
+    return null
+}
+
+private fun compressorStaysInItsField(bytes: ByteArray): Boolean {
+    val at = indexOf(bytes, "avc1".encodeToByteArray())
+    if (at < 0) return false
+    val name = at + 46
+    if (name + 36 > bytes.size) return false
+    val len = bytes[name].toInt() and 0xFF
+    if (len > 31) return false
+    return bytes[name + 32] == 0.toByte() &&
+        bytes[name + 33] == 0x18.toByte() &&
+        bytes[name + 34] == 0xFF.toByte() &&
+        bytes[name + 35] == 0xFF.toByte()
+}
+
+private fun timecodeSampleDuration(bytes: ByteArray): Int {
+    var pos = 0
+    while (pos + 16 < bytes.size) {
+        val tfhd = indexOf(bytes, "tfhd".encodeToByteArray(), pos)
+        if (tfhd < 0 || tfhd + 12 > bytes.size) return -1
+        val track = u32(bytes, tfhd + 8).toInt()
+        if (track == 3) {
+            val trun = indexOf(bytes, "trun".encodeToByteArray(), tfhd)
+            if (trun < 0 || trun + 20 > bytes.size) return -1
+            val flags = u32(bytes, trun + 4)
+            var at = trun + 12
+            if (flags and 1L != 0L) at += 4
+            if (at + 4 > bytes.size) return -1
+            return u32(bytes, at).toInt()
+        }
+        pos = tfhd + 4
+    }
+    return -1
+}
+
+private fun indexOf(bytes: ByteArray, needle: ByteArray, start: Int = 0): Int {
+    if (needle.isEmpty() || start < 0) return -1
+    var i = start
+    while (i + needle.size <= bytes.size) {
+        var ok = true
+        for (n in needle.indices) {
+            if (bytes[i + n] != needle[n]) {
+                ok = false
+                break
+            }
+        }
+        if (ok) return i
+        i++
+    }
+    return -1
+}
+
+private fun u32(bytes: ByteArray, at: Int): Long {
+    return ((bytes[at].toLong() and 0xFF) shl 24) or
+        ((bytes[at + 1].toLong() and 0xFF) shl 16) or
+        ((bytes[at + 2].toLong() and 0xFF) shl 8) or
+        (bytes[at + 3].toLong() and 0xFF)
 }
 
 private fun editDurationMs(bytes: ByteArray): Int {

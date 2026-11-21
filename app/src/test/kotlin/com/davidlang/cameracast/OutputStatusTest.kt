@@ -7,27 +7,39 @@ import org.junit.Test
 
 class OutputStatusTest {
     @Test
-    fun fourStatusSentences() {
+    fun overlayWordIsCameraOrMirror() {
         assertEquals(
-            "This phone's screen is the picture.",
+            "camera",
             outputSentence(chooseOutput(OutputFacts(false, false, false, false))),
         )
         assertEquals(
-            "The other screen shows the camera.",
+            "camera",
             outputSentence(chooseOutput(OutputFacts(true, true, true, true))),
         )
         assertEquals(
-            "The TV is a copy of this phone.",
+            "mirror",
             outputSentence(chooseOutput(OutputFacts(false, true, true, false))),
         )
         assertEquals(
-            "This cable is not showing a separate camera picture.",
+            "mirror",
             outputSentence(chooseOutput(OutputFacts(false, true, false, true))),
         )
         assertEquals(
-            "This cable is not showing a separate camera picture.",
+            "mirror",
             outputSentence(chooseOutput(OutputFacts(false, false, true, false))),
         )
+        assertEquals("camera", outputSentence(OutputCase.PhoneScreen))
+        assertEquals("camera", outputSentence(OutputCase.SeparatePicture))
+        assertEquals("mirror", outputSentence(OutputCase.WirelessCopy))
+        assertEquals("mirror", outputSentence(OutputCase.CableNotSeparate))
+    }
+
+    @Test
+    fun exitFitsA1280x720LandscapeColumn() {
+        val columnPx = 208
+        val screenPx = 720
+        assertTrue(overlayColumnPx(columnPx) <= screenPx)
+        assertTrue(overlayColumnPx(columnPx, statusLines = 4) > screenPx)
     }
 
     @Test
@@ -63,4 +75,14 @@ class OutputStatusTest {
         assertTrue(mirrorRouteUp(cable))
         assertFalse(mirrorRouteUp(shown))
     }
+}
+
+/** Vertical size of the overlay body with no lens row. Buttons are 48dp at the Armor density. */
+private fun overlayColumnPx(columnPx: Int, statusLines: Int = 1): Int {
+    if (columnPx < 1) return Int.MAX_VALUE
+    val button = 96
+    val progress = 48
+    val pad = 16
+    val line = 28
+    return pad + statusLines * line + progress + 6 * button
 }

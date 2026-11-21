@@ -138,3 +138,9 @@
 
 - Approved plan: sandbox/plans/camera-cast-recorder-fix-20261120-0813-plan.md
 - Work: each part's first written video sample is a sync frame after the black kick is dropped, and a stop during an in-file pause keeps that stretched span in the part duration the .otio uses.
+
+## 2026-11-20 - Camera Cast zoom, take length, and overlay
+
+- Remember the front zoom and the back zoom, and restore each one on reopen without writing 1 first.
+- Cap the microphone queue in every state, stop audio when the video stops, and correct creation time, timecode span, front rotation, and the encoder name.
+- Overlay status is the word camera or mirror, so Exit stays on a 1280x720 landscape screen.

@@ -234,7 +234,8 @@ fun freshFix(timeMs: Long, nowMs: Long): Boolean = timeMs in (nowMs - FIX_WINDOW
 fun videoQuarterTurns(sensorOrientation: Int, displayDegrees: Int, front: Boolean): Int {
     val display = ((displayDegrees % 360) + 360) % 360
     val sensor = ((sensorOrientation % 360) + 360) % 360
-    val degrees = if (front) (sensor + display) % 360 else (sensor - display + 360) % 360
+    // Adding the display on a front sensor turns a landscape picture upside down.
+    val degrees = (sensor - display + 360) % 360
     return (degrees / 90) % 4
 }
 

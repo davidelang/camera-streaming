@@ -89,8 +89,9 @@ class TakeRecorder(
     private var audioThread: Thread? = null
     @Volatile private var audioRun = false
     @Volatile private var audioHold = false
-    @Volatile private var bufferAudio = false
+    @Volatile private var lastVideoNs = 0L
     private val pcmQueue = ArrayDeque<ShortArray>()
+    private val pendingAudio = ArrayDeque<Pair<ByteArray, Long>>()
     private var pauseSplit = false
     private var inFilePause = false
     private var pauseStartNs = 0L
@@ -380,6 +381,8 @@ class TakeRecorder(
         tool = encodingTool(encoder.ifEmpty { codecLabel(resolvedCodec) }, resolvedCodec)
         videoReady = false
         audioReady = false
+        lastVideoNs = 0L
+        pendingAudio.clear()
         val codec = createVideo(resolvedCodec, encoder)
         video = codec
         codec.setCallback(videoCallback())
@@ -645,8 +648,10 @@ class TakeRecorder(
         val pts = videoOrdinal * frameUs + videoShift
         videoOrdinal += 1
         if (pts > lastVideoPts) lastVideoPts = pts
+        lastVideoNs = System.nanoTime()
         val writer = mux
         if (writer == null) earlyVideo.add(Triple(sample, pts, key)) else writer.writeVideo(sample, pts, key)
+        flushPendingAudio()
         if (pauseFramePending) {
             pauseFramePending = false
             pauseVideoReady = true
@@ -674,9 +679,37 @@ class TakeRecorder(
         }
         val pts = audioSamples * 1_000_000L / Chirp.SAMPLE_RATE + audioShift
         audioSamples += 1024
+        if (videoStalled()) {
+            pendingAudio.clear()
+            return
+        }
+        if (pendingAudio.size >= MIC_QUEUE_CAP) return
+        pendingAudio.add(bytes to pts)
+        flushPendingAudio()
+    }
+
+    private fun flushPendingAudio() {
+        if (videoStalled()) {
+            pendingAudio.clear()
+            return
+        }
+        val limit = if (videoOrdinal <= 0L) return else lastVideoPts + frameUs
+        while (pendingAudio.isNotEmpty() && pendingAudio.first().second <= limit) {
+            val sample = pendingAudio.removeFirst()
+            writeAudioSample(sample.first, sample.second)
+        }
+    }
+
+    private fun writeAudioSample(bytes: ByteArray, pts: Long) {
         if (pts > lastAudioPts) lastAudioPts = pts
         val writer = mux
         if (writer == null) earlyAudio.add(bytes to pts) else writer.writeAudio(bytes, pts)
+    }
+
+    private fun videoStalled(): Boolean {
+        val seen = lastVideoNs
+        if (seen == 0L) return false
+        return System.nanoTime() - seen > VIDEO_STALL_NS
     }
 
     private fun applyPauseShift(pauseUs: Long) {
@@ -845,7 +878,7 @@ class TakeRecorder(
             val frame = ShortArray(1024)
             var index = 0L
             while (audioRun) {
-                if (audioHold) {
+                if (audioHold || videoStalled()) {
                     Thread.sleep(10)
                     continue
                 }
@@ -859,7 +892,7 @@ class TakeRecorder(
                 }
                 index += frame.size
                 synchronized(sync) {
-                    if (!audioHold && (bufferAudio || pcmQueue.size < 64)) pcmQueue.add(frame.copyOf())
+                    if (!audioHold && keepMicFrame(pcmQueue.size)) pcmQueue.add(frame.copyOf())
                 }
             }
         }, "CameraCastAudio")
@@ -873,7 +906,6 @@ class TakeRecorder(
         rolling = rollAfter
         finishing = finishAfter
         closedPart = false
-        bufferAudio = rollAfter
         try {
             video?.signalEndOfInputStream()
         } catch (_: Exception) {
@@ -895,7 +927,7 @@ class TakeRecorder(
         val take = spec
         val record = current
         if (record != null) {
-            val mediaEnd = mux?.mediaEndUs() ?: maxOf(lastVideoPts, lastAudioPts)
+            val mediaEnd = mux?.mediaEndUs() ?: lastVideoPts
             record.durationUs = partDurationUs(mediaEnd, frameUs)
             nextStartUs += record.durationUs
             records.add(record)
@@ -918,7 +950,7 @@ class TakeRecorder(
         ending = false
         if (rolling && take != null) {
             rolling = false
-            bufferAudio = false
+            pendingAudio.clear()
             dropKick = true
             awaitSync = true
             try {
@@ -1078,3 +1110,10 @@ internal fun partVideoAdmit(dropKick: Boolean, awaitSync: Boolean, key: Boolean)
 
 /** Last sample PTS plus its duration, including a stretched pause. At least one frame. */
 internal fun partDurationUs(mediaEndUs: Long, frameUs: Long): Long = maxOf(mediaEndUs, frameUs)
+
+/** The microphone queue never grows past this, including across a part switch. */
+internal const val MIC_QUEUE_CAP = 64
+
+internal fun keepMicFrame(queueSize: Int, cap: Int = MIC_QUEUE_CAP): Boolean = queueSize < cap
+
+private const val VIDEO_STALL_NS = 500_000_000L
