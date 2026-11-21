@@ -81,11 +81,14 @@ fun openMovie(context: Context, displayName: String, takenMs: Long): MovieFile? 
     }
 }
 
-fun publishMovie(context: Context, movie: MovieFile) {
+fun publishMovie(context: Context, movie: MovieFile, durationMs: Long) {
     val uri = movie.uri
     if (uri != null && Build.VERSION.SDK_INT >= 29) {
         try {
-            val values = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
+            val values = ContentValues().apply {
+                put(MediaStore.Video.Media.IS_PENDING, 0)
+                if (durationMs > 0L) put(MediaStore.Video.Media.DURATION, durationMs)
+            }
             context.contentResolver.update(uri, values, null, null)
         } catch (_: Exception) {
         }
@@ -100,10 +103,26 @@ fun publishMovie(context: Context, movie: MovieFile) {
 
 fun publishPendingUri(context: Context, uri: Uri) {
     if (Build.VERSION.SDK_INT < 29) return
+    val durationMs = headerDurationMs(context, uri)
     try {
-        val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.IS_PENDING, 0)
+            if (durationMs > 0L) put(MediaStore.Video.Media.DURATION, durationMs)
+        }
         context.contentResolver.update(uri, values, null, null)
     } catch (_: Exception) {
+    }
+}
+
+private fun headerDurationMs(context: Context, uri: Uri): Long {
+    return try {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val buf = ByteArray(65536)
+            val n = input.read(buf)
+            if (n <= 0) 0L else movieHeaderDurationMs(if (n == buf.size) buf else buf.copyOf(n))
+        } ?: 0L
+    } catch (_: Exception) {
+        0L
     }
 }
 

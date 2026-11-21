@@ -98,6 +98,11 @@ class RecorderPlanTest {
         assertEquals(0L, restampedAudioPts(2, 48_000)[0])
         assertEquals(1024L * 1_000_000L / 48_000L, restampedAudioPts(2, 48_000)[1])
         assertEquals(FrameSize(1080, 1920), orientedSize(FrameSize(1920, 1080), 1))
+        val wide = FrameSize(1920, 1080)
+        assertEquals(wide, recordingDisplayFrame(wide, false, 0, 90, false, wide))
+        assertEquals(wide, recordingDisplayFrame(wide, false, 0, 90, false, null))
+        assertEquals(FrameSize(1080, 1920), recordingDisplayFrame(wide, true, 0, 90, false, wide))
+        assertEquals(wide, recordingDisplayFrame(wide, true, 90, 90, false, FrameSize(1080, 1920)))
         val marker = settingsMarker(17_000_000, true, "vbr", "c2.qti.avc.encoder (H.264)", "back wide", 128_000)
         assertTrue(marker.contains("17 Mbps requested (Auto)"))
         assertTrue(marker.contains("c2.qti.avc.encoder (H.264)"))
@@ -211,6 +216,12 @@ class RecorderPlanTest {
         assertFalse(ascii.contains("Camera Cast"))
         assertTrue(editDurationMs(bytes) in 1..10_000)
         assertEquals(1_763_000_000L + 2_082_844_800L, mvhdCreation(bytes))
+        assertTrue(headerVersionsAre1(bytes))
+        assertEquals(mp4.mediaEndUs() / 1000L, movieHeaderDurationMs(bytes))
+        assertTrue(mp4.mediaEndUs() > 0L)
+        val past2040 = 2_212_122_496_000L + 86_400_000L
+        assertEquals(0xFFFFFFFFL, version0Seconds(past2040))
+        assertTrue(version1Seconds(past2040) > 0xFFFFFFFFL)
         assertEquals("c2.qti.avc.encoder (H.264)", udtaText(bytes, byteArrayOf(0xA9.toByte(), 't'.code.toByte(), 'o'.code.toByte(), 'o'.code.toByte())))
         assertTrue(compressorStaysInItsField(bytes))
         assertTrue(timecodeSampleDuration(bytes) >= 2)
@@ -352,8 +363,30 @@ private class MemOut : Mp4Out {
 
 private fun mvhdCreation(bytes: ByteArray): Long {
     val at = indexOf(bytes, "mvhd".encodeToByteArray())
-    if (at < 0 || bytes[at + 4].toInt() != 0) return -1
-    return u32(bytes, at + 8)
+    if (at < 0 || (bytes[at + 4].toInt() and 0xFF) != 1) return -1
+    return u64(bytes, at + 8)
+}
+
+private fun headerVersionsAre1(bytes: ByteArray): Boolean {
+    for (name in arrayOf("mvhd", "tkhd", "mdhd")) {
+        var pos = 0
+        var found = false
+        while (pos < bytes.size) {
+            val at = indexOf(bytes, name.encodeToByteArray(), pos)
+            if (at < 0 || at + 4 >= bytes.size) break
+            if ((bytes[at + 4].toInt() and 0xFF) != 1) return false
+            found = true
+            pos = at + 4
+        }
+        if (!found) return false
+    }
+    return true
+}
+
+private fun u64(bytes: ByteArray, at: Int): Long {
+    var value = 0L
+    for (i in 0 until 8) value = (value shl 8) or (bytes[at + i].toLong() and 0xFF)
+    return value
 }
 
 private fun udtaText(bytes: ByteArray, type: ByteArray): String? {

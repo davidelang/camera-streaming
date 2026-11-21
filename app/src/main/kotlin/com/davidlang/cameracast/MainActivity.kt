@@ -309,19 +309,19 @@ class MainActivity : AppCompatActivity() {
         showRecordButton(Phase.Preview)
         compact(findViewById(R.id.zoom_out_fast)).apply {
             text = S("--")
-            setOnClickListener { zoomBy(-ZoomStep.FAST) }
+            setOnClickListener { zoomBy(sixth = true, zoomIn = false) }
         }
         compact(findViewById(R.id.zoom_out)).apply {
             text = S("-")
-            setOnClickListener { zoomBy(-ZoomStep.SLOW) }
+            setOnClickListener { zoomBy(sixth = false, zoomIn = false) }
         }
         compact(findViewById(R.id.zoom_in)).apply {
             text = S("+")
-            setOnClickListener { zoomBy(ZoomStep.SLOW) }
+            setOnClickListener { zoomBy(sixth = false, zoomIn = true) }
         }
         compact(findViewById(R.id.zoom_in_fast)).apply {
             text = S("++")
-            setOnClickListener { zoomBy(ZoomStep.FAST) }
+            setOnClickListener { zoomBy(sixth = true, zoomIn = true) }
         }
         compact(findViewById(R.id.facing)).setOnClickListener {
             switchFacing()
@@ -383,10 +383,10 @@ class MainActivity : AppCompatActivity() {
         return button
     }
 
-    /** Slow is 0.02 of linear zoom. Fast is 0.06. */
-    private fun zoomBy(delta: Float) {
-        pinchIn = delta > 0f
-        service?.stepLinearZoom(delta)
+    /** ++ and -- are one sixth. + and - are one crop pixel. */
+    private fun zoomBy(sixth: Boolean, zoomIn: Boolean) {
+        pinchIn = zoomIn
+        if (sixth) service?.stepSixth(zoomIn) else service?.stepOnePixel(zoomIn)
         latest?.let { showHint(it) }
         bumpOverlay()
     }
@@ -536,7 +536,7 @@ class MainActivity : AppCompatActivity() {
         if (SettingsStore(this).cameraTipSeen) return
         tipShowing = true
         AlertDialog.Builder(this)
-            .setMessage(S("The controls stay in the blank band. Full screen hides them until a double-tap. Help has the rest."))
+            .setMessage(S("The controls stay open only when the leftover is still one column. Otherwise a double-tap shows them. Help has the rest."))
             .setPositiveButton(S("Close")) { _, _ ->
                 val prefs = SettingsStore(this)
                 prefs.cameraTipSeen = true
@@ -792,12 +792,12 @@ class MainActivity : AppCompatActivity() {
             null -> Unit
             VolumeAction.ZoomIn -> {
                 pinchIn = true
-                service?.stepLinearZoom(ZoomStep.SLOW)
+                service?.stepOnePixel(true)
                 latest?.let { showHint(it) }
             }
             VolumeAction.ZoomOut -> {
                 pinchIn = false
-                service?.stepLinearZoom(-ZoomStep.SLOW)
+                service?.stepOnePixel(false)
                 latest?.let { showHint(it) }
             }
             VolumeAction.ToggleOverlay -> toggleOverlay()
@@ -1036,7 +1036,7 @@ class MainActivity : AppCompatActivity() {
         val column = resources.getDimensionPixelSize(R.dimen.overlay_column)
         val landscape = fullW >= fullH
         val fullScreen = SettingsStore(this).fullScreen
-        val picture = pictureRect(fullW, fullH, previewAspect(landscape), column, landscape, fullScreen)
+        val picture = pictureRect(fullW, fullH, previewAspect(landscape))
         val params = scaler.layoutParams as FrameLayout.LayoutParams
         val width = picture.width().coerceAtLeast(1)
         val height = picture.height().coerceAtLeast(1)
@@ -1076,15 +1076,8 @@ class MainActivity : AppCompatActivity() {
         return if (landscape) wide else 1f / wide
     }
 
-    private fun pictureRect(
-        fullW: Int,
-        fullH: Int,
-        aspect: Float,
-        column: Int,
-        landscape: Boolean,
-        fullScreen: Boolean,
-    ): Rect {
-        val framed = framedPicture(fullW, fullH, aspect, column, landscape, fullScreen)
+    private fun pictureRect(fullW: Int, fullH: Int, aspect: Float): Rect {
+        val framed = framedPicture(fullW, fullH, aspect)
         return Rect(framed.left, framed.top, framed.right, framed.bottom)
     }
 
@@ -1136,26 +1129,20 @@ class MainActivity : AppCompatActivity() {
     ) {
         val lp = overlay.layoutParams as FrameLayout.LayoutParams
         val gravity = if (landscape) Gravity.START or Gravity.TOP else Gravity.BOTTOM or Gravity.START
-        // Band size is the leftover rectangle, not the overlay's measured width. One column.
+        val framed = PictureRect(picture.left, picture.top, picture.right, picture.bottom)
+        val room = controlsStayOpen(fullW, fullH, framed, column, fullScreen)
+        // A usable leftover is the band. Anything smaller is one column on top, not the whole screen.
         val width: Int
         val height: Int
-        val bandWidth: Int
-        val bandHeight: Int
-        if (fullScreen) {
+        if (!room) {
             width = column
             height = if (landscape) ViewGroup.LayoutParams.MATCH_PARENT else (fullH * 3) / 5
-            bandWidth = column
-            bandHeight = if (landscape) fullH else (fullH * 3) / 5
         } else if (landscape) {
-            width = picture.left.coerceAtLeast(1)
+            width = picture.left.coerceAtLeast(column)
             height = ViewGroup.LayoutParams.MATCH_PARENT
-            bandWidth = width
-            bandHeight = fullH
         } else {
             width = fullW.coerceAtLeast(1)
-            height = (fullH - picture.bottom).coerceAtLeast(1)
-            bandWidth = width
-            bandHeight = height
+            height = (fullH - picture.bottom).coerceAtLeast(column)
         }
         if (lp.width != width || lp.height != height || lp.gravity != gravity ||
             lp.leftMargin != 0 || lp.topMargin != 0 || lp.rightMargin != 0 || lp.bottomMargin != 0
@@ -1166,7 +1153,6 @@ class MainActivity : AppCompatActivity() {
             lp.setMargins(0, 0, 0, 0)
             overlay.layoutParams = lp
         }
-        val room = !fullScreen && bandWidth >= column && bandHeight >= column
         val wasRoom = bandHasRoom
         bandHasRoom = room
         if (room) {

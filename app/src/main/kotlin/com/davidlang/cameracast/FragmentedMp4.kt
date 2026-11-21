@@ -36,6 +36,7 @@ class FragmentedMp4(private val out: Mp4Out) {
     private var lastWrittenVideoUs = 0L
     private var lastWrittenAudioUs = 0L
     private var timecodeDurAt = -1L
+    private val headerDurations = ArrayList<HeaderDuration>()
     private val video = ArrayList<Sample>()
     private val audio = ArrayList<Sample>()
     private var lastVideo: Sample? = null
@@ -81,6 +82,7 @@ class FragmentedMp4(private val out: Mp4Out) {
             val at = out.position()
             out.write(moov)
             elstAt = if (local >= 0) at + local else -1
+            noteHeaderDurations(moov, at)
         }
     }
 
@@ -123,6 +125,7 @@ class FragmentedMp4(private val out: Mp4Out) {
             flush()
             patchEdit()
             patchTimecode()
+            patchDurations()
         }
     }
 
@@ -134,6 +137,7 @@ class FragmentedMp4(private val out: Mp4Out) {
             flush()
             patchEdit()
             patchTimecode()
+            patchDurations()
         }
     }
 
@@ -277,6 +281,33 @@ class FragmentedMp4(private val out: Mp4Out) {
         if (elstAt >= 0 && ms > 0) patchU32(elstAt, ms)
     }
 
+    private fun noteHeaderDurations(moov: ByteArray, base: Long) {
+        headerDurations.clear()
+        var i = 0
+        while (i + 40 < moov.size) {
+            val version = moov[i + 4].toInt() and 0xFF
+            if (version == 1 && fourccAt(moov, i, "mvhd")) {
+                headerDurations.add(HeaderDuration(base + i + 28, readU32(moov, i + 24)))
+            } else if (version == 1 && fourccAt(moov, i, "tkhd")) {
+                headerDurations.add(HeaderDuration(base + i + 32, 1000))
+            } else if (version == 1 && fourccAt(moov, i, "mdhd")) {
+                headerDurations.add(HeaderDuration(base + i + 28, readU32(moov, i + 24)))
+            }
+            i++
+        }
+    }
+
+    /** Movie timescale for mvhd and tkhd. Each mdhd uses its own timescale. */
+    private fun patchDurations() {
+        val us = sampleEndUs()
+        if (us <= 0L) return
+        for (field in headerDurations) {
+            val scale = field.timescale.coerceAtLeast(1)
+            val units = if (scale == MICRO) us else us * scale.toLong() / MICRO
+            patchU64(field.at, units.coerceAtLeast(0L))
+        }
+    }
+
     private fun patchTimecode() {
         val at = timecodeDurAt
         if (at < 0L) return
@@ -294,6 +325,19 @@ class FragmentedMp4(private val out: Mp4Out) {
         val end = out.position()
         out.seek(at)
         out.write(be32(value))
+        out.seek(end)
+    }
+
+    private fun patchU64(at: Long, value: Long) {
+        val end = out.position()
+        out.seek(at)
+        val bytes = ByteArray(8)
+        var v = value
+        for (i in 7 downTo 0) {
+            bytes[i] = (v and 0xFF).toByte()
+            v = v ushr 8
+        }
+        out.write(bytes)
         out.seek(end)
     }
 
@@ -319,7 +363,7 @@ class FragmentedMp4(private val out: Mp4Out) {
     }
 
     private fun moov(): ByteArray {
-        val created = unixTo1904(createdUnix)
+        val created = version1Seconds(createdUnix)
         val parts = ArrayList<ByteArray>()
         parts.add(mvhd(created))
         parts.add(videoTrak(created))
@@ -330,13 +374,13 @@ class FragmentedMp4(private val out: Mp4Out) {
         return box("moov", concat(parts))
     }
 
-    private fun mvhd(created: Int): ByteArray {
+    private fun mvhd(created: Long): ByteArray {
         val b = Buf()
-        b.u32(0)
-        b.u32(created)
-        b.u32(created)
+        b.u32(0x01000000)
+        b.u64(created)
+        b.u64(created)
         b.u32(1000)
-        b.u32(0)
+        b.u64(0)
         b.u32(0x00010000)
         b.u16(0x0100)
         b.u16(0)
@@ -348,7 +392,7 @@ class FragmentedMp4(private val out: Mp4Out) {
         return box("mvhd", b.bytes())
     }
 
-    private fun videoTrak(created: Int): ByteArray {
+    private fun videoTrak(created: Long): ByteArray {
         val configType = when (codec) {
             "hevc" -> "hvcC"
             "av1" -> "av1C"
@@ -366,7 +410,7 @@ class FragmentedMp4(private val out: Mp4Out) {
         return trak(created, 1, 0, width, height, rotation, mdia)
     }
 
-    private fun audioTrak(created: Int): ByteArray {
+    private fun audioTrak(created: Long): ByteArray {
         val entry = audioEntry()
         val stbl = stbl(entry)
         val minf = minf("smhd", smhd(), stbl)
@@ -375,7 +419,7 @@ class FragmentedMp4(private val out: Mp4Out) {
         return trak(created, 2, 0x0100, 0, 0, 0, concat(listOf(edts, mdia)))
     }
 
-    private fun timeTrak(created: Int): ByteArray {
+    private fun timeTrak(created: Long): ByteArray {
         val entry = tmcdEntry()
         val stbl = stbl(entry)
         val minf = minf("gmhd", gmhd(), stbl)
@@ -383,18 +427,18 @@ class FragmentedMp4(private val out: Mp4Out) {
         return trak(created, 3, 0, 0, 0, 0, mdia)
     }
 
-    private fun trak(created: Int, id: Int, volume: Int, w: Int, h: Int, degrees: Int, body: ByteArray): ByteArray {
+    private fun trak(created: Long, id: Int, volume: Int, w: Int, h: Int, degrees: Int, body: ByteArray): ByteArray {
         return box("trak", concat(listOf(tkhd(created, id, volume, w, h, degrees), body)))
     }
 
-    private fun tkhd(created: Int, id: Int, volume: Int, w: Int, h: Int, degrees: Int): ByteArray {
+    private fun tkhd(created: Long, id: Int, volume: Int, w: Int, h: Int, degrees: Int): ByteArray {
         val b = Buf()
-        b.u32(0x00000003)
-        b.u32(created)
-        b.u32(created)
+        b.u32(0x01000003)
+        b.u64(created)
+        b.u64(created)
         b.u32(id)
         b.u32(0)
-        b.u32(0)
+        b.u64(0)
         b.u32(0)
         b.u32(0)
         b.u16(0)
@@ -428,17 +472,17 @@ class FragmentedMp4(private val out: Mp4Out) {
         return -1
     }
 
-    private fun mdia(created: Int, timescale: Int, handler: String, name: String, minf: ByteArray): ByteArray {
+    private fun mdia(created: Long, timescale: Int, handler: String, name: String, minf: ByteArray): ByteArray {
         return box("mdia", concat(listOf(mdhd(created, timescale), hdlr(handler, name), minf)))
     }
 
-    private fun mdhd(created: Int, timescale: Int): ByteArray {
+    private fun mdhd(created: Long, timescale: Int): ByteArray {
         val b = Buf()
-        b.u32(0)
-        b.u32(created)
-        b.u32(created)
+        b.u32(0x01000000)
+        b.u64(created)
+        b.u64(created)
         b.u32(timescale)
-        b.u32(0)
+        b.u64(0)
         b.u16(0x55C4)
         b.u16(0)
         return box("mdhd", b.bytes())
@@ -752,12 +796,61 @@ private fun matrix(degrees: Int, width: Int, height: Int): ByteArray {
     return out
 }
 
-private fun unixTo1904(unixMs: Long): Int {
-    val seconds = unixMs / 1000L + 2082844800L
-    if (seconds <= 0L) return 0
-    // Unsigned 32-bit. Clamping to a signed max lands on 1972-01-19.
-    if (seconds >= 0x1_0000_0000L) return 0xFFFFFFFF.toInt()
-    return seconds.toInt()
+private class HeaderDuration(val at: Long, val timescale: Int)
+
+/** Unsigned 32-bit seconds since 1904-01-01 UTC. Version 0. Not what these files write. */
+internal fun version0Seconds(unixMs: Long): Long {
+    val seconds = unixMs / 1000L + 2_082_844_800L
+    if (seconds <= 0L) return 0L
+    if (seconds >= 0x1_0000_0000L) return 0xFFFFFFFFL
+    return seconds
+}
+
+/** Unsigned 64-bit seconds since 1904-01-01 UTC. Version 1. */
+internal fun version1Seconds(unixMs: Long): Long {
+    val seconds = unixMs / 1000L + 2_082_844_800L
+    return if (seconds <= 0L) 0L else seconds
+}
+
+private fun fourccAt(bytes: ByteArray, at: Int, text: String): Boolean {
+    if (at < 0 || at + 4 > bytes.size) return false
+    val raw = text.encodeToByteArray()
+    for (i in 0 until 4) {
+        if (bytes[at + i] != raw[i]) return false
+    }
+    return true
+}
+
+private fun readU32(bytes: ByteArray, at: Int): Int {
+    if (at < 0 || at + 4 > bytes.size) return 0
+    return ((bytes[at].toInt() and 0xFF) shl 24) or
+        ((bytes[at + 1].toInt() and 0xFF) shl 16) or
+        ((bytes[at + 2].toInt() and 0xFF) shl 8) or
+        (bytes[at + 3].toInt() and 0xFF)
+}
+
+/** mvhd version 1 duration, in milliseconds. Zero when the header is version 0 or empty. */
+internal fun movieHeaderDurationMs(bytes: ByteArray): Long {
+    var i = 0
+    while (i + 36 < bytes.size) {
+        if (fourccAt(bytes, i, "mvhd") && (bytes[i + 4].toInt() and 0xFF) == 1) {
+            val scale = readU32(bytes, i + 24)
+            if (scale <= 0) return 0L
+            val duration = readU64(bytes, i + 28)
+            return if (scale == 1000) duration else duration * 1000L / scale
+        }
+        i++
+    }
+    return 0L
+}
+
+private fun readU64(bytes: ByteArray, at: Int): Long {
+    if (at < 0 || at + 8 > bytes.size) return 0L
+    var value = 0L
+    for (i in 0 until 8) {
+        value = (value shl 8) or (bytes[at + i].toLong() and 0xFF)
+    }
+    return value
 }
 
 private fun compressor(name: String): ByteArray {

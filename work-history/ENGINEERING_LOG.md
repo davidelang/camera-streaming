@@ -144,3 +144,9 @@
 - Remember the front zoom and the back zoom, and restore each one on reopen without writing 1 first.
 - Cap the microphone queue in every state, stop audio when the video stops, and correct creation time, timecode span, front rotation, and the encoder name.
 - Overlay status is the word camera or mirror, so Exit stays on a 1280x720 landscape screen.
+
+## 2026-11-21 - Camera Cast picture, zoom, and file time
+
+- Fit the picture to the full screen first, pin the overlay only when leftover sides are still a column, and reserve the next rectangle before the old picture leaves.
+- Zoom buttons move the camera: sixths for ++/--, one crop pixel for +/-. Drop the pinned CameraX zoom request.
+- Write version 1 movie times and set MediaStore duration when a part is published. Update F19 and the English manual.

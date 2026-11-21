@@ -59,14 +59,7 @@ class CameraPresentation(context: Context, display: Display) : Presentation(cont
         val fullW = parent.width
         val fullH = parent.height
         if (fullW == 0 || fullH == 0 || bmp.width <= 0 || bmp.height <= 0) return
-        val rect = framedPicture(
-            fullW,
-            fullH,
-            bmp.width.toFloat() / bmp.height.toFloat(),
-            column = 0,
-            landscape = fullW >= fullH,
-            fullScreen = true,
-        )
+        val rect = framedPicture(fullW, fullH, bmp.width.toFloat() / bmp.height.toFloat())
         val width = rect.width().coerceAtLeast(1)
         val height = rect.height().coerceAtLeast(1)
         val lp = picture.layoutParams as FrameLayout.LayoutParams

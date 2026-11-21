@@ -27,13 +27,11 @@ import android.os.StatFs
 import android.os.SystemClock
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
-import android.hardware.camera2.CaptureRequest
 import android.net.Uri
 import android.util.Log
 import android.util.Size
 import android.view.Surface
 import androidx.camera.camera2.interop.Camera2CameraInfo
-import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
@@ -113,6 +111,8 @@ class SessionService : LifecycleService() {
     private var takeSize: FrameSize? = null
     private var takeFps = 30
     private var sensorOrientation = 0
+    private var sensorKnown = false
+    private var onScreenFrame: FrameSize? = null
     private var startDisplayDegrees = 0
     private var recordAudio = false
     private var volumeBump = true
@@ -137,6 +137,8 @@ class SessionService : LifecycleService() {
     private var zoomRatio = 1f
     private var minZoom = 1f
     private var maxZoom = 1f
+    private var applyingZoom = false
+    private var zoomRetries = 0
     private var linearZoom = 0f
     private var requestedZoom: Float? = null
     private var takeFix: Pair<Double, Double>? = null
@@ -462,6 +464,7 @@ class SessionService : LifecycleService() {
         takeStamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date(takeWallMs))
         takeFix = readFix(store)
         openingTake = true
+        rememberSensor(cameraId(info))
         phase = Phase.Recording
         updateForegroundType()
         publish()
@@ -583,12 +586,16 @@ class SessionService : LifecycleService() {
         if (sameRecordingSize(previous, nextSize)) {
             take?.markSettings(specFor(info, nextSize))
             take?.beginReopen()
+            rememberSensor(cameraId(info))
+            publish()
             reopen(info, nextSize)
             return
         }
         take?.beginReopen()
         take?.rollForSize(specFor(info, nextSize))
         takeSize = nextSize
+        rememberSensor(cameraId(info))
+        publish()
         reopen(info, nextSize)
     }
 
@@ -606,6 +613,7 @@ class SessionService : LifecycleService() {
     }
 
     fun setLinearZoom(linear: Float) {
+        zoomRetries = 0
         val clamped = linear.coerceIn(0f, 1f)
         if (usingCamera2) {
             camera2?.setLinearZoom(clamped)
@@ -663,19 +671,13 @@ class SessionService : LifecycleService() {
         zoomRatio = want
     }
 
-    private fun primeZoom(builder: Preview.Builder, info: CameraInfo) {
-        val ratio = storedZoomFor(info)
-        val ext = Camera2Interop.Extender(builder)
-        if (Build.VERSION.SDK_INT >= 30) {
-            ext.setCaptureRequestOption(CaptureRequest.CONTROL_ZOOM_RATIO, ratio)
-            return
-        }
-        val array = characteristics(cameraId(info))?.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE) ?: return
-        ext.setCaptureRequestOption(CaptureRequest.SCALER_CROP_REGION, zoomCrop(array, ratio))
-    }
-
     private fun applyStoredZoom(cam: Camera) {
         val want = requestedZoom ?: return
+        val state = cam.cameraInfo.zoomState.value
+        if (state != null && state.maxZoomRatio > state.minZoomRatio) {
+            cam.cameraControl.setLinearZoom(linearFromRatio(want, state.minZoomRatio, state.maxZoomRatio))
+            return
+        }
         cam.cameraControl.setZoomRatio(want)
     }
 
@@ -686,6 +688,15 @@ class SessionService : LifecycleService() {
         if (want != null && !adoptReportedZoom(want, state.zoomRatio)) {
             zoomRatio = want
             linearZoom = linearFromRatio(want, minZoom, maxZoom)
+            if (!usingCamera2 && !applyingZoom && zoomRetries < 2) {
+                zoomRetries++
+                applyingZoom = true
+                try {
+                    camera?.cameraControl?.setLinearZoom(linearZoom)
+                } finally {
+                    applyingZoom = false
+                }
+            }
         } else {
             zoomRatio = state.zoomRatio
             linearZoom = state.linearZoom
@@ -694,14 +705,37 @@ class SessionService : LifecycleService() {
         publish()
     }
 
-    /** Moves linear zoom by [delta]. A step past either end stays at 0 or 1. */
-    fun stepLinearZoom(delta: Float) {
-        if (usingCamera2) {
-            setLinearZoom(ZoomStep.next(linearZoom, delta))
-            return
-        }
-        val state = camera?.cameraInfo?.zoomState?.value ?: return
-        setLinearZoom(ZoomStep.next(state.linearZoom, delta))
+    /** ++ and --. Six presses from the minimum reach the maximum. */
+    fun stepSixth(zoomIn: Boolean) {
+        setLinearZoom(ZoomStep.sixth(currentLinear(), zoomIn))
+    }
+
+    /** + and -. One pixel of the active-array crop. */
+    fun stepOnePixel(zoomIn: Boolean) {
+        val (low, high) = zoomEnds()
+        val array = cropArray() ?: return
+        setLinearZoom(ZoomStep.onePixel(currentLinear(), low, high, array.first, array.second, zoomIn))
+    }
+
+    private fun currentLinear(): Float {
+        if (usingCamera2) return linearZoom
+        return camera?.cameraInfo?.zoomState?.value?.linearZoom ?: linearZoom
+    }
+
+    private fun zoomEnds(): Pair<Float, Float> {
+        if (usingCamera2) return minZoom to maxZoom
+        val state = camera?.cameraInfo?.zoomState?.value
+        if (state != null) return state.minZoomRatio to state.maxZoomRatio
+        return minZoom to maxZoom
+    }
+
+    private fun cropArray(): Pair<Int, Int>? {
+        if (usingCamera2) return camera2?.activeArray()
+        val info = active ?: return null
+        val rect = characteristics(cameraId(info))?.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+            ?: return null
+        if (rect.width() < 2 || rect.height() < 2) return null
+        return rect.width() to rect.height()
     }
 
     fun focusAt(x: Float, y: Float, factory: MeteringPointFactory) {
@@ -748,15 +782,39 @@ class SessionService : LifecycleService() {
         val recorded = takeSize
         if ((takeLive || openingTake) && recorded != null) {
             val front = active != null && facingOf(active!!) == CameraSelector.LENS_FACING_FRONT
-            val turns = videoQuarterTurns(sensorOrientation, displayDegrees(rotation), front)
-            val oriented = orientedSize(recorded, turns)
-            return oriented.width to oriented.height
+            val frame = recordingDisplayFrame(
+                recorded,
+                sensorKnown,
+                sensorOrientation,
+                displayDegrees(rotation),
+                front,
+                onScreenFrame,
+            )
+            if (sensorKnown) onScreenFrame = frame
+            return frame.width to frame.height
         }
-        val info = previewUse?.resolutionInfo ?: return 0 to 0
+        val preview = previewDisplaySize()
+        if (preview != null) onScreenFrame = preview
+        return if (preview != null) preview.width to preview.height else 0 to 0
+    }
+
+    private fun previewDisplaySize(): FrameSize? {
+        val info = previewUse?.resolutionInfo ?: return null
         val size = info.resolution
-        if (size.width <= 0 || size.height <= 0) return 0 to 0
+        if (size.width <= 0 || size.height <= 0) return null
         val swap = info.rotationDegrees % 180 != 0
-        return if (swap) size.height to size.width else size.width to size.height
+        return if (swap) FrameSize(size.height, size.width) else FrameSize(size.width, size.height)
+    }
+
+    /** A missing angle stays unknown. Zero is a real angle only when the camera reports it. */
+    private fun rememberSensor(id: String) {
+        val angle = characteristics(id)?.get(CameraCharacteristics.SENSOR_ORIENTATION)
+        if (angle == null) {
+            sensorKnown = false
+            return
+        }
+        sensorOrientation = angle
+        sensorKnown = true
     }
 
     private fun saveFailureSentence() = S("The recording could not be saved.")
@@ -799,7 +857,6 @@ class SessionService : LifecycleService() {
         armStoredZoom(info)
         val strategy = ResolutionStrategy(Size(size.width, size.height), ResolutionStrategy.FALLBACK_RULE_NONE)
         val previewBuilder = Preview.Builder()
-        primeZoom(previewBuilder, info)
         val preview = previewBuilder
             .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(strategy).build())
             .setTargetRotation(Surface.ROTATION_0)
@@ -882,7 +939,7 @@ class SessionService : LifecycleService() {
         session.open(id, size, input, fps, storedZoomFor(info), object : Camera2Session.Callbacks {
             override fun onOpened(sensor: Int, front: Boolean, flash: Boolean, min: Float, max: Float) {
                 mainExecutor().execute {
-                    sensorOrientation = sensor
+                    rememberSensor(id)
                     minZoom = min
                     maxZoom = max
                     val ratio = camera2?.zoomRatio() ?: storedZoomFor(info)
@@ -949,7 +1006,7 @@ class SessionService : LifecycleService() {
         val draw = fan ?: return false
         val store = SettingsStore(this)
         val id = cameraId(info)
-        sensorOrientation = characteristics(id)?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: sensorOrientation
+        rememberSensor(id)
         startDisplayDegrees = displayDegrees(rotation)
         val front = facingOf(info) == CameraSelector.LENS_FACING_FRONT
         val turns = videoQuarterTurns(sensorOrientation, startDisplayDegrees, front)
@@ -1218,6 +1275,7 @@ class SessionService : LifecycleService() {
             cameraProvider.unbindAll()
             camera = cameraProvider.bindToLifecycle(this, selector(info), preview)
             active = info
+            rememberSensor(cameraId(info))
             val bound = camera ?: return
             applyStoredZoom(bound)
             bound.cameraInfo.zoomState.observe(this) { state ->
@@ -1354,7 +1412,6 @@ class SessionService : LifecycleService() {
                 }
             builder.setResolutionSelector(selector.build())
         }
-        if (info != null) primeZoom(builder, info)
         return builder.build()
     }
 

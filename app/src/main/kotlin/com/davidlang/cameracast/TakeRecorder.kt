@@ -553,7 +553,7 @@ class TakeRecorder(
         val file = movie ?: return@Runnable
         if (published) return@Runnable
         if (file.out.position() <= 0L) return@Runnable
-        publishMovie(context, file)
+        publishMovie(context, file, (mux?.mediaEndUs() ?: 0L) / 1000L)
         published = true
     }
 
@@ -926,9 +926,10 @@ class TakeRecorder(
         closedPart = true
         val take = spec
         val record = current
+        val mediaEnd = mux?.mediaEndUs() ?: lastVideoPts
+        val durationUs = partDurationUs(mediaEnd, frameUs)
         if (record != null) {
-            val mediaEnd = mux?.mediaEndUs() ?: lastVideoPts
-            record.durationUs = partDurationUs(mediaEnd, frameUs)
+            record.durationUs = durationUs
             nextStartUs += record.durationUs
             records.add(record)
         }
@@ -936,7 +937,7 @@ class TakeRecorder(
         try {
             mux?.finish()
             movie?.force()
-            movie?.let { publishMovie(context, it) }
+            movie?.let { publishMovie(context, it, durationUs / 1000L) }
         } catch (_: Exception) {
         }
         published = true

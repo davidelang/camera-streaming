@@ -110,6 +110,12 @@ class Camera2Session(context: Context) {
 
     fun zoomRatio(): Float = zoom
 
+    fun activeArray(): Pair<Int, Int>? {
+        val rect = activeArray ?: return null
+        if (rect.width() < 2 || rect.height() < 2) return null
+        return rect.width() to rect.height()
+    }
+
     fun focus(x: Float, y: Float) {
         val builder = request ?: return
         val array = activeArray ?: return

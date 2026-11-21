@@ -269,5 +269,21 @@ fun orientedSize(size: FrameSize, quarterTurns: Int): FrameSize {
     return if (quarterTurns % 2 == 0) size else FrameSize(size.height, size.width)
 }
 
+/**
+ * The recording frame at the real sensor angle. An unknown angle keeps [onScreen]
+ * and does not swap a 16:9 frame to 9:16 from a zero sensor.
+ */
+fun recordingDisplayFrame(
+    recorded: FrameSize,
+    sensorKnown: Boolean,
+    sensorOrientation: Int,
+    displayDegrees: Int,
+    front: Boolean,
+    onScreen: FrameSize?,
+): FrameSize {
+    if (!sensorKnown) return onScreen ?: recorded
+    return orientedSize(recorded, videoQuarterTurns(sensorOrientation, displayDegrees, front))
+}
+
 private const val DAY_US = 24L * 60L * 60L * 1_000_000L
 private const val FIX_WINDOW_MS = 120_000L

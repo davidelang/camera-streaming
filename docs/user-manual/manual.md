@@ -1,10 +1,10 @@
 # Camera Cast
 
-Camera Cast shows the phone camera. The picture is the frame being recorded. It keeps that shape, anchored to the top and right, and nothing is clipped. With full screen off, the controls stay in the leftover band, on the left in landscape and along the bottom in portrait, in one column. They are already visible, and a double-tap does not hide them. Full screen uses the whole screen as the edges. It does not crop the picture. The controls sit in one column on top of it. Those stay hidden until you double-tap, then hide again after the time in Settings. The phone picture does not shrink when the controls open. One recording is one movie in Movies / Camera Cast.
+Camera Cast shows the phone camera. The picture is the frame being recorded. It keeps that shape, anchored to the top and right, and nothing is clipped. The picture is fit to the full screen and is not shrunk to leave a column. With full screen off, the controls stay open only when that picture cannot grow any further and the leftover band is still at least one column on both sides. The band is on the left in landscape and along the bottom in portrait. Otherwise the controls start hidden. Full screen uses the whole screen as the edges. It does not crop the picture. The controls sit in one column on top of it. Those stay hidden until you double-tap, then hide again after the time in Settings. The phone picture does not shrink when the controls open. One recording is one movie in Movies / Camera Cast.
 
 ## Record and stop
 
-With full screen off, the controls are already in the blank band. With full screen on, tap the preview twice to show or hide the controls. The filled circle starts a movie from the preview and resumes after a pause. During a recording that same button is two bars, and it pauses. The square finishes the movie and stays on the preview. The next record starts a new movie.
+With full screen off, the controls stay open only when the picture is already as large as it can be and the leftover is still one column on both sides. Otherwise, and with full screen on, tap the preview twice to show or hide the controls. The filled circle starts a movie from the preview and resumes after a pause. During a recording that same button is two bars, and it pauses. The square finishes the movie and stays on the preview. The next record starts a new movie.
 
 A small orange dot at the top-left of the phone picture is lit while recording, including while paused, while a separate camera screen is showing, and while a cast or cable is mirroring this phone and Camera Cast is in front. It is not lit while you are only aiming. It is not on a separate camera screen, and it is not in the movie.
 
@@ -24,7 +24,7 @@ The chirp plays once from the phone speaker after the movie has started. Pause, 
 
 Pinch with two fingers to zoom. A short press of Volume Up zooms in. A short press of Volume Down zooms out. Volume Down pressed twice does nothing. Two fingers that do not spread do nothing.
 
-The overlay shows the current zoom as a bar. Dragging that bar does nothing. -- is a fast zoom out, - is a slow zoom out, + is a slow zoom in, and ++ is a fast zoom in.
+The overlay shows the current zoom as a bar. Dragging that bar does nothing. -- and ++ each move one sixth of the way from the nearest zoom to the farthest. Six presses of ++ from the nearest zoom reach the farthest. - and + move the smallest step that changes the picture.
 
 Zoom can reach the phone’s other rear lenses. A small circle at the left edge means a wider lens. A circle at the right edge means a longer lens. The circle fades after a few seconds and comes back the next time you pinch at that limit. It is not a button, and it is not part of the saved movie.
 
@@ -72,7 +72,7 @@ The screen stays on during preview and recording.
 
 Full screen is off. Turn it on and the picture uses the whole screen as its edges, still the recorded frame’s shape, with nothing clipped. The controls then sit on top of the picture, hidden until you double-tap. The phone picture does not shrink when the controls open.
 
-Hide the controls is on. With full screen on, they hide after 5 seconds. You can change that number of seconds. Turn hide the controls off and, in full screen, the panel stays until you double-tap. Touching a control starts the timer again. With full screen off, the controls stay in the band and do not hide.
+Hide the controls is on. With full screen on, they hide after 5 seconds. You can change that number of seconds. Turn hide the controls off and, in full screen, the panel stays until you double-tap. Touching a control starts the timer again. With full screen off, the controls stay only when the leftover is still one column on both sides. Otherwise they hide the same way.
 
 ## Help
 
@@ -84,14 +84,12 @@ Camera Cast can show the camera on another screen. The recording does not stop o
 
 Plug in a cable. If Android gives that screen its own picture, the TV shows the live camera in the recorded frame’s shape, anchored top-right, with nothing clipped. That picture has no controls, no lens circles, no orange dot, and no white flash. The phone still shows the live camera. The phone picture does not shrink when the controls open. The TV picture is not cropped to fill the screen.
 
-The overlay says what the TV is doing:
+The overlay says camera or mirror.
 
-- This phone’s screen is the picture. No extra screen is showing the camera.
-- The other screen shows the camera. The TV has its own camera picture.
-- The TV is a copy of this phone. A wireless display is mirroring the phone, including the controls.
-- This cable is not showing a separate camera picture. An external screen is connected, but Android is not giving it a separate camera picture, or that picture could not be shown.
+- camera. This phone is showing the camera, or another screen has its own camera picture.
+- mirror. A wireless display or a cable is copying this phone, not showing a separate camera picture.
 
-Cast, on the overlay, opens the system wireless-display or Cast settings. It is the entry for Cast, HDMI, and presentation. It does not add another way to show the picture. If that settings screen is not on the phone, the status stays on the phone-screen sentence.
+Cast, on the overlay, opens the system wireless-display or Cast settings. It is the entry for Cast, HDMI, and presentation. It does not add another way to show the picture. If that settings screen is not on the phone, the status stays on camera.
 
 ## About
 
