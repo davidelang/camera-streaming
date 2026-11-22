@@ -118,7 +118,8 @@ STATUS line run through `.cursor/lib/cursor-hooks.sh`. One-time login per user:
 `sudo -u <ai-user> -H env NO_OPEN_BROWSER=1 ~/git/cursor/bin/cursor-agent login`.
 Never run cursor.com/install: it replaces `~/.local/bin/agent` (grok).
 
-## Headless dispatcher (run-script-grok-*)
+## Headless dispatcher (run-script-grok-*, run-script-antigravity-*)
+`./run-script-antigravity-coder|-reviewer|-tester` are the same with Antigravity (agy); untested, see `docs/dispatch-wrappers.md`.
 `./run-script-grok-coder|-reviewer|-tester` run the pinned channel dispatcher
 (`third_party/agent-coordination-tickets/artifact/dispatch/dispatch`) for the executor,
 reviewer or tester role with no human at the keyboard. Each wrapper switches once to
@@ -130,4 +131,4 @@ per-user Grok config home (`orch/grok-context-home`) carrying `context_window`.
 Without `-d` they offer `<sandbox_dir>/connect/<git-branch>/config.diag` (asked on a terminal, `-y`
 accepts, no terminal exits 2). Every dispatcher option passes through. Needs
 `sudo -u <coder_user>` for the launching user, at most one prompt per start (`-U` stays yourself).
-See `docs/dispatch-wrappers.md` and the example sidecar `docs/dispatch-wrappers.example.dispatch`.
+There is no settings file: the wrappers pass the role cards (`roles/<role>.md`), node and project parameters found from the worktree, and verbs come from the diag. See `docs/dispatch-wrappers.md`.

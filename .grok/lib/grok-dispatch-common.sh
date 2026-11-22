@@ -1,6 +1,11 @@
 # shellcheck shell=bash
-# grok-dispatch-common.sh: shared body of run-script-grok-{coder,reviewer,tester} and
+# grok-dispatch-common.sh: shared body of run-script-grok-{coder,reviewer,tester},
+# run-script-antigravity-{coder,reviewer,tester} (UNTESTED: no live agy run yet) and
 # helpers for orch/dispatch-launch-hook.
+# A wrapper sets WRAPPER_ROLE, and for antigravity WRAPPER_BACKEND=antigravity plus
+# WRAPPER_MODEL (its default, overridable by ANTIGRAVITY_<ROLE>_MODEL, as run-antigravity-*).
+# The antigravity wrappers add -b antigravity -m <model>; the hook maps roles.config
+# effort (xhigh -> max) and adds --add-dir <sandbox>.
 #
 # The wrappers run the pinned headless dispatcher
 #   third_party/agent-coordination-tickets/artifact/dispatch/dispatch
@@ -12,11 +17,21 @@
 #   there, so the dispatcher and every agent it starts run as coder_user. -U skips that.
 #   Landlock (the only separation between roles), applied per run by the hook:
 #     dispatcher role  wrapper                    landlock profile
-#     executor         run-script-grok-coder      executor_landlock, else coder
-#     reviewer         run-script-grok-reviewer   reviewer_landlock, else planner
-#     tester           run-script-grok-tester     tester_landlock, else coder
+#     executor         run-script-*-coder         executor_landlock, else coder
+#     reviewer         run-script-*-reviewer      reviewer_landlock, else planner
+#     tester           run-script-*-tester        tester_landlock, else coder
 #   The executor's in-job blocking review is the reviewer role: planner profile.
 # roles.config rows executor / reviewer / tester give model, effort and context.
+# Nothing is configured by path: the worktree is where this wrapper lives, the sandbox is
+# project.config sandbox_dir, the standard diag is <sandbox>/connect/<branch>/config.diag.
+# Rules are found as run-grok-* find theirs: AGENTS.md (grok loads it from the cwd) and
+# roles/<role>.md at the worktree root, which the dispatcher passes as --rules itself.
+# The wrapper passes the project's run parameters as options:
+#   every role  -N <node> -l orch/dispatch-launch-hook -c <pin>/channel -C <worktree>
+#   coder       --done-tag builds
+#               --retry-effort <roles.config executor retry_effort>
+#               --failure-log-dir <sandbox>/implementation-failure-logs
+# Message verbs (replies, the coder -> reviewer REVIEW arrow) are the diag's.
 
 # ------------------------------------------------------------ shared helpers
 declare -A DC_PC=()
@@ -91,12 +106,16 @@ dc_context_tokens() {
 
 # ------------------------------------------------------------------ wrapper
 set -euo pipefail
-[[ -n "${GROK_LAUNCHER_DIR:-}" && -n "${WRAPPER_ROLE:-}" ]] || { echo "set GROK_LAUNCHER_DIR and WRAPPER_ROLE in the run-script-grok-* wrapper" >&2; exit 2; }
-DC_PROG="run-script-grok-$WRAPPER_ROLE"
+[[ -n "${GROK_LAUNCHER_DIR:-}" && -n "${WRAPPER_ROLE:-}" ]] || { echo "set GROK_LAUNCHER_DIR and WRAPPER_ROLE in the run-script-* wrapper" >&2; exit 2; }
+WRAPPER_BACKEND="${WRAPPER_BACKEND:-grok}"
+case "$WRAPPER_BACKEND" in grok|antigravity) ;; *) echo "unknown WRAPPER_BACKEND=$WRAPPER_BACKEND" >&2; exit 2 ;; esac
+DC_PROG="run-script-$WRAPPER_BACKEND-$WRAPPER_ROLE"
 DC_ROOT="$(cd "$GROK_LAUNCHER_DIR" && pwd)"
 DC_PIN="$DC_ROOT/third_party/agent-coordination-tickets/artifact"
 DC_DISPATCH="$DC_PIN/dispatch/dispatch"
 DC_HOOK="$DC_ROOT/orch/dispatch-launch-hook"
+# The tag ./build_app moves to the commit it built (orch/reset-to-builds.sh resets to it).
+DC_DONE_TAG=builds
 # Wiring comes from project.config, read at run time as grok-launch-common.sh does.
 dc_load_project_config "$DC_ROOT"
 case "$WRAPPER_ROLE" in
@@ -124,10 +143,12 @@ Wrapper options:
                     still applies (AGENT_LANDLOCK_DISABLE=1 turns it off).
   -h, --help        this help, then the dispatcher's
 
-Defaults the wrapper adds (any of them may be given again to override):
-  -l orch/dispatch-launch-hook  -c <pin>/artifact/channel  -C <this worktree>
+Defaults the wrapper adds (any of them may be given again to override), all found
+from this worktree at run time:
+  -N $WRAPPER_ROLE  -l orch/dispatch-launch-hook  -c <pin>/artifact/channel  -C <this worktree>
 U
-  [[ "$WRAPPER_ROLE" == coder ]] && echo "  -N coder  (when neither the diag nor its sidecar sets executor.node)"
+  [[ "$WRAPPER_BACKEND" == antigravity ]] && echo "  -b antigravity  -m '${WRAPPER_MODEL:-}'   (UNTESTED; agy has no turn cap, effort xhigh -> max)"
+  [[ "$WRAPPER_ROLE" == coder ]] && echo "  --done-tag $DC_DONE_TAG  --retry-effort <roles.config executor retry_effort>  --failure-log-dir <sandbox>/implementation-failure-logs"
   echo
   if [[ -x "$DC_DISPATCH" ]]; then echo "Dispatcher options:"; "$DC_DISPATCH" --help; fi
 }
@@ -153,7 +174,7 @@ dc_switch_user() {
     ${AGENT_LANDLOCK_DISABLE:+AGENT_LANDLOCK_DISABLE="$AGENT_LANDLOCK_DISABLE"}
     GIT_HOME="$GIT_HOME" ROLE_KEY=coder
     bash -c "$(role_exec_bash "$LAUNCH_UMASK")" bash
-    "$DC_ROOT/run-script-grok-$WRAPPER_ROLE" "$@")
+    "$DC_ROOT/$DC_PROG" "$@")
   if [[ "$dry" == 1 ]]; then
     printf '%s: dry run, would switch to %s with:\n ' "$DC_PROG" "$run_user" >&2
     printf ' %q' "${DC_SWITCH_CMD[@]}" >&2
@@ -168,8 +189,9 @@ dc_switch_user() {
 dispatch_wrapper_main() {
   local parsed diag="" yes=0 plan=0 as_me=0 dry=0 def branch ans
   local -a fwd=() defaults=() orig=("$@")
-  parsed=$(getopt -n "$DC_PROG" -o d:yUr:l:p:f:R:1N:C:b:m:e:t:T:u:w:s:c:L:nvh \
-    -l diag:,yes,as-me,role:,launch:,plan:,from-step:,range:,once,node:,worktree:,backend:,model:,effort:,max-turns:,timeout:,rules:,review-launch:,sidecar:,channel:,log-dir:,dry-run,verbose,help \
+  parsed=$(getopt -n "$DC_PROG" -o d:yUr:l:p:f:R:1N:C:b:m:e:t:T:u:w:c:L:nvh \
+    -l diag:,yes,as-me,role:,launch:,plan:,from-step:,range:,once,node:,worktree:,backend:,model:,effort:,max-turns:,timeout:,rules:,review-launch:,channel:,log-dir:,dry-run,verbose,help \
+    -l agent-bin:,done-tag:,retry-effort:,failure-log-dir:,review-timeout: \
     -- "$@") || { echo "usage: $DC_PROG [-d DIAG | -y] [-U] [dispatcher options]  (-h for help)" >&2; exit 2; }
   eval set -- "$parsed"
   while true; do
@@ -177,10 +199,10 @@ dispatch_wrapper_main() {
       -d|--diag) diag="$2"; shift 2 ;;
       -y|--yes) yes=1; shift ;;
       -U|--as-me) as_me=1; shift ;;
-      -r|--role) dc_die "the role is fixed by the wrapper ($DC_ROLE); run the run-script-grok-* for another role" ;;
+      -r|--role) dc_die "the role is fixed by the wrapper ($DC_ROLE); run the run-script-$WRAPPER_BACKEND-* for another role" ;;
       -h|--help) dc_usage; exit 0 ;;
       -p|--plan) plan=1; fwd+=("$1" "$2"); shift 2 ;;
-      -l|--launch|-f|--from-step|-R|--range|-N|--node|-C|--worktree|-b|--backend|-m|--model|-e|--effort|-t|--max-turns|-T|--timeout|-u|--rules|-w|--review-launch|-s|--sidecar|-c|--channel|-L|--log-dir)
+      -l|--launch|-f|--from-step|-R|--range|-N|--node|-C|--worktree|-b|--backend|-m|--model|-e|--effort|-t|--max-turns|-T|--timeout|-u|--rules|-w|--review-launch|-c|--channel|-L|--log-dir|--agent-bin|--done-tag|--retry-effort|--failure-log-dir|--review-timeout)
         fwd+=("$1" "$2"); shift 2 ;;
       -n|--dry-run) dry=1; fwd+=("$1"); shift ;;
       -1|--once|-v|--verbose) fwd+=("$1"); shift ;;
@@ -209,11 +231,16 @@ dispatch_wrapper_main() {
   # Asked (if at all) before the switch; the re-run gets the answer as -d.
   [[ $as_me == 1 ]] || dc_switch_user "$dry" "${orig[@]}" -d "$diag"
 
-  defaults=(-l "$DC_HOOK" -c "$DC_PIN/channel" -C "$DC_ROOT")
-  if [[ "$DC_ROLE" == executor && $plan == 0 ]] \
-     && ! grep -qE '^[[:space:]]*(#|//)[[:space:]]*dispatch\.executor\.node=' "$diag" \
-     && ! { [[ -f "$diag.dispatch" ]] && grep -qE '^[[:space:]]*(dispatch\.)?executor\.node=' "$diag.dispatch"; }; then
-    defaults+=(-N coder)
+  defaults=(-N "$WRAPPER_ROLE" -l "$DC_HOOK" -c "$DC_PIN/channel" -C "$DC_ROOT")
+  if [[ "$WRAPPER_BACKEND" == antigravity ]]; then
+    defaults+=(-b antigravity)
+    if [[ -n "${WRAPPER_MODEL:-}" ]]; then defaults+=(-m "$WRAPPER_MODEL"); fi
+  fi
+  if [[ "$DC_ROLE" == executor ]]; then
+    defaults+=(--done-tag "$DC_DONE_TAG"
+      --failure-log-dir "$(dc_sandbox_dir "$DC_ROOT")/implementation-failure-logs")
+    local re; re="$(dc_role_cfg "$DC_ROOT" executor retry_effort)"
+    if [[ -n "$re" ]]; then defaults+=(--retry-effort "$re"); fi
   fi
   exec "$DC_DISPATCH" -d "$diag" -r "$DC_ROLE" "${defaults[@]}" "${fwd[@]}"
 }
