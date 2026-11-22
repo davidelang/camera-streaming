@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# dispatch-launch-hook: the launch hook run-script-grok-{coder,reviewer,tester} give the
+# dispatch-launch-hook: the launch hook run-script-{grok,antigravity}-{coder,reviewer,tester} give the
 # pinned dispatcher (-l). The dispatcher calls
 #   dispatch-launch-hook --role ROLE --access read-write|read-only --job-dir DIR --worktree DIR -- AGENT-ARGV...
 # and this runs AGENT-ARGV for that role, as the user it is called as (the wrapper already
@@ -9,6 +9,9 @@
 #   grok      --model / --reasoning-effort from roles.config when the dispatcher set none;
 #             context=500k (anything but 256k) -> GROK_HOME = a per-user config home made by
 #             orch/grok-context-home under <sandbox_dir>/grok-home/<current user>/ctx-<tokens>
+#   agy       (UNTESTED) --effort from roles.config when none was given, xhigh -> max
+#             (agy takes low|medium|high|max); --add-dir <sandbox_dir>. Inserted after
+#             argv[0]: agy reads flags only before its prompt.
 #   cwd       the worktree, umask 002
 # stdout is the agent's stdout (the dispatcher parses it); notes go to stderr.
 set -euo pipefail
@@ -67,6 +70,23 @@ if [[ "$prog" == grok ]]; then
     "$ROOT/orch/grok-context-home" --dir "$gh" --context "$ctx" --model "${model:-grok-4.7}" >/dev/null
     envs+=(GROK_HOME="$gh")
   fi
+fi
+
+if [[ "$prog" == agy ]]; then
+  agy_effort() { case "$1" in xhigh|max) echo max ;; low|medium|high) echo "$1" ;; minimal|none) echo low ;; *) echo "" ;; esac; }
+  have_effort=0; ins=(--add-dir "$sandbox")
+  for ((i = 1; i < ${#argv[@]}; i++)); do
+    if [[ "${argv[i]}" == --effort ]]; then
+      have_effort=1; e="$(agy_effort "${argv[i+1]:-}")"
+      [[ -n "$e" ]] || dc_die "effort '${argv[i+1]:-}' has no agy equivalent"
+      argv[i+1]="$e"
+    fi
+  done
+  if [[ $have_effort == 0 ]]; then
+    e="$(agy_effort "$(dc_role_cfg "$ROOT" "$role" effort)")"
+    [[ -n "$e" ]] && ins+=(--effort "$e")
+  fi
+  argv=("${argv[0]}" "${ins[@]}" "${argv[@]:1}")
 fi
 
 landlock=("$ROOT/orch/agent-landlock" --role "$DC_LANDLOCK" --worktree "$wt" --)

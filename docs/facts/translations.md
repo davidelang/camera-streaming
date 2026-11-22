@@ -2,7 +2,7 @@
 
 Every string the user can see is translated, wherever it appears in the app: any screen, dialog, menu, notification, or message. The user manual is translated too.
 
-A person edits English only in the file that already defines the feature. Scripts and `/update-translations` do the rest. `strings.xml`, locale packs, and the machine catalog are not places to change wording.
+The programmer writes English only, as if the app had no translations: `S("...")` in code, or the English in the feature's JSON file or the manual. The build and `/update-translations` do the rest. A person edits English only in the file that already defines the feature. `strings.xml`, locale packs, and the machine catalog are not places to change wording.
 
 ## Definition sites
 
