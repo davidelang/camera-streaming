@@ -40,7 +40,7 @@ The app:
 4. Offers zoom, other rear lenses, and front or back camera from the overlay. The back main camera is the default.
 5. Shows that same camera preview on a presentation display when Android provides one, and says honestly what a TV is showing when it does not.
 
-User-visible sentences go through the translation catalog (`app/src/main/i18n`, the shared pipeline). The app ships English plus the committed locales. The bundled manual is English. Help is a list of tips. About shows the version and the licenses. Neither is the manual. They have no translate action.
+Every user-visible sentence, on every screen, is written in English through `S()` and translated through the catalog (`app/src/main/i18n`, the shared pipeline). The app ships English plus the committed locales. The bundled manual is English; its translations are in `docs/i18n/<locale>/user-manual.md`. Help is a list of tips. About shows the version and the licenses. Neither is the manual.
 
 The sync mark is part of recording. Cast, Miracast, and Presentation are part of the app. AirPlay and HDMI session audio stay deferred. Recording does not depend on a TV being connected.
 
@@ -92,7 +92,7 @@ The sync mark is part of recording. Cast, Miracast, and Presentation are part of
 | F13 | One finger, one tap focuses after the double-tap window, about 300 ms. One finger, two taps shows or hides the overlay and does not focus. Two fingers zoom only. A second finger cancels a pending tap. Two fingers that do not spread do nothing. Three-finger double-tap, with little movement, switches toward the better lens in the last pinch direction. |
 | F14 | An orientation pulldown replaces the landscape lock: Landscape (either way, default), Landscape (locked while live), Portrait (either way), Portrait (locked while live), Any (follow sensor), Any (locked while live), Match the external display. "Live" means recording or outputting to another display (the orange-dot condition), because streaming without recording is common. The file orientation is fixed at Start, and the movie stays upright through later rotations, including a 180° flip. Rotation never ends the take. The portrait layout must work, because Android 16 ignores orientation locks on screens 600dp or wider. |
 | F15 | Camera permission is required. Without it the app never starts the camera session or a camera foreground service, from any screen, Settings and Exit included, and never crashes. It shows a full-screen explanation and Exit; Back exits. Without camera permission the sentence is that Camera Cast cannot work without camera access, and the other button is Allow camera, or Open settings when Android will not ask again. That button is only for permission. A device administrator who has turned the camera off, a phone with no camera Camera Cast can use, another app using the camera, and a camera that could not be opened each name that reason on the same screen, with Exit and no Allow button. Microphone denied: record without it and warn once. Storage write denied (API 23-28 only): warn at startup with Continue; preview and output work, and Record and Stop are greyed out. Notifications denied (API 33+): say once that the notification's Pause/Resume/Stop actions are unavailable. `android.hardware.camera` is required; autofocus is not. |
-| F16 | The first launch after a new install opens the manual, with an obvious exit. The first time the camera screen is shown, one short popup explains the double-tap, Start, Stop, Exit, and Help, and does not show again. Help is a tip list and can open the manual. About shows the app name, the version, the licenses, and the manual. They have no translate action. |
+| F16 | The first launch after a new install opens the manual, with an obvious exit. The first time the camera screen is shown, one short popup explains the double-tap, Start, Stop, Exit, and Help, and does not show again. Help is a tip list and can open the manual. About shows the app name, the version, the licenses, and the manual. |
 | F17 | If the screen turns off and the camera is lost, finalize and notify. Low storage stops the take cleanly before the disk fills, with about 50 MB plus 10 s of recording to spare. Battery warnings at 15% and 5% do not stop recording by themselves. Thermal warnings work the same way as battery warnings, and severe heat lowers the preview and presentation rate, not the recording. |
 | F18 | One camera stream. One renderer draws it to the phone, the encoder, and, when Android provides a presentation display, that display (framing rule, §6.5), with no overlay, lens circles, or white sync flash. The phone keeps the live image. The phone picture does not shrink when the controls open. Removing the display closes the presentation and does not stop or pause the recording. If the copy cannot be shown, the presentation is closed and the status does not claim a separate picture. |
 | F19 | The overlay status is the word camera or mirror. camera means this phone or another screen is showing the camera. mirror means a wireless display or a cable is copying this phone. The controls stay open only when the picture is already as large as it can be without clipping and both leftover sides are at least one column. The picture is not shrunk to leave that column. A 16:9 frame on a 16:9 screen fills the screen, and the overlay is not pinned. Full screen starts with the controls hidden. A control opens the system wireless-display or Cast settings through the platform MediaRouter or a settings intent. It does not use the Google Cast SDK. If that intent does not resolve, the status stays on camera. |
@@ -119,7 +119,7 @@ Gestures in F12 and F13 are the current choice, not a frozen contract. A later p
 | Display name | Camera Cast |
 | Application id | `com.davidlang.cameracast` |
 | Repository | This checkout |
-| Language | English plus the committed translation locales; manual in English |
+| Language | English plus the committed translation locales; the manual is bundled in English and translated in `docs/i18n` |
 | Minimum platform | API 23 |
 | Target platform | API 36 |
 | Camera | Required. Autofocus not required. |
@@ -137,7 +137,7 @@ The recording path is the app's own, because CameraX's `Recorder` can't leave a 
 
 Session preferences and the first-run flag have one store. The activity, the service, and the manual reader read that store after each write. There is no second copy that can diverge.
 
-The manual is bundled in English. The reader’s web-translate actions stay hidden. Help is a tip list. About shows the version and the licenses. The manual reader is separate.
+The manual is bundled in English. The reader’s web-language actions stay hidden until the published pages exist. Help is a tip list. About shows the version and the licenses. The manual reader is separate.
 
 ---
 
@@ -222,7 +222,7 @@ HDMI session audio stays deferred. The phone speaker remains the acoustic refere
 
 ### 6.6 Language
 
-Sentences are translated through the shared catalog and the committed locales ship. The manual ships in English. Help is a tip list. About shows the version and the licenses. They are not the manual. They have no translate action.
+Every user-visible sentence is translated through `S()` and the shared catalog, and the committed locales ship. The manual ships in English; its translations are in `docs/i18n/<locale>/user-manual.md`. Help is a tip list. About shows the version and the licenses. They are not the manual.
 
 ### 6.7 Orientation and health
 
@@ -276,7 +276,7 @@ Resolved for this product:
 - Back camera is the default. Front camera comes from the overlay or Settings. Zoom includes other lenses. Autofocus is not required.
 - The phone stays live during pause unless the blank-screen setting is on and no presentation is showing. With a presentation, that setting blanks the TV and leaves the phone live. The setting defaults off.
 - Cast, Miracast, and Presentation. One preview is shared. The overlay tells the truth about the TV. The preview-cap setting defaults off.
-- Translations ship through the shared catalog; the manual is English.
+- Translations ship through the shared catalog; the bundled manual is English and its translations are in `docs/i18n`.
 - Gestures in §6.3 are the current choice, not frozen.
 
 Nothing is pending David. Framing (§6.5) and the plain-MP4 question (no copy) were decided on 19 Nov.
