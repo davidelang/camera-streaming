@@ -10,17 +10,16 @@ import android.os.IBinder
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.EditText
-import android.widget.Spinner
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -28,7 +27,6 @@ import java.util.Locale
 class SettingsActivity : AppCompatActivity() {
     private var service: SessionService? = null
     private var serviceBound = false
-    private var ignoreSpinner = false
     private var ignoreSeconds = false
     private var ignoreFile = false
     private var ignoreSplit = false
@@ -47,15 +45,15 @@ class SettingsActivity : AppCompatActivity() {
     private val audioRates = listOf(0, 64, 96, 128, 192, 256)
     private var codecs = listOf("h264")
     private var codecChoices = emptyList<EncoderChoice>()
-    private var codecSpinner: Spinner? = null
-    private var rateSpinner: Spinner? = null
+    private var codecDropdown: MaterialAutoCompleteTextView? = null
+    private var rateDropdown: MaterialAutoCompleteTextView? = null
     private val locationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
         val ok = granted[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             granted[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         SettingsStore(this).gpsInVideo = ok
-        val gps = findViewById<SwitchCompat>(R.id.gps)
+        val gps = findViewById<MaterialSwitch>(R.id.gps)
         if (gps.isChecked != ok) gps.isChecked = ok
     }
     private val caps = listOf(
@@ -70,7 +68,7 @@ class SettingsActivity : AppCompatActivity() {
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             service = (binder as? SessionService.LocalBinder)?.service()
-            findViewById<SwitchCompat>(R.id.front).isEnabled = service?.writingFrames() != true
+            findViewById<MaterialSwitch>(R.id.front).isEnabled = service?.writingFrames() != true
             refreshRecordingChoices()
         }
 
@@ -81,41 +79,42 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_settings)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        padForSystemBars(findViewById(R.id.screen))
+        padForSystemBars(findViewById(R.id.app_bar), findViewById(R.id.content))
         val store = SettingsStore(this)
-        findViewById<Button>(R.id.close).apply {
-            text = S("Close")
-            setOnClickListener { finish() }
+        findViewById<MaterialToolbar>(R.id.close).apply {
+            title = S("Settings")
+            navigationContentDescription = S("Close")
+            setNavigationOnClickListener { finish() }
         }
-        findViewById<TextView>(R.id.quality_label).text = S("Recording size")
+        findViewById<TextInputLayout>(R.id.quality_layout).hint = S("Recording size")
         wireRecordingSettings(store)
-        val audio = findViewById<SwitchCompat>(R.id.audio)
+        val audio = findViewById<MaterialSwitch>(R.id.audio)
         audio.text = S("Record audio")
         audio.isChecked = store.recordAudio
         audio.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).recordAudio = checked
         }
-        val bump = findViewById<SwitchCompat>(R.id.volume_bump)
+        val bump = findViewById<MaterialSwitch>(R.id.volume_bump)
         bump.text = S("Raise the volume for the sync mark")
         bump.isChecked = store.volumeBump
         bump.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).volumeBump = checked
         }
-        val blank = findViewById<SwitchCompat>(R.id.blank)
+        val blank = findViewById<MaterialSwitch>(R.id.blank)
         blank.text = S("Blank the picture while paused")
         blank.isChecked = store.blankPreviewOnPause
         blank.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).blankPreviewOnPause = checked
         }
-        val previewCap = findViewById<SwitchCompat>(R.id.preview_cap)
+        val previewCap = findViewById<MaterialSwitch>(R.id.preview_cap)
         previewCap.text = S("Match the preview to the TV")
         previewCap.isChecked = store.capPreviewToDisplay
         previewCap.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).capPreviewToDisplay = checked
         }
-        val fullScreen = findViewById<SwitchCompat>(R.id.full_screen)
+        val fullScreen = findViewById<MaterialSwitch>(R.id.full_screen)
         fullScreen.text = S("Full screen")
         fullScreen.isChecked = store.fullScreen
         fullScreen.setOnCheckedChangeListener { _, checked ->
@@ -124,7 +123,7 @@ class SettingsActivity : AppCompatActivity() {
             val stored = prefs.fullScreen
             if (fullScreen.isChecked != stored) fullScreen.isChecked = stored
         }
-        val hide = findViewById<SwitchCompat>(R.id.overlay_hide)
+        val hide = findViewById<MaterialSwitch>(R.id.overlay_hide)
         hide.text = S("Hide the controls")
         hide.isChecked = store.overlayAutoHide
         hide.setOnCheckedChangeListener { _, checked ->
@@ -133,8 +132,8 @@ class SettingsActivity : AppCompatActivity() {
             val stored = prefs.overlayAutoHide
             if (hide.isChecked != stored) hide.isChecked = stored
         }
-        findViewById<TextView>(R.id.overlay_seconds_label).text = S("Seconds before the controls hide")
-        val seconds = findViewById<EditText>(R.id.overlay_seconds)
+        findViewById<TextInputLayout>(R.id.overlay_seconds_layout).hint = S("Seconds before the controls hide")
+        val seconds = findViewById<TextInputEditText>(R.id.overlay_seconds)
         ignoreSeconds = true
         seconds.setText(store.overlaySeconds.toString())
         ignoreSeconds = false
@@ -151,12 +150,12 @@ class SettingsActivity : AppCompatActivity() {
                 if (stored != s.toString()) {
                     ignoreSeconds = true
                     seconds.setText(stored)
-                    seconds.setSelection(seconds.text.length)
+                    seconds.setSelection(seconds.text?.length ?: 0)
                     ignoreSeconds = false
                 }
             }
         })
-        val front = findViewById<SwitchCompat>(R.id.front)
+        val front = findViewById<MaterialSwitch>(R.id.front)
         front.text = S("Use the front camera")
         front.isChecked = store.preferFront
         front.setOnCheckedChangeListener { _, checked ->
@@ -174,27 +173,20 @@ class SettingsActivity : AppCompatActivity() {
         val labels = caps.map { size ->
             if (size == null) S("Highest") else S("%1\$d by %2\$d", size.width, size.height)
         }
-        val spinner = findViewById<Spinner>(R.id.quality)
-        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        val quality = findViewById<MaterialAutoCompleteTextView>(R.id.quality)
         val current = store.qualityCap
         val index = caps.indexOfFirst { it == current }.let { if (it < 0) 0 else it }
-        ignoreSpinner = true
-        spinner.setSelection(index)
-        ignoreSpinner = false
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (ignoreSpinner) return
-                SettingsStore(this@SettingsActivity).qualityCap = caps[position]
-                service?.updateRecordingPreview()
-            }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        setDropdownChoices(quality, labels, index)
+        quality.setOnItemClickListener { _, _, position, _ ->
+            if (position !in caps.indices) return@setOnItemClickListener
+            SettingsStore(this@SettingsActivity).qualityCap = caps[position]
+            service?.updateRecordingPreview()
         }
     }
 
     private fun wireRecordingSettings(store: SettingsStore) {
-        findViewById<TextView>(R.id.file_base_label).text = S("File name")
-        val file = findViewById<EditText>(R.id.file_base)
+        findViewById<TextInputLayout>(R.id.file_base_layout).hint = S("File name")
+        val file = findViewById<TextInputEditText>(R.id.file_base)
         val example = findViewById<TextView>(R.id.file_example)
         ignoreFile = true
         file.setText(store.fileBase)
@@ -209,12 +201,12 @@ class SettingsActivity : AppCompatActivity() {
             if (file.text?.toString() != stored && stored == DEFAULT_BASE && file.text.isNullOrBlank()) {
                 ignoreFile = true
                 file.setText(stored)
-                file.setSelection(file.text.length)
+                file.setSelection(file.text?.length ?: 0)
                 ignoreFile = false
             }
         })
-        findViewById<TextView>(R.id.split_label).text = S("Split every N GB")
-        val split = findViewById<EditText>(R.id.split_gb)
+        findViewById<TextInputLayout>(R.id.split_gb_layout).hint = S("Split every N GB")
+        val split = findViewById<TextInputEditText>(R.id.split_gb)
         ignoreSplit = true
         split.setText(if (store.splitGigabytes <= 0.0) "" else store.splitGigabytes.toString())
         ignoreSplit = false
@@ -224,36 +216,34 @@ class SettingsActivity : AppCompatActivity() {
             val value = if (raw.isEmpty()) 0.0 else raw.toDoubleOrNull() ?: return@simpleAfter
             SettingsStore(this).splitGigabytes = value
         })
-        findViewById<TextView>(R.id.codec_label).text = S("Video codec")
-        codecSpinner = findViewById(R.id.codec)
+        findViewById<TextInputLayout>(R.id.codec_layout).hint = S("Video codec")
+        codecDropdown = findViewById(R.id.codec)
         val codecNote = findViewById<TextView>(R.id.codec_note)
         codecNote.text = S("HEVC and AV1 are harder for some editors to open.")
-        codecSpinner?.onItemSelectedListener = selected { position ->
-            if (ignoreSpinner) return@selected
-            if (position !in codecs.indices) return@selected
+        codecDropdown?.setOnItemClickListener { _, _, position, _ ->
+            if (position !in codecs.indices) return@setOnItemClickListener
             SettingsStore(this).videoCodec = codecs[position]
             refreshRateChoices(SettingsStore(this))
             showEncoderInfo()
         }
         refreshRecordingChoices()
-        findViewById<TextView>(R.id.bitrate_label).text = S("Video bitrate")
+        findViewById<TextInputLayout>(R.id.bitrate_layout).hint = S("Video bitrate")
         val bitrateLabels = listOf(S("Auto"), S("Half"), S("Double"), S("Quad"), S("Custom Mbps"))
-        val bitrate = findViewById<Spinner>(R.id.bitrate)
-        bitrate.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, bitrateLabels)
-        val custom = findViewById<EditText>(R.id.custom_mbps)
+        val bitrate = findViewById<MaterialAutoCompleteTextView>(R.id.bitrate)
+        val customLayout = findViewById<TextInputLayout>(R.id.custom_mbps_layout)
+        customLayout.hint = S("Custom Mbps")
+        val custom = findViewById<TextInputEditText>(R.id.custom_mbps)
         ignoreMbps = true
         custom.setText(store.videoBitrateMbps.toString())
         ignoreMbps = false
         val modeIndex = bitrateModes.indexOf(store.videoBitrateMode).let { if (it < 0) 0 else it }
-        ignoreSpinner = true
-        bitrate.setSelection(modeIndex)
-        ignoreSpinner = false
-        custom.visibility = if (store.videoBitrateMode == "custom") View.VISIBLE else View.GONE
-        bitrate.onItemSelectedListener = selected { position ->
-            if (ignoreSpinner) return@selected
+        setDropdownChoices(bitrate, bitrateLabels, modeIndex)
+        customLayout.visibility = if (store.videoBitrateMode == "custom") View.VISIBLE else View.GONE
+        bitrate.setOnItemClickListener { _, _, position, _ ->
+            if (position !in bitrateModes.indices) return@setOnItemClickListener
             val mode = bitrateModes[position]
             SettingsStore(this).videoBitrateMode = mode
-            custom.visibility = if (mode == "custom") View.VISIBLE else View.GONE
+            customLayout.visibility = if (mode == "custom") View.VISIBLE else View.GONE
             showEncoderInfo()
         }
         custom.addTextChangedListener(simpleAfter {
@@ -262,32 +252,28 @@ class SettingsActivity : AppCompatActivity() {
             SettingsStore(this).videoBitrateMbps = value
             showEncoderInfo()
         })
-        findViewById<TextView>(R.id.rate_label).text = S("Rate control")
-        rateSpinner = findViewById(R.id.rate)
+        findViewById<TextInputLayout>(R.id.rate_layout).hint = S("Rate control")
+        rateDropdown = findViewById(R.id.rate)
         findViewById<TextView>(R.id.cbr_note).text = S("Constant bitrate may split a pause into the next part.")
-        rateSpinner?.onItemSelectedListener = selected { position ->
-            if (ignoreSpinner) return@selected
-            if (position !in rateModes.indices) return@selected
+        rateDropdown?.setOnItemClickListener { _, _, position, _ ->
+            if (position !in rateModes.indices) return@setOnItemClickListener
             val mode = rateModes[position]
             SettingsStore(this).rateControl = mode
             findViewById<TextView>(R.id.cbr_note).visibility = if (mode == "cbr") View.VISIBLE else View.GONE
             showEncoderInfo()
         }
         refreshRateChoices(store)
-        findViewById<TextView>(R.id.audio_bitrate_label).text = S("Audio bitrate")
+        findViewById<TextInputLayout>(R.id.audio_bitrate_layout).hint = S("Audio bitrate")
         val audioLabels = audioRates.map { if (it == 0) S("Auto") else S("%1\$d kbps", it) }
-        val audioSpinner = findViewById<Spinner>(R.id.audio_bitrate)
-        audioSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, audioLabels)
+        val audioDropdown = findViewById<MaterialAutoCompleteTextView>(R.id.audio_bitrate)
         val audioIndex = audioRates.indexOf(store.audioBitrateKbps).let { if (it < 0) 0 else it }
-        ignoreSpinner = true
-        audioSpinner.setSelection(audioIndex)
-        ignoreSpinner = false
-        audioSpinner.onItemSelectedListener = selected { position ->
-            if (ignoreSpinner) return@selected
+        setDropdownChoices(audioDropdown, audioLabels, audioIndex)
+        audioDropdown.setOnItemClickListener { _, _, position, _ ->
+            if (position !in audioRates.indices) return@setOnItemClickListener
             SettingsStore(this).audioBitrateKbps = audioRates[position]
             showEncoderInfo()
         }
-        val gps = findViewById<SwitchCompat>(R.id.gps)
+        val gps = findViewById<MaterialSwitch>(R.id.gps)
         gps.text = S("Location in video")
         gps.isChecked = store.gpsInVideo
         findViewById<TextView>(R.id.gps_note).text =
@@ -306,7 +292,7 @@ class SettingsActivity : AppCompatActivity() {
                 Manifest.permission.ACCESS_FINE_LOCATION,
             ))
         }
-        findViewById<TextView>(R.id.orientation_label).text = S("Orientation")
+        findViewById<TextInputLayout>(R.id.orientation_layout).hint = S("Orientation")
         val orientationLabels = listOf(
             S("Landscape (either way)"),
             S("Landscape (locked while live)"),
@@ -316,17 +302,25 @@ class SettingsActivity : AppCompatActivity() {
             S("Any (locked while live)"),
             S("Match the external display"),
         )
-        val orientation = findViewById<Spinner>(R.id.orientation)
-        orientation.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, orientationLabels)
+        val orientation = findViewById<MaterialAutoCompleteTextView>(R.id.orientation)
         val orientationIndex = orientationModes.indexOf(store.orientationMode).let { if (it < 0) 0 else it }
-        ignoreSpinner = true
-        orientation.setSelection(orientationIndex)
-        ignoreSpinner = false
-        orientation.onItemSelectedListener = selected { position ->
-            if (ignoreSpinner) return@selected
+        setDropdownChoices(orientation, orientationLabels, orientationIndex)
+        orientation.setOnItemClickListener { _, _, position, _ ->
+            if (position !in orientationModes.indices) return@setOnItemClickListener
             SettingsStore(this).orientationMode = orientationModes[position]
         }
         showEncoderInfo()
+    }
+
+    private fun setDropdownChoices(
+        dropdown: MaterialAutoCompleteTextView,
+        labels: List<String>,
+        selectedIndex: Int,
+    ) {
+        dropdown.setSimpleItems(labels.toTypedArray())
+        if (labels.isNotEmpty()) {
+            dropdown.setText(labels[selectedIndex.coerceIn(labels.indices)], false)
+        }
     }
 
     private fun offeredNow(): List<EncoderChoice> {
@@ -340,22 +334,19 @@ class SettingsActivity : AppCompatActivity() {
     private fun refreshRecordingChoices() {
         codecChoices = offeredNow()
         codecs = codecChoices.map { it.codec }.ifEmpty { listOf("h264") }
-        val spinner = codecSpinner ?: return
+        val dropdown = codecDropdown ?: return
         val labels = codecs.map { codecLabel(it) }
         val prefs = SettingsStore(this)
         val pick = codecOrDefault(prefs.videoCodec, codecChoices)
         if (pick != prefs.videoCodec) prefs.videoCodec = pick
-        ignoreSpinner = true
-        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
         val index = codecs.indexOf(pick).let { if (it < 0) 0 else it }
-        spinner.setSelection(index)
+        setDropdownChoices(dropdown, labels, index)
         refreshRateChoices(prefs)
-        ignoreSpinner = false
         showEncoderInfo()
     }
 
     private fun refreshRateChoices(prefs: SettingsStore) {
-        val spinner = rateSpinner ?: return
+        val dropdown = rateDropdown ?: return
         val codec = codecOrDefault(prefs.videoCodec, codecChoices)
         val choice = codecChoices.firstOrNull { it.codec == codec }
         val supported = if (choice == null) setOf("vbr") else supportedRateModes(choice.name, choice.mime)
@@ -363,10 +354,8 @@ class SettingsActivity : AppCompatActivity() {
         val labels = rateModes.map { rateLabel(it) }
         val pick = if (prefs.rateControl in rateModes) prefs.rateControl else rateModes.first()
         if (pick != prefs.rateControl) prefs.rateControl = pick
-        ignoreSpinner = true
-        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
-        spinner.setSelection(rateModes.indexOf(pick).coerceAtLeast(0))
-        ignoreSpinner = false
+        val index = rateModes.indexOf(pick).coerceAtLeast(0)
+        setDropdownChoices(dropdown, labels, index)
         findViewById<TextView>(R.id.cbr_note).visibility = if (pick == "cbr") View.VISIBLE else View.GONE
     }
 
@@ -430,11 +419,6 @@ class SettingsActivity : AppCompatActivity() {
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
         override fun afterTextChanged(s: Editable?) = block()
-    }
-
-    private fun selected(block: (Int) -> Unit) = object : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = block(position)
-        override fun onNothingSelected(parent: AdapterView<*>?) = Unit
     }
 
     override fun onStart() {

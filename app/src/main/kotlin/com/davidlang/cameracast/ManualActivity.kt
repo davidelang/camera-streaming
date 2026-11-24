@@ -6,21 +6,23 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
-import android.widget.Button
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowCompat
+import com.google.android.material.appbar.MaterialToolbar
 
 class ManualActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_manual)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        padForSystemBars(findViewById(R.id.screen))
-        val close = findViewById<Button>(R.id.close)
-        close.text = S("Close")
-        close.setOnClickListener { finish() }
+        padForSystemBars(findViewById(R.id.app_bar), findViewById(R.id.content))
+        findViewById<MaterialToolbar>(R.id.close).apply {
+            title = S("Manual")
+            navigationContentDescription = S("Close")
+            setNavigationOnClickListener { finish() }
+        }
         val body = findViewById<TextView>(R.id.body)
         val text = assets.open("manual.md").bufferedReader().use { it.readText() }
         body.text = renderManual(text)

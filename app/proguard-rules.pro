@@ -3,14 +3,16 @@
 # Manifest android:name entries are CameraCastApp, MainActivity, ManualActivity,
 # HelpActivity, AboutActivity, LicensesActivity, SettingsActivity, and SessionService.
 # AGP keeps those.
-# Layouts name androidx.camera.view.PreviewView and androidx.appcompat.widget.SwitchCompat
-# only. Those libraries ship consumer rules.
+# Layouts name androidx.camera.view.PreviewView and com.google.android.material views
+# (AppBarLayout, MaterialToolbar, MaterialButton, MaterialCardView, MaterialSwitch,
+# LinearProgressIndicator, TextInputLayout, TextInputEditText, MaterialAutoCompleteTextView).
+# Those libraries ship consumer rules.
 # No Class.forName, getDeclaredMethod, getField, or load-by-name.
 # MediaRouter.Callback in MainActivity, and the screen and battery BroadcastReceivers
 # in SessionService, are anonymous classes created by those kept components. Their methods
 # override the framework. The same is true of the other anonymous callbacks created there
 # (ServiceConnection, DisplayListener, OnBackPressedCallback, TextWatcher,
-# OnItemSelectedListener, Runnable): the kept component constructs them, and they override
+# OnItemClickListener, Runnable): the kept component constructs them, and they override
 # the framework.
 # ManualActivity opens the asset manual.md with a string literal. LicensesActivity opens
 # apache-2.0.txt the same way. Resource shrinking does not remove assets.

@@ -4,28 +4,30 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.widget.Button
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowCompat
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 
 class AboutActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_about)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        padForSystemBars(findViewById(R.id.screen))
-        findViewById<Button>(R.id.close).apply {
-            text = S("Close")
-            setOnClickListener { finish() }
+        padForSystemBars(findViewById(R.id.app_bar), findViewById(R.id.content))
+        findViewById<MaterialToolbar>(R.id.close).apply {
+            title = S("About")
+            navigationContentDescription = S("Close")
+            setNavigationOnClickListener { finish() }
         }
         findViewById<TextView>(R.id.app_name).text = S("Camera Cast")
         findViewById<TextView>(R.id.version).text = S("Version %1\$s", versionName())
-        findViewById<Button>(R.id.licenses).apply {
+        findViewById<MaterialButton>(R.id.licenses).apply {
             text = S("Licenses")
             setOnClickListener { startActivity(Intent(this@AboutActivity, LicensesActivity::class.java)) }
         }
-        findViewById<Button>(R.id.manual).apply {
+        findViewById<MaterialButton>(R.id.manual).apply {
             text = S("Manual")
             setOnClickListener { startActivity(Intent(this@AboutActivity, ManualActivity::class.java)) }
         }

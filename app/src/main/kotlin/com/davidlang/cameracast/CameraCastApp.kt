@@ -3,6 +3,8 @@ package com.davidlang.cameracast
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import com.google.android.material.color.DynamicColors
+import com.google.android.material.color.DynamicColorsOptions
 
 /**
  * Installs the string context before any activity or service runs.
@@ -39,6 +41,12 @@ class CameraCastApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppStrings.install(this)
+        DynamicColors.applyToActivitiesIfAvailable(
+            this,
+            DynamicColorsOptions.Builder()
+                .setPrecondition { activity, _ -> activity !is MainActivity }
+                .build(),
+        )
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 startedActivities++

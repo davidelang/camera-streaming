@@ -1,20 +1,21 @@
 package com.davidlang.cameracast
 
 import android.os.Bundle
-import android.widget.Button
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowCompat
+import com.google.android.material.appbar.MaterialToolbar
 
 class LicensesActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_licenses)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        padForSystemBars(findViewById(R.id.screen))
-        findViewById<Button>(R.id.close).apply {
-            text = S("Close")
-            setOnClickListener { finish() }
+        padForSystemBars(findViewById(R.id.app_bar), findViewById(R.id.content))
+        findViewById<MaterialToolbar>(R.id.close).apply {
+            title = S("Licenses")
+            navigationContentDescription = S("Close")
+            setNavigationOnClickListener { finish() }
         }
         val license = assets.open("apache-2.0.txt").bufferedReader().use { it.readText() }
         findViewById<TextView>(R.id.body).text = S(

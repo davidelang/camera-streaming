@@ -150,3 +150,8 @@
 - Fit the picture to the full screen first, pin the overlay only when leftover sides are still a column, and reserve the next rectangle before the old picture leaves.
 - Zoom buttons move the camera: sixths for ++/--, one crop pixel for +/-. Drop the pinned CameraX zoom request.
 - Write version 1 movie times and set MediaStore duration when a part is published. Update F19 and the English manual.
+
+## 2026-11-24 - Camera Cast Material 3 styling update
+
+- Approved plan: sandbox/plans/camera-cast-material3-styling-20261123-1000-plan.md
+- Work: Material 3 Android Views, dynamic color and DayNight theming on secondary screens while keeping the camera preview and overlay dark, modernized camera overlay/gate/dialogs, Settings/Help/About/Manual/Licenses screens with MaterialToolbar, edge-to-edge, and predictive back.

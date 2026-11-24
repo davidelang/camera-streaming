@@ -26,6 +26,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.TextUtils
 import android.view.Choreographer
 import android.view.Display
 import android.view.Gravity
@@ -41,7 +42,6 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import kotlin.math.abs
@@ -54,6 +54,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.progressindicator.LinearProgressIndicator
 class MainActivity : AppCompatActivity() {
     private val store by lazy { SettingsStore(this) }
     private val gestures = GestureClassifier()
@@ -370,16 +373,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun compact(button: Button): Button {
+    private fun compact(button: MaterialButton): MaterialButton {
         button.minWidth = 0
         button.minimumWidth = 0
         button.minHeight = 0
         button.minimumHeight = 0
+        val density = resources.displayMetrics.density
+        button.insetTop = (2 * density).toInt()
+        button.insetBottom = (2 * density).toInt()
         button.isAllCaps = false
         button.setSingleLine(true)
-        button.textSize = 14f
-        val pad = (4 * resources.displayMetrics.density).toInt()
-        button.setPadding(pad, pad, pad, pad)
+        button.ellipsize = TextUtils.TruncateAt.END
+        button.textSize = 13f
+        val pad = (1 * density).toInt()
+        button.setPadding(pad, 0, pad, 0)
         return button
     }
 
@@ -508,7 +515,7 @@ class MainActivity : AppCompatActivity() {
         if (storageWarned) return
         if (!storageDeniesRecording(Build.VERSION.SDK_INT, writeStorageGranted())) return
         storageWarned = true
-        val dialog = AlertDialog.Builder(this)
+        val dialog = MaterialAlertDialogBuilder(this)
             .setMessage(S("Storage access was denied, so recording is unavailable. The preview still works."))
             .setPositiveButton(S("Continue"), null)
             .setCancelable(false)
@@ -535,7 +542,7 @@ class MainActivity : AppCompatActivity() {
         if (tipShowing || isFinishing) return
         if (SettingsStore(this).cameraTipSeen) return
         tipShowing = true
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setMessage(S("The controls stay open only when the leftover is still one column. Otherwise a double-tap shows them. Help has the rest."))
             .setPositiveButton(S("Close")) { _, _ ->
                 val prefs = SettingsStore(this)
@@ -645,7 +652,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
-        findViewById<ProgressBar>(R.id.zoom).progress =
+        findViewById<LinearProgressIndicator>(R.id.zoom).progress =
             (snapshot.linearZoom * 1000f).toInt().coerceIn(0, 1000)
         val facing = findViewById<Button>(R.id.facing)
         val front = snapshot.lenses.firstOrNull { it.front }
@@ -664,12 +671,13 @@ class MainActivity : AppCompatActivity() {
             row.removeAllViews()
             if (backs.size > 1) {
                 for (choice in backs) {
-                    row.addView(compact(Button(this)).apply {
+                    val lensButton = layoutInflater.inflate(
+                        R.layout.item_overlay_lens_button,
+                        row,
+                        false,
+                    ) as MaterialButton
+                    row.addView(compact(lensButton).apply {
                         text = choice.label
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            resources.getDimensionPixelSize(R.dimen.overlay_button_height),
-                        )
                         setOnClickListener {
                             service?.selectLens(choice.front, choice.intrinsic, breakSpan = true)
                             bumpOverlay()
@@ -1066,6 +1074,14 @@ class MainActivity : AppCompatActivity() {
         val shiftY = picture.exactCenterY() - fullH / 2f
         wider.translationY = shiftY
         longer.translationY = shiftY
+        findViewById<View>(R.id.camera_gate_box)?.let { box ->
+            val maxW = resources.getDimensionPixelSize(R.dimen.camera_gate_max_width)
+            val pad = resources.getDimensionPixelSize(R.dimen.camera_gate_padding)
+            val targetW = (fullW - pad * 2).coerceAtLeast(1).coerceAtMost(maxW)
+            if (box.layoutParams.width != targetW) {
+                box.layoutParams = box.layoutParams.apply { width = targetW }
+            }
+        }
     }
 
     private fun previewAspect(landscape: Boolean): Float {

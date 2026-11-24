@@ -2,44 +2,44 @@ package com.davidlang.cameracast
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Button
+import android.view.View
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowCompat
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 
 class HelpActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_help)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        padForSystemBars(findViewById(R.id.screen))
-        findViewById<Button>(R.id.close).apply {
-            text = S("Close")
-            setOnClickListener { finish() }
+        padForSystemBars(findViewById(R.id.app_bar), findViewById(R.id.content))
+        findViewById<MaterialToolbar>(R.id.close).apply {
+            title = S("Help")
+            navigationContentDescription = S("Close")
+            setNavigationOnClickListener { finish() }
         }
-        val tip = findViewById<TextView>(R.id.tip)
-        wire(R.id.tip_start, S("Record"), S("The circle starts or resumes. Two bars pause."), tip)
-        wire(R.id.tip_stop, S("Stop"), S("The square finishes the movie and stays on the preview."), tip)
-        wire(R.id.tip_exit, S("Exit"), S("Exit saves an open movie, then leaves the app."), tip)
-        wire(R.id.tip_zoom, S("Zoom"), S("-- and ++ zoom faster than - and +. The bar shows the zoom."), tip)
-        wire(R.id.tip_lens, S("Lens circle"), S("A circle at the edge means another lens."), tip)
+        wire(R.id.tip_start, S("Record"), S("The circle starts or resumes. Two bars pause."))
+        wire(R.id.tip_stop, S("Stop"), S("The square finishes the movie and stays on the preview."))
+        wire(R.id.tip_exit, S("Exit"), S("Exit saves an open movie, then leaves the app."))
+        wire(R.id.tip_zoom, S("Zoom"), S("-- and ++ zoom faster than - and +. The bar shows the zoom."))
+        wire(R.id.tip_lens, S("Lens circle"), S("A circle at the edge means another lens."))
         wire(
             R.id.tip_wireless,
             S("Cast"),
             S("Cast opens the system display settings."),
-            tip,
         )
-        wire(R.id.tip_manual, S("Full manual"), S("The full manual has the rest of the instructions."), tip)
-        findViewById<Button>(R.id.open_manual).apply {
+        wire(R.id.tip_manual, S("Full manual"), S("The full manual has the rest of the instructions."))
+        findViewById<MaterialButton>(R.id.open_manual).apply {
             text = S("Open the manual")
             setOnClickListener { startActivity(Intent(this@HelpActivity, ManualActivity::class.java)) }
         }
     }
 
-    private fun wire(id: Int, label: String, sentence: String, tip: TextView) {
-        findViewById<Button>(id).apply {
-            text = label
-            setOnClickListener { tip.text = sentence }
-        }
+    private fun wire(id: Int, label: String, sentence: String) {
+        val card = findViewById<View>(id)
+        card.findViewById<TextView>(R.id.tip_title).text = label
+        card.findViewById<TextView>(R.id.tip_body).text = sentence
     }
 }
