@@ -1078,8 +1078,10 @@ class MainActivity : AppCompatActivity() {
             val maxW = resources.getDimensionPixelSize(R.dimen.camera_gate_max_width)
             val pad = resources.getDimensionPixelSize(R.dimen.camera_gate_padding)
             val targetW = (fullW - pad * 2).coerceAtLeast(1).coerceAtMost(maxW)
-            if (box.layoutParams.width != targetW) {
-                box.layoutParams = box.layoutParams.apply { width = targetW }
+            val boxLp = box.layoutParams
+            if (boxLp.width != targetW) {
+                boxLp.width = targetW
+                box.layoutParams = boxLp
             }
         }
     }
