@@ -1,3 +1,4 @@
+import com.android.build.api.variant.FilterConfiguration
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
@@ -125,6 +126,24 @@ val i18nLocales = listOf(
     "zu",
 )
 
+// versionCode policy (orchestration-example android-gradle kit): app/versionCode.txt is the
+// base; store versionCode = base*10 + digit (0 Play AAB, 1 armeabi-v7a, 2 arm64-v8a,
+// 3 x86_64, 4-9 reserved). ./build_app --play sets the base from Play and commits it.
+// The native code is CameraX's prebuilt JNI libraries; 32-bit x86 has no digit and is dropped.
+val versionCodeText = try {
+    file("versionCode.txt").readText()
+} catch (_: Exception) {
+    error("versionCode: app/versionCode.txt is missing or unreadable")
+}
+val versionBase = versionCodeText.trim().toIntOrNull()
+    ?: error("versionCode: app/versionCode.txt is '${versionCodeText.trim()}', not an integer")
+require(versionBase in 1..210_000_000) { "versionCode: app/versionCode.txt base $versionBase is out of range" }
+val abiDigit = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
+// AGP refuses ABI splits in a bundle build ("disable building multiple APKs when building an
+// Android app bundle", issuetracker 402800800), so a bundle task limits the ABIs with
+// ndk.abiFilters instead and gets no splits.
+val buildingBundle = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle") }
+
 android {
     namespace = "com.davidlang.cameracast"
     compileSdk = 36
@@ -132,13 +151,10 @@ android {
         applicationId = "com.davidlang.cameracast"
         minSdk = 23
         targetSdk = 36
-        val versionCodeText = try {
-            file("versionCode.txt").readText()
-        } catch (_: Exception) {
-            error("versionCode: app/versionCode.txt is missing or unreadable")
+        versionCode = versionBase * 10          // digit 0: the Play AAB
+        if (buildingBundle) {
+            ndk { abiFilters += abiDigit.keys }
         }
-        versionCode = versionCodeText.trim().toIntOrNull()
-            ?: error("versionCode: app/versionCode.txt is '${versionCodeText.trim()}', not an integer")
         val described = providers.exec {
             workingDir = rootProject.projectDir
             isIgnoreExitValue = true
@@ -192,6 +208,15 @@ android {
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
+        }
+    }
+    // One APK per ABI (no universal APK); the AAB keeps base*10.
+    splits {
+        abi {
+            isEnable = !buildingBundle
+            reset()
+            include(*abiDigit.keys.toTypedArray())
+            isUniversalApk = false
         }
     }
     androidResources {
@@ -261,6 +286,10 @@ val generateI18nStrings = tasks.register<GenerateI18nStrings>("generateI18nStrin
 
 androidComponents {
     onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
+            if (abi != null) output.versionCode.set(versionBase * 10 + abiDigit.getValue(abi))
+        }
         variant.sources.res?.addGeneratedSourceDirectory(
             generateI18nStrings,
             GenerateI18nStrings::resDir,
