@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast näyttää puhelimen kameran. Kuva on tallennettava ruutu. Se säilyttää muotonsa, ankkuroituna ylös ja oikealle, eikä mitään rajata pois. Kun koko näyttö on pois, säätimet jäävät vapaaseen kaistaan, vasemmalle vaakasuunnassa ja alareunaan pystysuunnassa, yhteen sarakkeeseen. Ne näkyvät jo, eikä kaksoisnapautus piilota niitä. Koko näyttö käyttää koko näyttöä reunoina. Se ei rajaa kuvaa. Säätimet ovat yhdessä sarakkeessa kuvan päällä. Ne pysyvät piilossa, kunnes napautat kahdesti, ja piiloutuvat taas Asetuksissa olevan ajan jälkeen. Puhelimen kuva ei pienene, kun säätimet avautuvat. Yksi tallenne on yksi elokuva kansiossa Movies / Camera Cast.</p>
+<h2 id="tallenna-ja-pysayta">Tallenna ja pysäytä</h2>
+<p>Kun koko näyttö on pois, säätimet ovat jo tyhjässä kaistassa. Kun koko näyttö on päällä, napauta esikatselua kahdesti näyttääksesi tai piilottaaksesi säätimet. Täytetty ympyrä aloittaa elokuvan esikatselusta ja jatkaa tauon jälkeen. Tallennuksen aikana sama painike on kaksi palkkia, ja se keskeyttää. Neliö päättää elokuvan ja jää esikatseluun. Seuraava tallennus aloittaa uuden elokuvan.</p>
+<p>Pieni oranssi piste puhelimen kuvan vasemmassa yläkulmassa palaa tallennuksen aikana, myös tauolla, kun erillinen kameranäyttö on näkyvissä ja kun lähetys tai kaapeli peilaa tätä puhelinta ja Camera Cast on edessä. Se ei pala, kun vain tähtäät. Sitä ei ole erillisellä kameranäytöllä eikä elokuvassa.</p>
+<p>Poistu tallentaa avoimen elokuvan ja poistuu sitten sovelluksesta. Esikatselusta Poistu poistuu eikä poista elokuvaa.</p>
+<p>Äänenvoimakkuus ylös, painettuna kahdesti nopeasti, aloittaa esikatselusta. Tallennuksen aikana sama kaksoispainallus keskeyttää tai jatkaa. Pidä Äänenvoimakkuus ylös pohjassa pysäyttääksesi ja päättääksesi elokuvan. Äänenvoimakkuus ylös pohjassa ei aloita tallennusta.</p>
+<p>Ilmoitus voi keskeyttää, jatkaa ja pysäyttää, ja se avaa sovelluksen.</p>
+<h2 id="synkronointimerkki">Synkronointimerkki</h2>
+<p>Tallennus alkaa piipauksella ja valkoisella välähdyksellä. Tämä on synkronointimerkki. Se ei toistu jatkamisessa.</p>
+<p>Piippaus soi kerran puhelimen kaiuttimesta sen jälkeen, kun elokuva on alkanut. Tauko, jatkaminen ja objektiivin vaihto eivät soita sitä uudelleen. Valkoinen välähdys on näyttö. Se ei ole osa tallennettua elokuvaa. Jos kamerassa on valo, se syttyy samaksi hetkeksi, eikä sitä valoa piirretä elokuvaan.</p>
+<h2 id="zoomaus">Zoomaus</h2>
+<p>Nipistä kahdella sormella zoomataksesi. Lyhyt painallus Äänenvoimakkuus ylös zoomaa lähemmäs. Lyhyt painallus Äänenvoimakkuus alas zoomaa kauemmas. Äänenvoimakkuus alas kahdesti ei tee mitään. Kaksi sormea, jotka eivät leviä, eivät tee mitään.</p>
+<p>Peite näyttää nykyisen zoomauksen palkkina. Palkin vetäminen ei tee mitään. -- on nopea zoomaus ulos, - on hidas zoomaus ulos, + on hidas zoomaus lähemmäs ja ++ on nopea zoomaus lähemmäs.</p>
+<p>Zoomaus yltää puhelimen muihin takaobjektiiveihin. Pieni ympyrä vasemmassa reunassa tarkoittaa laajempaa objektiivia. Ympyrä oikeassa reunassa tarkoittaa pidempää objektiivia. Ympyrä häipyy muutaman sekunnin kuluttua ja palaa, kun seuraavan kerran nipistät tuossa rajassa. Se ei ole painike, eikä se ole osa tallennettua elokuvaa.</p>
+<h2 id="vaihda-kamera">Vaihda kamera</h2>
+<p>Takakamera on oletus. Takakamerassa peitteen painike sanoo Etu. Etukamerassa se sanoo Taka. Napautus vaihtaa suuntaa. Kun puhelimessa on enemmän kuin pääasiallinen takaobjektiivi, ne objektiivit ovat omia lyhyitä painikkeitaan sen alla. Asetukset voi myös valita etukameran.</p>
+<p>Kaksoisnapauta kolmella sormella, vähäisellä liikkeellä, vaihtaaksesi parempaan objektiiviin viimeisen nipistyksen suunnassa. Voit myös valita objektiivin peitteestä.</p>
+<p>Digitaalinen zoomaus nykyisellä objektiivilla toimii, kun elokuvaa kirjoitetaan. Suunnan vaihto tai objektiivin vaihto, joka ei mahdu nykyiseen kuvaukseen, hylätään Asetuksista, kun ruutuja kirjoitetaan. Kolmen sormen vaihto ja peitteen objektiivin säätö toimivat yhä: ne lisäävät lyhyen tyhjän hiljaisen jakson, vaihtavat ja jatkavat.</p>
+<h2 id="tauko">Tauko</h2>
+<p>Tauko antaa elokuvan kellon kulkea. Tauotettu osa tiedostosta on tyhjä ja hiljainen. Jatkaminen ei soi ääntä.</p>
+<p>Puhelimen esikatselu pysyy elävänä tauon aikana, jotta voit tähdätä. Ota Asetuksissa käyttöön “Tyhjennä kuva tauon ajaksi”, jos haluat tyhjentää näytön. Tiedosto on tyhjä jokaisen tauon aikana joka tapauksessa.</p>
+<p>Kun asetus on pois, puhelin ja erillinen kameranäyttö pysyvät elävinä. Kun se on päällä, erillinen kameranäyttö tyhjenee ja puhelin pysyy elävänä. Kun se on päällä eikä erillistä kameranäyttöä ole, puhelin tyhjenee. Televisio, joka on vain kopio puhelimesta, näyttää sen tyhjän puhelimen.</p>
+<h2 id="asetukset">Asetukset</h2>
+<p>Avaa Asetukset peitteestä.</p>
+<p>Vaakasuunnan lukitus on oletus, joten esikatselu pysyy vaakasuunnassa. Poista se käytöstä, jotta suunta seuraa sitä, miten pidät puhelinta.</p>
+<p>Äänen tallennus on päällä. Jos kiellät mikrofonin, Camera Cast tallentaa silti elokuvan ja varoittaa kerran. Elokuvassa on yhä ääniraita. Raita on hiljainen piippausta lukuun ottamatta.</p>
+<p>Nosta äänenvoimakkuutta synkronointimerkkiä varten on päällä. Kun musiikin äänenvoimakkuus on alle 70 prosenttia, Camera Cast nostaa sen 70 prosenttiin piippauksen ajaksi ja palauttaa sitten aiemman äänenvoimakkuuden.</p>
+<p>Tallennuskoko alkaa suurimmasta koosta, jonka aktiivinen kamera voi tallentaa. Voit valita alemman katon. Elokuvaa ei skaalata televisioon.</p>
+<p>Tyhjennä kuva tauon ajaksi on pois. Sovita esikatselu televisioon on pois. Ota se käyttöön laskeaksesi esikatselun tarkkuutta, kun erillinen kamerakuva on näkyvissä. Se ei muuta kuvan muotoa eikä tallennettua elokuvaa. Ilman erillistä kamerakuvaa se ei tee esikatselulle mitään.</p>
+<p>Kuva vastaa tallennettavaa ruutua. Asetukset ei vaihda sitä ruutua kokoon 4:3.</p>
+<p>Näyttö pysyy päällä esikatselun ja tallennuksen aikana.</p>
+<p>Koko näyttö on pois. Ota se käyttöön, ja kuva käyttää koko näyttöä reunoinaan, yhä tallennetun ruudun muodossa, eikä mitään rajata. Säätimet ovat sitten kuvan päällä, piilossa kunnes napautat kahdesti. Puhelimen kuva ei pienene, kun säätimet avautuvat.</p>
+<p>Piilota säätimet on päällä. Kun koko näyttö on päällä, ne piiloutuvat 5 sekunnin kuluttua. Voit muuttaa sekuntien määrää. Poista piilota säätimet käytöstä, ja koko näytössä paneeli pysyy, kunnes napautat kahdesti. Säätimen koskettaminen käynnistää ajastimen uudelleen. Kun koko näyttö on pois, säätimet jäävät kaistaan eivätkä piiloudu.</p>
+<h2 id="ohje">Ohje</h2>
+<p>Ohje on vinkkien luettelo. Napauta vinkkiä lukeaksesi sen yhden lauseen. Yksi painike avaa tämän oppaan. Ohje ei aloita eikä pysäytä tallennusta.</p>
+<h2 id="televisiossa">Televisiossa</h2>
+<p>Camera Cast voi näyttää kameran toisella näytöllä. Tallennus ei pysähdy eikä keskeydy, kun näyttö kytketään tai irrotetaan. Piippaus soi yhä puhelimen kaiuttimesta. Sitä ei lähetetä televisioon.</p>
+<p>Kytke kaapeli. Jos Android antaa sille näytölle oman kuvan, televisio näyttää elävän kameran tallennetun ruudun muodossa, ankkuroituna ylös oikealle, eikä mitään rajata. Kuvassa ei ole säätimiä, objektiivin ympyröitä, oranssia pistettä eikä valkoista välähdystä. Puhelin näyttää yhä elävän kameran. Puhelimen kuva ei pienene, kun säätimet avautuvat. Televisiokuvaa ei rajata näytön täyttämiseksi.</p>
+<p>Peite kertoo, mitä televisio tekee:</p>
+<ul>
+<li>Tämän puhelimen näyttö on kuva. Mikään lisänäyttö ei näytä kameraa.</li>
+<li>Toinen näyttö näyttää kameran. Televisiolla on oma kamerakuvansa.</li>
+<li>Televisio on kopio tästä puhelimesta. Langaton näyttö peilaa puhelinta, säätimet mukaan lukien.</li>
+<li>Tämä kaapeli ei näytä erillistä kamerakuvaa. Ulkoinen näyttö on kytketty, mutta Android ei anna sille erillistä kamerakuvaa, tai kuvaa ei voitu näyttää.</li>
+</ul>
+<p>Cast peitteessä avaa järjestelmän langattoman näytön tai Cast-asetukset. Se on sisäänkäynti Castille, HDMI:lle ja esitykselle. Se ei lisää toista tapaa näyttää kuvaa. Jos sitä asetusnäyttöä ei ole puhelimessa, tila jää puhelimen näyttöä koskevaan lauseeseen.</p>
+<h2 id="tietoja">Tietoja</h2>
+<p>Camera Cast tallentaa kameran, ei kuvaa painikkeista. Ohje on lyhyiden vinkkien luettelo. Tietoja näyttää sovelluksen nimen, version, lisenssit ja tavan avata tämä opas. Sulje poistuu tästä oppaasta.</p>
+<p>Näyttönimi on Camera Cast. Tämä teksti on suomeksi.</p>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast hiển thị camera của điện thoại. Hình ảnh là khung đang được ghi. Nó giữ nguyên hình dạng đó, neo ở trên và bên phải, và không có gì bị cắt. Khi toàn màn hình tắt, các điều khiển nằm ở dải trống, bên trái khi ngang và dọc theo cạnh dưới khi dọc, trong một cột. Chúng đã hiện, và chạm đúp không ẩn chúng. Toàn màn hình dùng cả màn hình làm các cạnh. Nó không cắt hình. Các điều khiển nằm trong một cột phía trên. Chúng ẩn cho đến khi bạn chạm hai lần, rồi ẩn lại sau thời gian trong Cài đặt. Hình trên điện thoại không co lại khi các điều khiển mở. Một bản ghi là một phim trong Movies / Camera Cast.</p>
+<h2 id="ghi-va-dung">Ghi và dừng</h2>
+<p>Khi toàn màn hình tắt, các điều khiển đã ở trong dải trống. Khi toàn màn hình bật, chạm bản xem trước hai lần để hiện hoặc ẩn các điều khiển. Vòng tròn đặc bắt đầu một phim từ bản xem trước và tiếp tục sau khi tạm dừng. Trong lúc ghi, nút đó là hai vạch, và nó tạm dừng. Hình vuông kết thúc phim và ở lại trên bản xem trước. Lần ghi tiếp theo bắt đầu một phim mới.</p>
+<p>Một chấm cam nhỏ ở góc trên bên trái của hình điện thoại sáng trong lúc ghi, kể cả khi tạm dừng, khi một màn hình camera riêng đang hiện, và khi một phát hoặc cáp đang phản chiếu điện thoại này và Camera Cast ở phía trước. Nó không sáng khi bạn chỉ đang ngắm. Nó không có trên màn hình camera riêng, và không có trong phim.</p>
+<p>Thoát lưu một phim đang mở, rồi rời ứng dụng. Từ bản xem trước, Thoát rời đi và không xóa phim.</p>
+<p>Tăng âm lượng, nhấn hai lần nhanh, bắt đầu từ bản xem trước. Trong lúc ghi, lần nhấn đúp đó tạm dừng hoặc tiếp tục. Giữ Tăng âm lượng để dừng và kết thúc phim. Giữ Tăng âm lượng không bắt đầu một bản ghi.</p>
+<p>Thông báo có thể tạm dừng, tiếp tục và dừng, và nó mở ứng dụng.</p>
+<h2 id="dau-ong-bo">Dấu đồng bộ</h2>
+<p>Một bản ghi bắt đầu bằng một tiếng bíp và một ánh chớp trắng. Đó là dấu đồng bộ. Nó không lặp lại khi tiếp tục.</p>
+<p>Tiếng bíp phát một lần từ loa điện thoại sau khi phim đã bắt đầu. Tạm dừng, tiếp tục và đổi ống kính không phát lại tiếng đó. Ánh chớp trắng là màn hình. Nó không thuộc phim đã lưu. Nếu camera có đèn pin, đèn sáng trong cùng khoảnh khắc, và ánh sáng đó không được vẽ vào phim.</p>
+<h2 id="thu-phong">Thu phóng</h2>
+<p>Chụm hai ngón để thu phóng. Một lần nhấn ngắn Tăng âm lượng phóng to. Một lần nhấn ngắn Giảm âm lượng thu nhỏ. Giảm âm lượng nhấn hai lần không làm gì. Hai ngón không xòe ra thì không làm gì.</p>
+<p>Lớp phủ hiện mức thu phóng hiện tại dưới dạng một thanh. Kéo thanh đó không làm gì. -- là thu nhỏ nhanh, - là thu nhỏ chậm, + là phóng to chậm, và ++ là phóng to nhanh.</p>
+<p>Thu phóng có thể tới các ống kính sau khác của điện thoại. Một vòng tròn nhỏ ở cạnh trái nghĩa là ống kính rộng hơn. Một vòng tròn ở cạnh phải nghĩa là ống kính dài hơn. Vòng tròn mờ đi sau vài giây và hiện lại lần tới bạn chụm ở giới hạn đó. Nó không phải nút, và không thuộc phim đã lưu.</p>
+<h2 id="oi-camera">Đổi camera</h2>
+<p>Camera sau là mặc định. Trên camera sau, nút lớp phủ nói Trước. Trên camera trước, nó nói Sau. Lần chạm đó đổi hướng. Khi điện thoại có nhiều hơn ống kính sau chính, các ống kính đó là các nút ngắn riêng bên dưới. Cài đặt cũng có thể chọn camera trước.</p>
+<p>Chạm hai lần bằng ba ngón, với ít chuyển động, để chuyển về phía ống kính tốt hơn theo hướng chụm lần trước. Bạn cũng có thể chọn ống kính trên lớp phủ.</p>
+<p>Thu phóng số trên ống kính hiện tại hoạt động khi phim đang được ghi. Một lần đổi hướng, hoặc một lần đổi ống kính không thể ở trong lần chụp hiện tại, bị từ chối từ Cài đặt khi các khung đang được ghi. Cách chuyển ba ngón và điều khiển ống kính trên lớp phủ vẫn hoạt động: chúng chèn một khoảng ngắn, trống và im, chuyển, rồi tiếp tục.</p>
+<h2 id="tam-dung">Tạm dừng</h2>
+<p>Tạm dừng để đồng hồ của phim chạy tiếp. Phần tạm dừng của tệp là trống và im. Tiếp tục không phát âm thanh.</p>
+<p>Bản xem trước trên điện thoại vẫn trực tiếp trong lúc tạm dừng để bạn có thể ngắm. Bật “Để trống hình khi tạm dừng” trong Cài đặt để làm trống một màn hình. Tệp vẫn trống trong mọi lần tạm dừng.</p>
+<p>Khi cài đặt đó tắt, điện thoại và một màn hình camera riêng đều trực tiếp. Khi bật, một màn hình camera riêng trở nên trống và điện thoại vẫn trực tiếp. Khi bật và không có màn hình camera riêng, điện thoại trở nên trống. Một TV chỉ là bản sao của điện thoại sẽ hiện điện thoại trống đó.</p>
+<h2 id="cai-at">Cài đặt</h2>
+<p>Mở Cài đặt từ lớp phủ.</p>
+<p>Khóa ngang là mặc định, nên bản xem trước giữ hướng ngang. Tắt nó để theo cách bạn cầm điện thoại.</p>
+<p>Ghi âm thanh đang bật. Nếu bạn từ chối micrô, Camera Cast vẫn ghi phim và cảnh báo bạn một lần. Phim vẫn có một rãnh âm thanh. Rãnh đó im, trừ tiếng bíp.</p>
+<p>Tăng âm lượng cho dấu đồng bộ đang bật. Khi âm lượng nhạc dưới 70 phần trăm, Camera Cast nâng nó lên 70 phần trăm cho tiếng bíp rồi trả lại âm lượng trước đó.</p>
+<p>Cỡ bản ghi bắt đầu ở cỡ cao nhất mà camera đang dùng có thể ghi. Bạn có thể chọn một trần thấp hơn. Phim không được co giãn theo TV.</p>
+<p>Để trống hình khi tạm dừng đang tắt. Khớp bản xem trước với TV đang tắt. Bật mục đó để hạ độ phân giải bản xem trước khi một hình camera riêng đang hiện. Nó không đổi hình dạng của hình, và không đổi phim đã lưu. Khi không có hình camera riêng, nó không làm gì với bản xem trước.</p>
+<p>Hình khớp với khung đang được ghi. Cài đặt không chuyển khung đó sang 4:3.</p>
+<p>Màn hình giữ sáng trong lúc xem trước và ghi.</p>
+<p>Toàn màn hình đang tắt. Bật nó và hình dùng cả màn hình làm các cạnh, vẫn theo hình dạng của khung đã ghi, và không có gì bị cắt. Các điều khiển khi đó nằm trên hình, ẩn cho đến khi bạn chạm hai lần. Hình trên điện thoại không co lại khi các điều khiển mở.</p>
+<p>Ẩn các điều khiển đang bật. Khi toàn màn hình bật, chúng ẩn sau 5 giây. Bạn có thể đổi số giây đó. Tắt ẩn các điều khiển và, ở toàn màn hình, bảng giữ nguyên cho đến khi bạn chạm hai lần. Chạm một điều khiển sẽ chạy lại bộ đếm. Khi toàn màn hình tắt, các điều khiển ở trong dải và không ẩn.</p>
+<h2 id="tro-giup">Trợ giúp</h2>
+<p>Trợ giúp là một danh sách mẹo. Chạm một mẹo để đọc câu đó. Một nút mở sách hướng dẫn này. Trợ giúp không bắt đầu cũng không dừng một bản ghi.</p>
+<h2 id="tren-tv">Trên TV</h2>
+<p>Camera Cast có thể hiện camera trên một màn hình khác. Bản ghi không dừng và không tạm dừng khi màn hình đó được nối hoặc rút. Tiếng bíp vẫn phát từ loa điện thoại. Nó không được gửi tới TV.</p>
+<p>Cắm một cáp. Nếu Android cho màn hình đó một hình riêng, TV hiện camera trực tiếp theo hình dạng của khung đã ghi, neo trên bên phải, và không có gì bị cắt. Hình đó không có điều khiển, vòng ống kính, chấm cam hay ánh chớp trắng. Điện thoại vẫn hiện camera trực tiếp. Hình trên điện thoại không co lại khi các điều khiển mở. Hình trên TV không bị cắt để lấp đầy màn hình.</p>
+<p>Lớp phủ nói TV đang làm gì:</p>
+<ul>
+<li>Màn hình của điện thoại này là hình. Không có màn hình thêm nào đang hiện camera.</li>
+<li>Màn hình kia hiện camera. TV có hình camera riêng của nó.</li>
+<li>TV là một bản sao của điện thoại này. Một màn hình không dây đang phản chiếu điện thoại, kể cả các điều khiển.</li>
+<li>Cáp này không hiện một hình camera riêng. Một màn hình ngoài đã nối, nhưng Android không cho nó một hình camera riêng, hoặc hình đó không hiện được.</li>
+</ul>
+<p>Cast, trên lớp phủ, mở cài đặt hệ thống của màn hình không dây hoặc Cast. Đó là lối vào cho Cast, HDMI và trình chiếu. Nó không thêm một cách khác để hiện hình. Nếu màn hình cài đặt đó không có trên điện thoại, trạng thái ở lại câu về màn hình điện thoại.</p>
+<h2 id="gioi-thieu">Giới thiệu</h2>
+<p>Camera Cast ghi camera, không ghi hình các nút. Trợ giúp là danh sách các mẹo ngắn. Giới thiệu hiện tên ứng dụng, phiên bản, giấy phép và một cách mở sách hướng dẫn này. Đóng rời sách hướng dẫn này.</p>
+<p>Tên hiển thị là Camera Cast. Bản này bằng tiếng Việt.</p>
+</body>
+</html>

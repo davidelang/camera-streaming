@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="nn">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast viser kameraet på telefonen. Biletet er ruta som blir teken opp. Det held på den forma, festa øvst og til høgre, og ingenting blir klipt bort. Med fullskjerm av blir kontrollane i den ledige stripa, til venstre i liggjande format og langs botnen i ståande, i éin kolonne. Dei er alt synlege, og eit dobbelttrykk gøymer dei ikkje. Fullskjerm bruker heile skjermen som kantar. Han skjer ikkje biletet. Kontrollane ligg i éin kolonne oppå. Dei er gøymde til du trykkjer to gonger, og blir gøymde att etter tida i Innstillingar. Biletet på telefonen krympar ikkje når kontrollane opnar seg. Eitt opptak er éin film i Movies / Camera Cast.</p>
+<h2 id="ta-opp-og-stopp">Ta opp og stopp</h2>
+<p>Med fullskjerm av er kontrollane alt i den tome stripa. Med fullskjerm på trykkjer du to gonger på førehandsvisinga for å vise eller gøyme kontrollane. Den fylte sirkelen startar ein film frå førehandsvisinga og held fram etter ein pause. Under eit opptak er same knappen to strekar, og han set på pause. Firkanten avsluttar filmen og blir verande på førehandsvisinga. Neste opptak startar ein ny film.</p>
+<p>Ein liten oransje prikk øvst til venstre på biletet på telefonen lyser under opptak, også medan det er pause, medan ein eigen kameraskjerm blir vist, og medan ein cast eller ein kabel speglar denne telefonen og Camera Cast er fremst. Han lyser ikkje når du berre siktar. Han er ikkje på ein eigen kameraskjerm, og han er ikkje i filmen.</p>
+<p>Avslutt lagrar ein open film og forlét deretter appen. Frå førehandsvisinga forlét Avslutt appen og slettar ikkje ein film.</p>
+<p>Lydstyrke opp, trykt to gonger raskt, startar frå førehandsvisinga. Under opptak set same dobbelttrykket på pause eller held fram. Hald Lydstyrke opp inne for å stoppe og avslutte filmen. Å halde Lydstyrke opp inne startar ikkje eit opptak.</p>
+<p>Varslet kan setje på pause, halde fram og stoppe, og det opnar appen.</p>
+<h2 id="synkmerke">Synkmerke</h2>
+<p>Eit opptak byrjar med eit pip og eit kvitt blink. Det er synkmerket. Det blir ikkje gjenteke ved vidareføring.</p>
+<p>Pipet blir spelt éin gong frå høgtalaren på telefonen etter at filmen har starta. Pause, vidareføring og eit objektivbyte speler det ikkje om att. Det kvite blinket er skjermen. Det er ikkje ein del av den lagra filmen. Om kameraet har ei lampe, tennest ho i same augneblinken, og det lyset blir ikkje teikna inn i filmen.</p>
+<h2 id="zoom">Zoom</h2>
+<p>Knip med to fingrar for å zoome. Eit kort trykk på Lydstyrke opp zoomar inn. Eit kort trykk på Lydstyrke ned zoomar ut. Lydstyrke ned trykt to gonger gjer ingenting. To fingrar som ikkje blir spreidde, gjer ingenting.</p>
+<p>Overlegget viser gjeldande zoom som ein stolpe. Å dra i stolpen gjer ingenting. -- er ein rask utzooming, - er ein langsam utzooming, + er ein langsam innzooming, og ++ er ein rask innzooming.</p>
+<p>Zoom kan nå dei andre bakobjektiva på telefonen. Ein liten sirkel ved venstre kant tyder eit vidare objektiv. Ein sirkel ved høgre kant tyder eit lengre objektiv. Sirkelen tonar ut etter nokre sekund og kjem att neste gong du knip ved den grensa. Han er ikkje ein knapp, og han er ikkje ein del av den lagra filmen.</p>
+<h2 id="byt-kamera">Byt kamera</h2>
+<p>Bakkameraet er standard. På bakkameraet seier overleggsknappen Front. På frontkameraet seier han Bak. Det trykket byter retning. Når telefonen har meir enn det primære bakobjektivet, er dei objektiva eigne korte knappar under han. Innstillingar kan òg velje frontkameraet.</p>
+<p>Dobbelttrykk med tre fingrar, med lita rørsle, for å byte mot det betre objektivet i den siste kniperetninga. Du kan òg velje eit objektiv på overlegget.</p>
+<p>Digital zoom på det gjeldande objektivet verkar medan filmen blir skriven. Eit retningsbyte, eller eit objektivbyte som ikkje kan bli verande innanfor det gjeldande opptaket, blir avvist frå Innstillingar medan bilete blir skrivne. Trefingerbytet og objektivkontrollen på overlegget verkar framleis: dei set inn eit kort tomt lydlaust stykke, byter og held fram.</p>
+<h2 id="pause">Pause</h2>
+<p>Pause lèt klokka i filmen gå vidare. Den pausa delen av fila er tom og lydlaus. Vidareføring speler ingen lyd.</p>
+<p>Førehandsvisinga på telefonen blir verande live under pause, så du kan sikte. Slå på “Gjer biletet tomt under pause” i Innstillingar for å gjere ein skjerm tom. Fila er tom under kvar pause uansett.</p>
+<p>Med den innstillinga av blir telefonen og ein eigen kameraskjerm verande live. Med han på blir ein eigen kameraskjerm tom, og telefonen blir verande live. Med han på og ingen eigen kameraskjerm blir telefonen tom. Eit TV som berre er ein kopi av telefonen, viser den tome telefonen.</p>
+<h2 id="innstillingar">Innstillingar</h2>
+<p>Opne Innstillingar frå overlegget.</p>
+<p>Liggjande lås er standard, så førehandsvisinga blir verande liggjande. Slå han av for å følgje måten du held telefonen på.</p>
+<p>Ta opp lyd er på. Om du avviser mikrofonen, tek Camera Cast likevel opp filmen og åtvarar deg éin gong. Filmen har framleis eit lydspor. Det sporet er lydlaust bortsett frå pipet.</p>
+<p>Hev lydstyrken for synkmerket er på. Når musikklydstyrken er under 70 prosent, hevar Camera Cast han til 70 prosent under pipet og set deretter den førre lydstyrken attende.</p>
+<p>Opptaksstorleiken startar ved den høgaste storleiken det aktive kameraet kan ta opp. Du kan velje eit lågare tak. Filmen blir ikkje skalert til eit TV.</p>
+<p>Gjer biletet tomt under pause er av. Tilpass førehandsvisinga til TV-en er av. Slå det på for å senke oppløysinga på førehandsvisinga medan eit eige kamerabilete blir vist. Det endrar ikkje forma på biletet, og det endrar ikkje den lagra filmen. Utan eit eige kamerabilete gjer det ingenting med førehandsvisinga.</p>
+<p>Biletet samsvarer med ruta som blir teken opp. Innstillingar byter ikkje den ruta til 4:3.</p>
+<p>Skjermen blir verande på under førehandsvising og opptak.</p>
+<p>Fullskjerm er av. Slå han på, og biletet bruker heile skjermen som kantane sine, framleis forma til den opptakna ruta, utan at noko blir klipt. Kontrollane ligg deretter oppå biletet, gøymde til du trykkjer to gonger. Biletet på telefonen krympar ikkje når kontrollane opnar seg.</p>
+<p>Gøym kontrollane er på. Med fullskjerm på blir dei gøymde etter 5 sekund. Du kan endre det talet sekund. Slå gøym kontrollane av, og i fullskjerm blir panelet verande til du trykkjer to gonger. Å røre ein kontroll startar tidtakaren på nytt. Med fullskjerm av blir kontrollane i stripa og blir ikkje gøymde.</p>
+<h2 id="hjelp">Hjelp</h2>
+<p>Hjelp er ei liste med tips. Trykk på eit tips for å lese den eine setninga. Éin knapp opnar denne rettleiinga. Hjelp startar eller stoppar ikkje eit opptak.</p>
+<h2 id="pa-eit-tv">På eit TV</h2>
+<p>Camera Cast kan vise kameraet på ein annan skjerm. Opptaket stoppar eller pausar ikkje når den skjermen blir kopla til eller teken bort. Pipet blir framleis spelt frå høgtalaren på telefonen. Det blir ikkje sendt til TV-en.</p>
+<p>Set inn ein kabel. Om Android gjev den skjermen sitt eige bilete, viser TV-en det levande kameraet i forma til den opptakna ruta, festa øvst til høgre, utan at noko blir klipt. Det biletet har ingen kontrollar, ingen objektivsirklar, ingen oransje prikk og ingen kvit blink. Telefonen viser framleis det levande kameraet. Biletet på telefonen krympar ikkje når kontrollane opnar seg. TV-biletet blir ikkje skore for å fylle skjermen.</p>
+<p>Overlegget seier kva TV-en gjer:</p>
+<ul>
+<li>Skjermen på denne telefonen er biletet. Ingen ekstra skjerm viser kameraet.</li>
+<li>Den andre skjermen viser kameraet. TV-en har sitt eige kamerabilete.</li>
+<li>TV-en er ein kopi av denne telefonen. Eit trådlaust display speglar telefonen, inkludert kontrollane.</li>
+<li>Denne kabelen viser ikkje eit eige kamerabilete. Ein ekstern skjerm er kopla til, men Android gjev han ikkje eit eige kamerabilete, eller det biletet kunne ikkje bli vist.</li>
+</ul>
+<p>Cast på overlegget opnar systeminnstillingane for trådlaust display eller Cast. Det er inngangen til Cast, HDMI og presentasjon. Det legg ikkje til ein annan måte å vise biletet på. Om den innstillingsskjermen ikkje finst på telefonen, blir statusen verande på setninga om skjermen på telefonen.</p>
+<h2 id="om">Om</h2>
+<p>Camera Cast tek opp kameraet, ikkje eit bilete av knappane. Hjelp er ei liste med korte tips. Om viser namnet på appen, versjonen, lisensane og ein måte å opne denne rettleiinga på. Lukk forlét denne rettleiinga.</p>
+<p>Visingsnamnet er Camera Cast. Dette eksemplaret er på nynorsk.</p>
+</body>
+</html>

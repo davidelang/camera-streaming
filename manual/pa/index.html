@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pa">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast ਫ਼ੋਨ ਦਾ ਕੈਮਰਾ ਦਿਖਾਉਂਦਾ ਹੈ। ਤਸਵੀਰ ਉਹ ਫਰੇਮ ਹੈ ਜੋ ਰਿਕਾਰਡ ਹੋ ਰਿਹਾ ਹੈ। ਇਹ ਉਹ ਰੂਪ ਰੱਖਦੀ ਹੈ, ਉੱਪਰ ਅਤੇ ਸੱਜੇ ਪਾਸੇ ਲੰਗਰੀ ਹੋਈ, ਅਤੇ ਕੁਝ ਵੀ ਨਹੀਂ ਕੱਟਿਆ ਜਾਂਦਾ। ਪੂਰੀ ਸਕਰੀਨ ਬੰਦ ਹੋਣ ਤੇ ਨਿਯੰਤਰਣ ਖਾਲੀ ਪੱਟੀ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ, ਲੈਂਡਸਕੇਪ ਵਿੱਚ ਖੱਬੇ ਅਤੇ ਪੋਰਟਰੇਟ ਵਿੱਚ ਹੇਠਲੇ ਕਿਨਾਰੇ ਨਾਲ, ਇੱਕ ਕਾਲਮ ਵਿੱਚ। ਉਹ ਪਹਿਲਾਂ ਹੀ ਦਿਸਦੇ ਹਨ, ਅਤੇ ਦੋਹਰਾ ਟੈਪ ਉਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਲੁਕਾਉਂਦਾ। ਪੂਰੀ ਸਕਰੀਨ ਸਾਰੀ ਸਕਰੀਨ ਨੂੰ ਕਿਨਾਰਿਆਂ ਵਜੋਂ ਵਰਤਦੀ ਹੈ। ਇਹ ਤਸਵੀਰ ਨਹੀਂ ਕੱਟਦੀ। ਨਿਯੰਤਰਣ ਉਸ ਉੱਤੇ ਇੱਕ ਕਾਲਮ ਵਿੱਚ ਬੈਠਦੇ ਹਨ। ਤੁਸੀਂ ਦੋ ਵਾਰ ਟੈਪ ਨਾ ਕਰੋ ਉਦੋਂ ਤੱਕ ਉਹ ਲੁਕੇ ਰਹਿੰਦੇ ਹਨ, ਫਿਰ ਸੈਟਿੰਗਾਂ ਦੇ ਸਮੇਂ ਬਾਅਦ ਦੁਬਾਰਾ ਲੁਕ ਜਾਂਦੇ ਹਨ। ਨਿਯੰਤਰਣ ਖੁਲ੍ਹਣ ਤੇ ਫ਼ੋਨ ਦੀ ਤਸਵੀਰ ਛੋਟੀ ਨਹੀਂ ਹੁੰਦੀ। ਇੱਕ ਰਿਕਾਰਡਿੰਗ Movies / Camera Cast ਵਿੱਚ ਇੱਕ ਫ਼ਿਲਮ ਹੈ।</p>
+<h2 id="_1">ਰਿਕਾਰਡ ਕਰੋ ਅਤੇ ਰੋਕੋ</h2>
+<p>ਪੂਰੀ ਸਕਰੀਨ ਬੰਦ ਹੋਣ ਤੇ ਨਿਯੰਤਰਣ ਪਹਿਲਾਂ ਹੀ ਖਾਲੀ ਪੱਟੀ ਵਿੱਚ ਹਨ। ਪੂਰੀ ਸਕਰੀਨ ਚਾਲੂ ਹੋਣ ਤੇ ਨਿਯੰਤਰਣ ਦਿਖਾਉਣ ਜਾਂ ਲੁਕਾਉਣ ਲਈ ਪੂਰਵਦਰਸ਼ਨ ਉੱਤੇ ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ। ਭਰਿਆ ਚੱਕਰ ਪੂਰਵਦਰਸ਼ਨ ਤੋਂ ਫ਼ਿਲਮ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਅਤੇ ਵਿਰਾਮ ਤੋਂ ਬਾਅਦ ਜਾਰੀ ਰੱਖਦਾ ਹੈ। ਰਿਕਾਰਡਿੰਗ ਦੌਰਾਨ ਉਹੀ ਬਟਨ ਦੋ ਲਕੀਰਾਂ ਹੈ, ਅਤੇ ਉਹ ਵਿਰਾਮ ਦਿੰਦਾ ਹੈ। ਵਰਗ ਫ਼ਿਲਮ ਖ਼ਤਮ ਕਰਦਾ ਹੈ ਅਤੇ ਪੂਰਵਦਰਸ਼ਨ ਉੱਤੇ ਰਹਿੰਦਾ ਹੈ। ਅਗਲੀ ਰਿਕਾਰਡਿੰਗ ਨਵੀਂ ਫ਼ਿਲਮ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ।</p>
+<p>ਫ਼ੋਨ ਦੀ ਤਸਵੀਰ ਦੇ ਉੱਪਰ ਖੱਬੇ ਇੱਕ ਛੋਟਾ ਸੰਤਰੀ ਬਿੰਦੂ ਰਿਕਾਰਡਿੰਗ ਦੌਰਾਨ ਜਗਦਾ ਹੈ, ਵਿਰਾਮ ਸਮੇਤ, ਜਦੋਂ ਵੱਖਰੀ ਕੈਮਰਾ ਸਕਰੀਨ ਦਿਖ ਰਹੀ ਹੋਵੇ, ਅਤੇ ਜਦੋਂ ਕੋਈ ਕਾਸਟ ਜਾਂ ਕੇਬਲ ਇਸ ਫ਼ੋਨ ਨੂੰ ਮਿਰਰ ਕਰ ਰਿਹਾ ਹੋਵੇ ਅਤੇ Camera Cast ਅੱਗੇ ਹੋਵੇ। ਸਿਰਫ਼ ਨਿਸ਼ਾਨਾ ਲਾਉਂਦਿਆਂ ਉਹ ਨਹੀਂ ਜਗਦਾ। ਉਹ ਵੱਖਰੀ ਕੈਮਰਾ ਸਕਰੀਨ ਉੱਤੇ ਨਹੀਂ, ਅਤੇ ਫ਼ਿਲਮ ਵਿੱਚ ਨਹੀਂ।</p>
+<p>ਬਾਹਰ ਨਿਕਲੋ ਖੁੱਲ੍ਹੀ ਫ਼ਿਲਮ ਸੰਭਾਲਦਾ ਹੈ, ਫਿਰ ਐਪ ਛੱਡਦਾ ਹੈ। ਪੂਰਵਦਰਸ਼ਨ ਤੋਂ ਬਾਹਰ ਨਿਕਲੋ ਚਲਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਫ਼ਿਲਮ ਨਹੀਂ ਮਿਟਾਉਂਦਾ।</p>
+<p>ਵਾਲਿਊਮ ਉੱਪਰ, ਜਲਦੀ ਦੋ ਵਾਰ ਦਬਾਉਣ ਤੇ, ਪੂਰਵਦਰਸ਼ਨ ਤੋਂ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ। ਰਿਕਾਰਡਿੰਗ ਦੌਰਾਨ ਉਹੀ ਦੋਹਰਾ ਦਬਾਅ ਵਿਰਾਮ ਦਿੰਦਾ ਹੈ ਜਾਂ ਜਾਰੀ ਰੱਖਦਾ ਹੈ। ਫ਼ਿਲਮ ਰੋਕਣ ਅਤੇ ਖ਼ਤਮ ਕਰਨ ਲਈ ਵਾਲਿਊਮ ਉੱਪਰ ਦਬਾ ਕੇ ਰੱਖੋ। ਵਾਲਿਊਮ ਉੱਪਰ ਦਬਾ ਕੇ ਰੱਖਣਾ ਰਿਕਾਰਡਿੰਗ ਸ਼ੁਰੂ ਨਹੀਂ ਕਰਦਾ।</p>
+<p>ਸੂਚਨਾ ਵਿਰਾਮ ਦੇ ਸਕਦੀ ਹੈ, ਜਾਰੀ ਰੱਖ ਸਕਦੀ ਹੈ ਅਤੇ ਰੋਕ ਸਕਦੀ ਹੈ, ਅਤੇ ਉਹ ਐਪ ਖੋਲ੍ਹਦੀ ਹੈ।</p>
+<h2 id="_2">ਸਿੰਕ ਨਿਸ਼ਾਨ</h2>
+<p>ਰਿਕਾਰਡਿੰਗ ਇੱਕ ਬੀਪ ਅਤੇ ਚਿੱਟੀ ਚਮਕ ਨਾਲ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ। ਇਹ ਸਿੰਕ ਨਿਸ਼ਾਨ ਹੈ। ਜਾਰੀ ਕਰਨ ਤੇ ਇਹ ਦੁਹਰਾਇਆ ਨਹੀਂ ਜਾਂਦਾ।</p>
+<p>ਫ਼ਿਲਮ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਬਾਅਦ ਬੀਪ ਫ਼ੋਨ ਦੇ ਸਪੀਕਰ ਤੋਂ ਇੱਕ ਵਾਰ ਵੱਜਦੀ ਹੈ। ਵਿਰਾਮ, ਜਾਰੀ ਰੱਖਣਾ ਅਤੇ ਲੈਂਸ ਬਦਲਣਾ ਇਸਨੂੰ ਦੁਬਾਰਾ ਨਹੀਂ ਵਜਾਉਂਦੇ। ਚਿੱਟੀ ਚਮਕ ਸਕਰੀਨ ਹੈ। ਇਹ ਸੰਭਾਲੀ ਫ਼ਿਲਮ ਦਾ ਹਿੱਸਾ ਨਹੀਂ। ਜੇ ਕੈਮਰੇ ਵਿੱਚ ਟਾਰਚ ਹੈ, ਉਹ ਉਸੇ ਪਲ ਜਗਦੀ ਹੈ, ਅਤੇ ਉਹ ਰੋਸ਼ਨੀ ਫ਼ਿਲਮ ਵਿੱਚ ਨਹੀਂ ਖਿੱਚੀ ਜਾਂਦੀ।</p>
+<h2 id="_3">ਜ਼ੂਮ</h2>
+<p>ਜ਼ੂਮ ਕਰਨ ਲਈ ਦੋ ਉਂਗਲਾਂ ਨਾਲ ਚੂੰਡੀ ਲਓ। ਵਾਲਿਊਮ ਉੱਪਰ ਦਾ ਛੋਟਾ ਦਬਾਅ ਅੰਦਰ ਜ਼ੂਮ ਕਰਦਾ ਹੈ। ਵਾਲਿਊਮ ਹੇਠਾਂ ਦਾ ਛੋਟਾ ਦਬਾਅ ਬਾਹਰ ਜ਼ੂਮ ਕਰਦਾ ਹੈ। ਵਾਲਿਊਮ ਹੇਠਾਂ ਦੋ ਵਾਰ ਦਬਾਉਣ ਨਾਲ ਕੁਝ ਨਹੀਂ ਹੁੰਦਾ। ਨਾ ਖੁੱਲ੍ਹਣ ਵਾਲੀਆਂ ਦੋ ਉਂਗਲਾਂ ਕੁਝ ਨਹੀਂ ਕਰਦੀਆਂ।</p>
+<p>ਓਵਰਲੇ ਮੌਜੂਦਾ ਜ਼ੂਮ ਨੂੰ ਪੱਟੀ ਵਜੋਂ ਦਿਖਾਉਂਦਾ ਹੈ। ਪੱਟੀ ਖਿੱਚਣ ਨਾਲ ਕੁਝ ਨਹੀਂ ਹੁੰਦਾ। -- ਤੇਜ਼ ਜ਼ੂਮ ਆਊਟ ਹੈ, - ਹੌਲੀ ਜ਼ੂਮ ਆਊਟ ਹੈ, + ਹੌਲੀ ਜ਼ੂਮ ਇਨ ਹੈ, ਅਤੇ ++ ਤੇਜ਼ ਜ਼ੂਮ ਇਨ ਹੈ।</p>
+<p>ਜ਼ੂਮ ਫ਼ੋਨ ਦੇ ਹੋਰ ਪਿੱਛੇ ਵਾਲੇ ਲੈਂਸਾਂ ਤੱਕ ਪਹੁੰਚ ਸਕਦਾ ਹੈ। ਖੱਬੇ ਕਿਨਾਰੇ ਉੱਤੇ ਛੋਟਾ ਚੱਕਰ ਚੌੜੇ ਲੈਂਸ ਦਾ ਮਤਲਬ ਹੈ। ਸੱਜੇ ਕਿਨਾਰੇ ਉੱਤੇ ਚੱਕਰ ਲੰਮੇ ਲੈਂਸ ਦਾ ਮਤਲਬ ਹੈ। ਚੱਕਰ ਕੁਝ ਸਕਿੰਟਾਂ ਬਾਅਦ ਮੱਧਮ ਪੈਂਦਾ ਹੈ ਅਤੇ ਉਸ ਹੱਦ ਉੱਤੇ ਅਗਲੀ ਵਾਰ ਚੂੰਡੀ ਲੈਣ ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ। ਉਹ ਬਟਨ ਨਹੀਂ, ਅਤੇ ਸੰਭਾਲੀ ਫ਼ਿਲਮ ਦਾ ਹਿੱਸਾ ਨਹੀਂ।</p>
+<h2 id="_4">ਕੈਮਰਾ ਬਦਲੋ</h2>
+<p>ਪਿੱਛੇ ਵਾਲਾ ਕੈਮਰਾ ਡਿਫ਼ਾਲਟ ਹੈ। ਪਿੱਛੇ ਵਾਲੇ ਕੈਮਰੇ ਉੱਤੇ ਓਵਰਲੇ ਬਟਨ ਅੱਗੇ ਕਹਿੰਦਾ ਹੈ। ਅੱਗੇ ਵਾਲੇ ਕੈਮਰੇ ਉੱਤੇ ਉਹ ਪਿੱਛੇ ਕਹਿੰਦਾ ਹੈ। ਉਹ ਟੈਪ ਦਿਸ਼ਾ ਬਦਲਦਾ ਹੈ। ਜਦੋਂ ਫ਼ੋਨ ਵਿੱਚ ਮੁੱਖ ਪਿੱਛੇ ਵਾਲੇ ਲੈਂਸ ਤੋਂ ਵੱਧ ਹੋਣ, ਉਹ ਲੈਂਸ ਉਸ ਹੇਠ ਆਪਣੇ ਛੋਟੇ ਬਟਨ ਹੁੰਦੇ ਹਨ। ਸੈਟਿੰਗਾਂ ਅੱਗੇ ਵਾਲਾ ਕੈਮਰਾ ਵੀ ਚੁਣ ਸਕਦੀਆਂ ਹਨ।</p>
+<p>ਆਖ਼ਰੀ ਚੂੰਡੀ ਦੀ ਦਿਸ਼ਾ ਵਿੱਚ ਬਿਹਤਰ ਲੈਂਸ ਵੱਲ ਜਾਣ ਲਈ ਤਿੰਨ ਉਂਗਲਾਂ ਨਾਲ, ਘੱਟ ਹਿਲਜੁਲ ਨਾਲ, ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ। ਓਵਰਲੇ ਉੱਤੇ ਵੀ ਲੈਂਸ ਚੁਣ ਸਕਦੇ ਹੋ।</p>
+<p>ਫ਼ਿਲਮ ਲਿਖੀ ਜਾ ਰਹੀ ਹੋਵੇ ਤਾਂ ਮੌਜੂਦਾ ਲੈਂਸ ਉੱਤੇ ਡਿਜੀਟਲ ਜ਼ੂਮ ਕੰਮ ਕਰਦਾ ਹੈ। ਦਿਸ਼ਾ ਦਾ ਬਦਲਾਅ, ਜਾਂ ਅਜਿਹਾ ਲੈਂਸ ਬਦਲਾਅ ਜੋ ਮੌਜੂਦਾ ਕੈਪਚਰ ਵਿੱਚ ਨਾ ਰਹਿ ਸਕੇ, ਫਰੇਮ ਲਿਖੇ ਜਾ ਰਹੇ ਹੋਣ ਤਾਂ ਸੈਟਿੰਗਾਂ ਤੋਂ ਰੱਦ ਹੁੰਦਾ ਹੈ। ਤਿੰਨ ਉਂਗਲਾਂ ਦਾ ਬਦਲਾਅ ਅਤੇ ਓਵਰਲੇ ਦਾ ਲੈਂਸ ਨਿਯੰਤਰਣ ਫਿਰ ਵੀ ਕੰਮ ਕਰਦੇ ਹਨ: ਉਹ ਇੱਕ ਛੋਟਾ ਖਾਲੀ ਚੁੱਪ ਅੰਤਰ ਪਾਉਂਦੇ ਹਨ, ਬਦਲਦੇ ਹਨ ਅਤੇ ਜਾਰੀ ਰੱਖਦੇ ਹਨ।</p>
+<h2 id="_5">ਵਿਰਾਮ</h2>
+<p>ਵਿਰਾਮ ਫ਼ਿਲਮ ਦੀ ਘੜੀ ਨੂੰ ਚੱਲਣ ਦਿੰਦਾ ਹੈ। ਫ਼ਾਈਲ ਦਾ ਵਿਰਾਮ ਵਾਲਾ ਹਿੱਸਾ ਖਾਲੀ ਅਤੇ ਚੁੱਪ ਹੈ। ਜਾਰੀ ਕਰਨ ਤੇ ਕੋਈ ਆਵਾਜ਼ ਨਹੀਂ ਵੱਜਦੀ।</p>
+<p>ਨਿਸ਼ਾਨਾ ਲਾਉਣ ਲਈ ਵਿਰਾਮ ਦੌਰਾਨ ਫ਼ੋਨ ਦਾ ਪੂਰਵਦਰਸ਼ਨ ਜ਼ਿੰਦਾ ਰਹਿੰਦਾ ਹੈ। ਇੱਕ ਸਕਰੀਨ ਖਾਲੀ ਕਰਨ ਲਈ ਸੈਟਿੰਗਾਂ ਵਿੱਚ “ਵਿਰਾਮ ਦੌਰਾਨ ਤਸਵੀਰ ਖਾਲੀ ਕਰੋ” ਚਾਲੂ ਕਰੋ। ਫ਼ਾਈਲ ਹਰ ਵਿਰਾਮ ਵਿੱਚ ਕਿਵੇਂ ਵੀ ਖਾਲੀ ਹੁੰਦੀ ਹੈ।</p>
+<p>ਉਹ ਸੈਟਿੰਗ ਬੰਦ ਹੋਣ ਤੇ ਫ਼ੋਨ ਅਤੇ ਵੱਖਰੀ ਕੈਮਰਾ ਸਕਰੀਨ ਜ਼ਿੰਦਾ ਰਹਿੰਦੇ ਹਨ। ਚਾਲੂ ਹੋਣ ਤੇ ਵੱਖਰੀ ਕੈਮਰਾ ਸਕਰੀਨ ਖਾਲੀ ਹੋ ਜਾਂਦੀ ਹੈ ਅਤੇ ਫ਼ੋਨ ਜ਼ਿੰਦਾ ਰਹਿੰਦਾ ਹੈ। ਚਾਲੂ ਹੋਣ ਤੇ ਅਤੇ ਵੱਖਰੀ ਕੈਮਰਾ ਸਕਰੀਨ ਨਾ ਹੋਣ ਤੇ ਫ਼ੋਨ ਖਾਲੀ ਹੋ ਜਾਂਦਾ ਹੈ। ਜੋ ਟੀਵੀ ਸਿਰਫ਼ ਫ਼ੋਨ ਦੀ ਨਕਲ ਹੈ, ਉਹ ਉਹ ਖਾਲੀ ਫ਼ੋਨ ਦਿਖਾਉਂਦਾ ਹੈ।</p>
+<h2 id="_6">ਸੈਟਿੰਗਾਂ</h2>
+<p>ਓਵਰਲੇ ਤੋਂ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ।</p>
+<p>ਲੈਂਡਸਕੇਪ ਲਾਕ ਡਿਫ਼ਾਲਟ ਹੈ, ਇਸ ਲਈ ਪੂਰਵਦਰਸ਼ਨ ਲੈਂਡਸਕੇਪ ਰਹਿੰਦਾ ਹੈ। ਫ਼ੋਨ ਫੜਨ ਦੇ ਢੰਗ ਦੀ ਪਾਲਣਾ ਕਰਨ ਲਈ ਇਸਨੂੰ ਬੰਦ ਕਰੋ।</p>
+<p>ਆਡੀਓ ਰਿਕਾਰਡ ਚਾਲੂ ਹੈ। ਜੇ ਤੁਸੀਂ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਰੱਦ ਕਰਦੇ ਹੋ, Camera Cast ਫਿਰ ਵੀ ਫ਼ਿਲਮ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ ਅਤੇ ਇੱਕ ਵਾਰ ਚੇਤਾਵਨੀ ਦਿੰਦਾ ਹੈ। ਫ਼ਿਲਮ ਵਿੱਚ ਫਿਰ ਵੀ ਆਡੀਓ ਟ੍ਰੈਕ ਹੈ। ਉਹ ਟ੍ਰੈਕ ਬੀਪ ਤੋਂ ਬਿਨਾਂ ਚੁੱਪ ਹੈ।</p>
+<p>ਸਿੰਕ ਨਿਸ਼ਾਨ ਲਈ ਆਵਾਜ਼ ਵਧਾਓ ਚਾਲੂ ਹੈ। ਜਦੋਂ ਸੰਗੀਤ ਦੀ ਆਵਾਜ਼ 70 ਫ਼ੀਸਦੀ ਤੋਂ ਘੱਟ ਹੋਵੇ, Camera Cast ਬੀਪ ਲਈ ਇਸਨੂੰ 70 ਫ਼ੀਸਦੀ ਤੱਕ ਵਧਾਉਂਦਾ ਹੈ ਅਤੇ ਫਿਰ ਪਿਛਲੀ ਆਵਾਜ਼ ਵਾਪਸ ਰੱਖਦਾ ਹੈ।</p>
+<p>ਰਿਕਾਰਡਿੰਗ ਦਾ ਆਕਾਰ ਉਸ ਸਭ ਤੋਂ ਵੱਡੇ ਆਕਾਰ ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ ਜੋ ਸਰਗਰਮ ਕੈਮਰਾ ਰਿਕਾਰਡ ਕਰ ਸਕਦਾ ਹੈ। ਤੁਸੀਂ ਨੀਵੀਂ ਸੀਮਾ ਚੁਣ ਸਕਦੇ ਹੋ। ਫ਼ਿਲਮ ਟੀਵੀ ਲਈ ਸਕੇਲ ਨਹੀਂ ਹੁੰਦੀ।</p>
+<p>ਵਿਰਾਮ ਦੌਰਾਨ ਤਸਵੀਰ ਖਾਲੀ ਕਰੋ ਬੰਦ ਹੈ। ਪੂਰਵਦਰਸ਼ਨ ਨੂੰ ਟੀਵੀ ਨਾਲ ਮਿਲਾਓ ਬੰਦ ਹੈ। ਵੱਖਰੀ ਕੈਮਰਾ ਤਸਵੀਰ ਦਿਖਦੀ ਹੋਵੇ ਤਾਂ ਪੂਰਵਦਰਸ਼ਨ ਦਾ ਰੈਜ਼ੋਲੂਸ਼ਨ ਘਟਾਉਣ ਲਈ ਇਸਨੂੰ ਚਾਲੂ ਕਰੋ। ਇਹ ਤਸਵੀਰ ਦਾ ਰੂਪ ਨਹੀਂ ਬਦਲਦਾ, ਅਤੇ ਸੰਭਾਲੀ ਫ਼ਿਲਮ ਨਹੀਂ ਬਦਲਦਾ। ਵੱਖਰੀ ਕੈਮਰਾ ਤਸਵੀਰ ਬਿਨਾਂ ਇਹ ਪੂਰਵਦਰਸ਼ਨ ਉੱਤੇ ਕੁਝ ਨਹੀਂ ਕਰਦਾ।</p>
+<p>ਤਸਵੀਰ ਉਸ ਫਰੇਮ ਨਾਲ ਮਿਲਦੀ ਹੈ ਜੋ ਰਿਕਾਰਡ ਹੋ ਰਿਹਾ ਹੈ। ਸੈਟਿੰਗਾਂ ਉਸ ਫਰੇਮ ਨੂੰ 4:3 ਉੱਤੇ ਨਹੀਂ ਬਦਲਦੀਆਂ।</p>
+<p>ਪੂਰਵਦਰਸ਼ਨ ਅਤੇ ਰਿਕਾਰਡਿੰਗ ਦੌਰਾਨ ਸਕਰੀਨ ਚਾਲੂ ਰਹਿੰਦੀ ਹੈ।</p>
+<p>ਪੂਰੀ ਸਕਰੀਨ ਬੰਦ ਹੈ। ਇਸਨੂੰ ਚਾਲੂ ਕਰੋ ਅਤੇ ਤਸਵੀਰ ਸਾਰੀ ਸਕਰੀਨ ਨੂੰ ਆਪਣੇ ਕਿਨਾਰਿਆਂ ਵਜੋਂ ਵਰਤਦੀ ਹੈ, ਫਿਰ ਵੀ ਰਿਕਾਰਡ ਹੋਏ ਫਰੇਮ ਦੇ ਰੂਪ ਵਿੱਚ, ਅਤੇ ਕੁਝ ਵੀ ਨਹੀਂ ਕੱਟਿਆ ਜਾਂਦਾ। ਨਿਯੰਤਰਣ ਫਿਰ ਤਸਵੀਰ ਉੱਤੇ ਬੈਠਦੇ ਹਨ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਦੋ ਵਾਰ ਟੈਪ ਨਾ ਕਰੋ ਲੁਕੇ ਰਹਿੰਦੇ ਹਨ। ਨਿਯੰਤਰਣ ਖੁਲ੍ਹਣ ਤੇ ਫ਼ੋਨ ਦੀ ਤਸਵੀਰ ਛੋਟੀ ਨਹੀਂ ਹੁੰਦੀ।</p>
+<p>ਨਿਯੰਤਰਣ ਲੁਕਾਓ ਚਾਲੂ ਹੈ। ਪੂਰੀ ਸਕਰੀਨ ਚਾਲੂ ਹੋਣ ਤੇ ਉਹ 5 ਸਕਿੰਟਾਂ ਬਾਅਦ ਲੁਕ ਜਾਂਦੇ ਹਨ। ਤੁਸੀਂ ਸਕਿੰਟਾਂ ਦੀ ਉਹ ਗਿਣਤੀ ਬਦਲ ਸਕਦੇ ਹੋ। ਨਿਯੰਤਰਣ ਲੁਕਾਉਣਾ ਬੰਦ ਕਰੋ ਅਤੇ ਪੂਰੀ ਸਕਰੀਨ ਵਿੱਚ ਪੈਨਲ ਉਦੋਂ ਤੱਕ ਰਹਿੰਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਦੋ ਵਾਰ ਟੈਪ ਨਾ ਕਰੋ। ਕਿਸੇ ਨਿਯੰਤਰਣ ਨੂੰ ਛੂਹਣ ਨਾਲ ਟਾਈਮਰ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ। ਪੂਰੀ ਸਕਰੀਨ ਬੰਦ ਹੋਣ ਤੇ ਨਿਯੰਤਰਣ ਪੱਟੀ ਵਿੱਚ ਰਹਿੰਦੇ ਹਨ ਅਤੇ ਨਹੀਂ ਲੁਕਦੇ।</p>
+<h2 id="_7">ਮਦਦ</h2>
+<p>ਮਦਦ ਸੁਝਾਵਾਂ ਦੀ ਸੂਚੀ ਹੈ। ਉਹ ਇੱਕ ਵਾਕ ਪੜ੍ਹਨ ਲਈ ਸੁਝਾਅ ਉੱਤੇ ਟੈਪ ਕਰੋ। ਇੱਕ ਬਟਨ ਇਹ ਮੈਨੂਅਲ ਖੋਲ੍ਹਦਾ ਹੈ। ਮਦਦ ਰਿਕਾਰਡਿੰਗ ਸ਼ੁਰੂ ਜਾਂ ਬੰਦ ਨਹੀਂ ਕਰਦੀ।</p>
+<h2 id="_8">ਟੀਵੀ ਉੱਤੇ</h2>
+<p>Camera Cast ਦੂਜੀ ਸਕਰੀਨ ਉੱਤੇ ਕੈਮਰਾ ਦਿਖਾ ਸਕਦਾ ਹੈ। ਉਹ ਸਕਰੀਨ ਜੁੜਨ ਜਾਂ ਹਟਣ ਤੇ ਰਿਕਾਰਡਿੰਗ ਨਹੀਂ ਰੁਕਦੀ ਅਤੇ ਵਿਰਾਮ ਨਹੀਂ ਲੈਂਦੀ। ਬੀਪ ਫਿਰ ਵੀ ਫ਼ੋਨ ਦੇ ਸਪੀਕਰ ਤੋਂ ਵੱਜਦੀ ਹੈ। ਉਹ ਟੀਵੀ ਉੱਤੇ ਨਹੀਂ ਜਾਂਦੀ।</p>
+<p>ਕੇਬਲ ਲਗਾਓ। ਜੇ Android ਉਸ ਸਕਰੀਨ ਨੂੰ ਆਪਣੀ ਤਸਵੀਰ ਦਿੰਦਾ ਹੈ, ਟੀਵੀ ਲਾਈਵ ਕੈਮਰਾ ਰਿਕਾਰਡ ਹੋਏ ਫਰੇਮ ਦੇ ਰੂਪ ਵਿੱਚ ਦਿਖਾਉਂਦਾ ਹੈ, ਉੱਪਰ ਸੱਜੇ ਲੰਗਰੀ ਹੋਇਆ, ਅਤੇ ਕੁਝ ਵੀ ਨਹੀਂ ਕੱਟਿਆ ਜਾਂਦਾ। ਉਸ ਤਸਵੀਰ ਵਿੱਚ ਨਿਯੰਤਰਣ, ਲੈਂਸ ਦੇ ਚੱਕਰ, ਸੰਤਰੀ ਬਿੰਦੂ ਜਾਂ ਚਿੱਟੀ ਚਮਕ ਨਹੀਂ। ਫ਼ੋਨ ਫਿਰ ਵੀ ਲਾਈਵ ਕੈਮਰਾ ਦਿਖਾਉਂਦਾ ਹੈ। ਨਿਯੰਤਰਣ ਖੁਲ੍ਹਣ ਤੇ ਫ਼ੋਨ ਦੀ ਤਸਵੀਰ ਛੋਟੀ ਨਹੀਂ ਹੁੰਦੀ। ਸਕਰੀਨ ਭਰਨ ਲਈ ਟੀਵੀ ਦੀ ਤਸਵੀਰ ਨਹੀਂ ਕੱਟੀ ਜਾਂਦੀ।</p>
+<p>ਓਵਰਲੇ ਦੱਸਦਾ ਹੈ ਕਿ ਟੀਵੀ ਕੀ ਕਰ ਰਿਹਾ ਹੈ:</p>
+<ul>
+<li>ਇਸ ਫ਼ੋਨ ਦੀ ਸਕਰੀਨ ਤਸਵੀਰ ਹੈ। ਕੋਈ ਵਾਧੂ ਸਕਰੀਨ ਕੈਮਰਾ ਨਹੀਂ ਦਿਖਾ ਰਹੀ।</li>
+<li>ਦੂਜੀ ਸਕਰੀਨ ਕੈਮਰਾ ਦਿਖਾਉਂਦੀ ਹੈ। ਟੀਵੀ ਦੀ ਆਪਣੀ ਕੈਮਰਾ ਤਸਵੀਰ ਹੈ।</li>
+<li>ਟੀਵੀ ਇਸ ਫ਼ੋਨ ਦੀ ਨਕਲ ਹੈ। ਵਾਇਰਲੈੱਸ ਡਿਸਪਲੇ ਫ਼ੋਨ ਨੂੰ ਮਿਰਰ ਕਰਦਾ ਹੈ, ਨਿਯੰਤਰਣਾਂ ਸਮੇਤ।</li>
+<li>ਇਹ ਕੇਬਲ ਵੱਖਰੀ ਕੈਮਰਾ ਤਸਵੀਰ ਨਹੀਂ ਦਿਖਾ ਰਹੀ। ਬਾਹਰੀ ਸਕਰੀਨ ਜੁੜੀ ਹੈ, ਪਰ Android ਉਸਨੂੰ ਵੱਖਰੀ ਕੈਮਰਾ ਤਸਵੀਰ ਨਹੀਂ ਦੇ ਰਿਹਾ, ਜਾਂ ਉਹ ਤਸਵੀਰ ਦਿਖਾਈ ਨਾ ਗਈ।</li>
+</ul>
+<p>ਓਵਰਲੇ ਉੱਤੇ Cast ਸਿਸਟਮ ਦੀ ਵਾਇਰਲੈੱਸ ਡਿਸਪਲੇ ਜਾਂ Cast ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹਦਾ ਹੈ। ਇਹ Cast, HDMI ਅਤੇ ਪੇਸ਼ਕਾਰੀ ਦਾ ਦਾਖਲਾ ਹੈ। ਇਹ ਤਸਵੀਰ ਦਿਖਾਉਣ ਦਾ ਹੋਰ ਤਰੀਕਾ ਨਹੀਂ ਜੋੜਦਾ। ਜੇ ਉਹ ਸੈਟਿੰਗ ਸਕਰੀਨ ਫ਼ੋਨ ਉੱਤੇ ਨਹੀਂ, ਸਥਿਤੀ ਫ਼ੋਨ-ਸਕਰੀਨ ਵਾਲੇ ਵਾਕ ਉੱਤੇ ਰਹਿੰਦੀ ਹੈ।</p>
+<h2 id="_9">ਬਾਰੇ</h2>
+<p>Camera Cast ਕੈਮਰਾ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ, ਬਟਨਾਂ ਦੀ ਤਸਵੀਰ ਨਹੀਂ। ਮਦਦ ਛੋਟੇ ਸੁਝਾਵਾਂ ਦੀ ਸੂਚੀ ਹੈ। ਬਾਰੇ ਐਪ ਦਾ ਨਾਮ, ਵਰਜਨ, ਲਾਇਸੰਸ ਅਤੇ ਇਹ ਮੈਨੂਅਲ ਖੋਲ੍ਹਣ ਦਾ ਤਰੀਕਾ ਦਿਖਾਉਂਦਾ ਹੈ। ਬੰਦ ਕਰੋ ਇਹ ਮੈਨੂਅਲ ਛੱਡਦਾ ਹੈ।</p>
+<p>ਦਿਖਾਇਆ ਨਾਮ Camera Cast ਹੈ। ਇਹ ਕਾਪੀ ਪੰਜਾਬੀ ਵਿੱਚ ਹੈ।</p>
+</body>
+</html>

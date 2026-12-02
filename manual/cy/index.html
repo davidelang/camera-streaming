@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="cy">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Mae Camera Cast yn dangos camera’r ffôn. Y llun yw’r ffrâm sy’n cael ei recordio. Mae’n cadw’r siâp hwnnw, wedi’i angori ar y brig ac ar y dde, ac nid oes dim yn cael ei docio. Gyda’r sgrin lawn i ffwrdd, mae’r rheolyddion yn aros yn y stribed gwag, ar y chwith yn llorweddol ac ar hyd yr ymyl isaf yn fertigol, mewn un golofn. Maen nhw eisoes i’w gweld, ac nid yw tap dwbl yn eu cuddio. Mae’r sgrin lawn yn defnyddio’r sgrin gyfan fel ymylon. Nid yw’n tocio’r llun. Mae’r rheolyddion yn eistedd mewn un golofn ar ei ben. Maen nhw’n aros wedi’u cuddio nes i chi dapio ddwywaith, yna’n cuddio eto ar ôl yr amser yn y Gosodiadau. Nid yw llun y ffôn yn crebachu pan fydd y rheolyddion yn agor. Un recordiad yw un ffilm yn Movies / Camera Cast.</p>
+<h2 id="recordio-a-stopio">Recordio a stopio</h2>
+<p>Gyda’r sgrin lawn i ffwrdd, mae’r rheolyddion eisoes yn y stribed gwag. Gyda’r sgrin lawn ymlaen, tapiwch y rhagolwg ddwywaith i ddangos neu guddio’r rheolyddion. Mae’r cylch llawn yn dechrau ffilm o’r rhagolwg ac yn parhau ar ôl saib. Yn ystod recordiad mae’r un botwm yn ddwy far, ac mae’n oedi. Mae’r sgwâr yn gorffen y ffilm ac yn aros ar y rhagolwg. Mae’r recordiad nesaf yn dechrau ffilm newydd.</p>
+<p>Mae dot oren bach ar frig chwith llun y ffôn yn goleuo wrth recordio, gan gynnwys pan fydd wedi’i oedi, tra bo sgrin camera ar wahân yn dangos, a thra bo cast neu gebl yn adlewyrchu’r ffôn hwn a Camera Cast o flaen. Nid yw’n goleuo pan fyddwch chi ond yn anelu. Nid yw ar sgrin camera ar wahân, ac nid yw yn y ffilm.</p>
+<p>Mae Gadael yn cadw ffilm agored, yna’n gadael yr ap. O’r rhagolwg, mae Gadael yn gadael ac nid yw’n dileu ffilm.</p>
+<p>Mae Cyfrol i fyny, wedi’i wasgu ddwywaith yn gyflym, yn dechrau o’r rhagolwg. Wrth recordio, mae’r un gwasgiad dwbl yn oedi neu’n parhau. Daliwch Cyfrol i fyny i stopio a gorffen y ffilm. Nid yw dal Cyfrol i fyny yn dechrau recordiad.</p>
+<p>Gall yr hysbysiad oedi, parhau a stopio, ac mae’n agor yr ap.</p>
+<h2 id="marc-cydamseru">Marc cydamseru</h2>
+<p>Mae recordiad yn dechrau â phîp a fflach wen. Dyma’r marc cydamseru. Nid yw’n ailadrodd wrth barhau.</p>
+<p>Mae’r pîp yn chwarae unwaith o siaradwr y ffôn ar ôl i’r ffilm ddechrau. Nid yw oedi, parhau a newid lens yn ei chwarae eto. Y fflach wen yw’r sgrin. Nid yw’n rhan o’r ffilm a gadwyd. Os oes gan y camera dortsh, mae’n goleuo am yr un eiliad, ac nid yw’r golau hwnnw’n cael ei dynnu i’r ffilm.</p>
+<h2 id="chwyddo">Chwyddo</h2>
+<p>Pinsiwch â dau fys i chwyddo. Mae gwasgiad byr ar Gyfrol i fyny yn chwyddo i mewn. Mae gwasgiad byr ar Gyfrol i lawr yn chwyddo allan. Nid yw Cyfrol i lawr wedi’i wasgu ddwywaith yn gwneud dim. Nid yw dau fys nad ydyn nhw’n lledu yn gwneud dim.</p>
+<p>Mae’r troshaen yn dangos y chwyddo presennol fel bar. Nid yw llusgo’r bar yn gwneud dim. -- yw chwyddo allan cyflym, - yw chwyddo allan araf, + yw chwyddo i mewn araf, a ++ yw chwyddo i mewn cyflym.</p>
+<p>Gall chwyddo gyrraedd lensys cefn eraill y ffôn. Mae cylch bach ar yr ymyl chwith yn golygu lens ehangach. Mae cylch ar yr ymyl dde yn golygu lens hirach. Mae’r cylch yn pylu ar ôl ychydig eiliadau ac yn dod yn ôl y tro nesaf y byddwch chi’n pinsio ar y terfyn hwnnw. Nid botwm ydyw, ac nid yw’n rhan o’r ffilm a gadwyd.</p>
+<h2 id="newid-camera">Newid camera</h2>
+<p>Y camera cefn yw’r rhagosodiad. Ar y camera cefn mae botwm y troshaen yn dweud Blaen. Ar y camera blaen mae’n dweud Cefn. Mae’r tap hwnnw’n newid cyfeiriad. Pan fydd gan y ffôn fwy na’r brif lens gefn, mae’r lensys hynny’n fotymau byr eu hunain oddi tani. Gall Gosodiadau ddewis y camera blaen hefyd.</p>
+<p>Tapiwch ddwywaith â thri bys, heb fawr o symud, i newid tuag at y lens well i gyfeiriad y pins olaf. Gallwch hefyd ddewis lens ar y troshaen.</p>
+<p>Mae chwyddo digidol ar y lens bresennol yn gweithio tra bo’r ffilm yn cael ei hysgrifennu. Mae newid cyfeiriad, neu newid lens na all aros y tu mewn i’r cip presennol, yn cael ei wrthod o Gosodiadau tra bo fframiau’n cael eu hysgrifennu. Mae’r newid tri bys a rheolaeth lens y troshaen yn dal i weithio: maen nhw’n mewnosod rhychwant byr, gwag a distaw, yn newid, ac yn parhau.</p>
+<h2 id="oedi">Oedi</h2>
+<p>Mae oedi yn gadael i gloc y ffilm symud ymlaen. Mae rhan oedi y ffeil yn wag ac yn ddistaw. Nid yw parhau yn chwarae sain.</p>
+<p>Mae rhagolwg y ffôn yn aros yn fyw yn ystod oedi fel y gallwch anelu. Trowch “Gwagiwch y llun wrth oedi” ymlaen yn y Gosodiadau i wagio sgrin. Mae’r ffeil yn wag yn ystod pob oedi beth bynnag.</p>
+<p>Gyda’r gosodiad hwnnw i ffwrdd, mae’r ffôn a sgrin camera ar wahân yn aros yn fyw. Gyda fe ymlaen, mae sgrin camera ar wahân yn gwagio ac mae’r ffôn yn aros yn fyw. Gyda fe ymlaen a heb sgrin camera ar wahân, mae’r ffôn yn gwagio. Mae teledu sydd ond yn gopi o’r ffôn yn dangos y ffôn gwag hwnnw.</p>
+<h2 id="gosodiadau">Gosodiadau</h2>
+<p>Agorwch Gosodiadau o’r troshaen.</p>
+<p>Clo llorweddol yw’r rhagosodiad, felly mae’r rhagolwg yn aros yn llorweddol. Trowch ef i ffwrdd i ddilyn y ffordd rydych chi’n dal y ffôn.</p>
+<p>Recordio sain ymlaen. Os byddwch chi’n gwrthod y meicroffon, mae Camera Cast yn dal i recordio’r ffilm ac yn eich rhybuddio unwaith. Mae gan y ffilm drac sain o hyd. Mae’r trac hwnnw’n ddistaw heblaw am y pîp.</p>
+<p>Codi’r gyfrol ar gyfer y marc cydamseru ymlaen. Pan fydd cyfrol y gerddoriaeth o dan 70 y cant, mae Camera Cast yn ei chodi i 70 y cant ar gyfer y pîp ac yna’n rhoi’r gyfrol flaenorol yn ôl.</p>
+<p>Mae maint y recordiad yn dechrau ar y maint uchaf y gall y camera gweithredol ei recordio. Gallwch ddewis nenfwd is. Nid yw’r ffilm yn cael ei graddio i deledu.</p>
+<p>Gwagiwch y llun wrth oedi i ffwrdd. Cydweddu’r rhagolwg â’r teledu i ffwrdd. Trowch hynny ymlaen i ostwng cydraniad y rhagolwg tra bo llun camera ar wahân yn dangos. Nid yw’n newid siâp y llun, ac nid yw’n newid y ffilm a gadwyd. Heb lun camera ar wahân, nid yw’n gwneud dim i’r rhagolwg.</p>
+<p>Mae’r llun yn cyfateb i’r ffrâm sy’n cael ei recordio. Nid yw Gosodiadau yn newid y ffrâm honno i 4:3.</p>
+<p>Mae’r sgrin yn aros ymlaen yn ystod rhagolwg a recordio.</p>
+<p>Sgrin lawn i ffwrdd. Trowch hi ymlaen ac mae’r llun yn defnyddio’r sgrin gyfan fel ei ymylon, yn dal yn siâp ffrâm y recordiad, heb ddim yn cael ei docio. Mae’r rheolyddion wedyn yn eistedd ar ben y llun, wedi’u cuddio nes i chi dapio ddwywaith. Nid yw llun y ffôn yn crebachu pan fydd y rheolyddion yn agor.</p>
+<p>Cuddio’r rheolyddion ymlaen. Gyda’r sgrin lawn ymlaen, maen nhw’n cuddio ar ôl 5 eiliad. Gallwch newid y nifer hwnnw o eiliadau. Trowch guddio’r rheolyddion i ffwrdd ac, ar sgrin lawn, mae’r panel yn aros nes i chi dapio ddwywaith. Mae cyffwrdd rheolydd yn ailgychwyn yr amserydd. Gyda’r sgrin lawn i ffwrdd, mae’r rheolyddion yn aros yn y stribed ac nid ydyn nhw’n cuddio.</p>
+<h2 id="cymorth">Cymorth</h2>
+<p>Rhestr o awgrymiadau yw Cymorth. Tapiwch awgrym i ddarllen y frawddeg honno. Mae un botwm yn agor y llawlyfr hwn. Nid yw Cymorth yn dechrau nac yn stopio recordiad.</p>
+<h2 id="ar-deledu">Ar deledu</h2>
+<p>Gall Camera Cast ddangos y camera ar sgrin arall. Nid yw’r recordiad yn stopio nac yn oedi pan fydd y sgrin honno’n cael ei chysylltu neu ei thynnu. Mae’r pîp yn dal i chwarae o siaradwr y ffôn. Nid yw’n cael ei anfon i’r teledu.</p>
+<p>Plygiwch gebl i mewn. Os yw Android yn rhoi ei lun ei hun i’r sgrin honno, mae’r teledu’n dangos y camera byw yn siâp ffrâm y recordiad, wedi’i angori ar y brig ar y dde, heb ddim yn cael ei docio. Nid oes gan y llun hwnnw reolyddion, cylchoedd lens, dot oren na fflach wen. Mae’r ffôn yn dal i ddangos y camera byw. Nid yw llun y ffôn yn crebachu pan fydd y rheolyddion yn agor. Nid yw llun y teledu’n cael ei docio i lenwi’r sgrin.</p>
+<p>Mae’r troshaen yn dweud beth mae’r teledu’n ei wneud:</p>
+<ul>
+<li>Sgrin y ffôn hwn yw’r llun. Nid oes sgrin ychwanegol yn dangos y camera.</li>
+<li>Mae’r sgrin arall yn dangos y camera. Mae gan y teledu ei lun camera ei hun.</li>
+<li>Copi o’r ffôn hwn yw’r teledu. Mae arddangosfa ddiwifr yn adlewyrchu’r ffôn, gan gynnwys y rheolyddion.</li>
+<li>Nid yw’r cebl hwn yn dangos llun camera ar wahân. Mae sgrin allanol wedi’i chysylltu, ond nid yw Android yn rhoi llun camera ar wahân iddi, neu ni ellid dangos y llun hwnnw.</li>
+</ul>
+<p>Mae Cast, ar y troshaen, yn agor gosodiadau system yr arddangosfa ddiwifr neu Cast. Dyma’r fynedfa ar gyfer Cast, HDMI a chyflwyniad. Nid yw’n ychwanegu ffordd arall o ddangos y llun. Os nad yw’r sgrin gosodiadau honno ar y ffôn, mae’r statws yn aros ar y frawddeg am sgrin y ffôn.</p>
+<h2 id="ynghylch">Ynghylch</h2>
+<p>Mae Camera Cast yn recordio’r camera, nid llun o’r botymau. Rhestr o awgrymiadau byr yw Cymorth. Mae Ynghylch yn dangos enw’r ap, y fersiwn, y trwyddedau, a ffordd o agor y llawlyfr hwn. Mae Cau yn gadael y llawlyfr hwn.</p>
+<p>Camera Cast yw’r enw a ddangosir. Mae’r copi hwn yn Gymraeg.</p>
+</body>
+</html>

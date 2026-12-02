@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-rHK">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast 顯示手機攝像頭。畫面就是正在錄製的那一幀。它保持這個形狀，靠上、靠右，什麼都不裁切。全屏關閉時，控件留在空出的條帶裡：橫屏在左邊，豎屏在下邊，排成一列。它們一開始就可見，雙擊不會把它們藏起來。全屏把整塊螢幕當作邊界。它不裁切畫面。控件疊在畫面上，排成一列。它們一直隱藏，直到你雙擊，然後按設置裡的時間再次隱藏。控件打開時，手機畫面不會縮小。一次錄製就是 Movies / Camera Cast 裡的一部影片。</p>
+<h2 id="_1">錄製和停止</h2>
+<p>全屏關閉時，控件已經在空白條帶裡。全屏打開時，雙擊預覽來顯示或隱藏控件。實心圓從預覽開始一部影片，暫停之後繼續。錄製時，同一個按鈕變成兩道豎條，用來暫停。方塊結束影片，並留在預覽上。下一次錄製開始一部新影片。</p>
+<p>手機畫面左上角有一個小橙點。錄製時它亮著，暫停時也亮。單獨的相機畫面正在顯示時它亮著。Cast 或線纜正在鏡像這臺手機，並且 Camera Cast 在前臺時，它也亮著。你只是在取景時，它不亮。它不會畫在單獨的相機畫面上，也不會進入影片。</p>
+<p>退出會保存尚未結束的影片，然後離開應用。在預覽裡，退出會離開，並且不會刪除影片。</p>
+<p>快速按兩次調高音量，從預覽開始。錄製時，同樣的連按會暫停或繼續。按住調高音量可以停止並結束影片。按住調高音量不會開始錄製。</p>
+<p>通知可以暫停、繼續和停止，也可以打開應用。</p>
+<h2 id="_2">同步標記</h2>
+<p>錄製以一聲啁啾和一道白閃開始。這就是同步標記。繼續時不會再來一次。</p>
+<p>影片開始之後，啁啾從手機揚聲器響一次。暫停、繼續和切換鏡頭都不會再播放。白閃是螢幕。它不是保存下來的影片的一部分。如果相機有手電，它會在同一時刻亮起，這道光不會畫進影片。</p>
+<h2 id="_3">變焦</h2>
+<p>用兩指捏合來變焦。短按調高音量放大。短按調低音量縮小。連按兩次調低音量沒有作用。兩指沒有張開也沒有作用。</p>
+<p>浮層用一條條顯示當前變焦。拖動這條沒有作用。-- 是快速縮小，- 是慢速縮小，+ 是慢速放大，++ 是快速放大。</p>
+<p>變焦可以夠到手機的其他後置鏡頭。左邊緣的小圓表示更廣的鏡頭。右邊緣的圓表示更長的鏡頭。圓幾秒後淡去，下次你在那個極限捏合時再出現。它不是按鈕，也不屬於保存下來的影片。</p>
+<h2 id="_4">切換相機</h2>
+<p>後置相機是默認的。後置相機上，按鈕寫著前置。前置相機上，按鈕寫著後置。這一下會切換朝向。手機不止一個主後置鏡頭時，那些鏡頭是下面各自的短按鈕。設置裡也可以選擇前置相機。</p>
+<p>用三指輕移、雙擊，會順著上一次捏合的方向換到更合適的鏡頭。也可以在浮層上選鏡頭。</p>
+<p>正在寫入影片時，當前鏡頭的數字變焦仍然可用。朝向改變，或者不能留在當前採集裡的鏡頭改變，在正在寫入畫面時會從設置裡被拒絕。三指切換和浮層上的鏡頭控制仍然可用：它們插入一小段空白無聲，然後切換並繼續。</p>
+<h2 id="_5">暫停</h2>
+<p>暫停時影片的時鐘繼續走。文件裡暫停的部分是空白和靜音。繼續不會播放聲音。</p>
+<p>暫停時手機預覽仍然是實時的，方便你取景。在設置裡打開“暫停時把畫面變黑”，可以讓一塊螢幕變黑。無論哪種情況，每次暫停時文件都是空白的。</p>
+<p>這項設置關閉時，手機和單獨的相機畫面都保持實時。打開時，單獨的相機畫面變黑，手機保持實時。打開並且沒有單獨的相機畫面時，手機變黑。只是手機副本的電視會顯示這臺變黑的手機。</p>
+<h2 id="_6">設置</h2>
+<p>從浮層打開設置。</p>
+<p>橫屏鎖定是默認的，所以預覽保持橫屏。關掉它，就會跟著你拿手機的方向。</p>
+<p>錄製音頻是打開的。如果你拒絕麥克風，Camera Cast 仍然錄製影片，並警告你一次。影片仍然有一條音軌。除了啁啾，這條音軌是靜音的。</p>
+<p>提高同步標記的音量是打開的。媒體音量低於百分之 70 時，Camera Cast 會在啁啾期間把它提高到百分之 70，然後恢復原來的音量。</p>
+<p>錄製尺寸從當前相機能夠錄製的最大尺寸開始。你可以選一個更低的上限。影片不會按電視縮放。</p>
+<p>暫停時把畫面變黑是關閉的。讓預覽匹配電視是關閉的。打開它，會在顯示單獨的相機畫面時降低預覽分辨率。它不改變畫面的形狀，也不改變保存的影片。沒有單獨的相機畫面時，它對預覽不做任何事。</p>
+<p>畫面就是正在錄製的那一幀。設置不會把這一幀改成 4:3。</p>
+<p>預覽和錄製時螢幕保持亮著。</p>
+<p>全屏是關閉的。打開它，畫面把整塊螢幕當作邊界，仍然是錄製幀的形狀，什麼都不裁切。控件這時疊在畫面上，雙擊之前保持隱藏。控件打開時，手機畫面不會縮小。</p>
+<p>隱藏控件是打開的。全屏打開時，它們在 5 秒後隱藏。你可以改這個秒數。關掉隱藏控件後，在全屏裡面板會留到你雙擊。碰一下控件會重新計時。全屏關閉時，控件留在條帶裡，不會隱藏。</p>
+<h2 id="_7">幫助</h2>
+<p>幫助是一列提示。點一條提示，就讀那一句話。一個按鈕打開這本手冊。幫助不會開始或停止錄製。</p>
+<h2 id="_8">在電視上</h2>
+<p>Camera Cast 可以把相機顯示到另一塊螢幕。那塊螢幕接上或拿走時，錄製不會停止，也不會暫停。啁啾仍然從手機揚聲器播放。它不會送到電視。</p>
+<p>插上線纜。如果 Android 給那塊螢幕自己的畫面，電視會按錄製幀的形狀、靠右上顯示實時相機，什麼都不裁切。那幅畫面沒有控件、沒有鏡頭圓點、沒有橙點、也沒有白閃。手機仍然顯示實時相機。控件打開時，手機畫面不會縮小。電視畫面不會為了鋪滿螢幕而被裁切。</p>
+<p>浮層說明電視在做什麼：</p>
+<ul>
+<li>這臺手機的螢幕就是畫面。沒有額外的螢幕在顯示相機。</li>
+<li>另一塊螢幕在顯示相機。電視有自己的相機畫面。</li>
+<li>電視是這臺手機的副本。無線顯示正在鏡像手機，包括控件。</li>
+<li>這根線纜沒有顯示單獨的相機畫面。外接螢幕已經接上，但 Android 沒有給它單獨的相機畫面，或者那幅畫面無法顯示。</li>
+</ul>
+<p>浮層上的 Cast 打開係統的無線顯示或 Cast 設置。它是 Cast、HDMI 和演示的入口。它不會另外增加一種顯示畫面的辦法。如果手機上沒有那個設置畫面，狀態就停在關於手機螢幕的那一句。</p>
+<h2 id="_9">關於</h2>
+<p>Camera Cast 錄的是相機，不是按鈕的畫面。幫助是一列短提示。關於顯示應用名稱、版本、許可，以及打開這本手冊的辦法。關閉會離開這本手冊。</p>
+<p>顯示名稱是 Camera Cast。這份是香港繁體中文。</p>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="as">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast-এ ফোনৰ কেমেৰা দেখুৱায়। ছবিখন ৰেকৰ্ড হৈ থকা ফ্ৰেম। ই সেই আকৃতি ৰাখে, ওপৰ আৰু সোঁফালে আঁৰি থাকে, আৰু একো কাটি পেলোৱা নহয়। পূৰ্ণ পৰ্দা বন্ধ থাকিলে নিয়ন্ত্ৰণবোৰ বাকী থকা পটিটোত থাকে, লেণ্ডস্কেপত বাওঁফালে আৰু প’ৰ্ট্ৰেইটত তলৰ কাষেৰে, এটা স্তম্ভত। সেইবোৰ ইতিমধ্যে দেখা যায়, আৰু দুবাৰ টেপ কৰিলে লুকুৱাই নিদিয়ে। পূৰ্ণ পৰ্দাই গোটেই পৰ্দাক কাষ হিচাপে ব্যৱহাৰ কৰে। ই ছবিখন কাটি নপেলোৱায়। নিয়ন্ত্ৰণবোৰ তাৰ ওপৰত এটা স্তম্ভত বহে। আপুনি দুবাৰ টেপ নকৰালৈকে সেইবোৰ লুকাই থাকে, তাৰ পিছত ছেটিংছৰ সময়ৰ পাছত আকৌ লুকায়। নিয়ন্ত্ৰণ খুলিলে ফোনৰ ছবি সৰু নহয়। এটা ৰেকৰ্ডিং Movies / Camera Cast-ত এখন চিনেমা।</p>
+<h2 id="_1">ৰেকৰ্ড আৰু বন্ধ</h2>
+<p>পূৰ্ণ পৰ্দা বন্ধ থাকিলে নিয়ন্ত্ৰণবোৰ ইতিমধ্যে খালী পটিটোত থাকে। পূৰ্ণ পৰ্দা খোলা থাকিলে প্ৰিভিউ দুবাৰ টেপ কৰি নিয়ন্ত্ৰণ দেখুৱাওক বা লুকুৱাওক। ভৰ্তি বৃত্তই প্ৰিভিউৰ পৰা চিনেমা আৰম্ভ কৰে আৰু বিৰতিৰ পাছত আকৌ আৰম্ভ কৰে। ৰেকৰ্ডিঙৰ সময়ত সেই একে বুটাম দুডাল দণ্ড, আৰু ই বিৰতি দিয়ে। বৰ্গই চিনেমা শেষ কৰে আৰু প্ৰিভিউত থাকে। পৰৱৰ্তী ৰেকৰ্ডে নতুন চিনেমা আৰম্ভ কৰে।</p>
+<p>ফোনৰ ছবিৰ ওপৰ-বাওঁফালে সৰু কমলা বিন্দু এটা ৰেকৰ্ডিঙৰ সময়ত জ্বলে, বিৰতিৰ সময়তো, পৃথক কেমেৰা পৰ্দা দেখুওৱাৰ সময়ত, আৰু কেষ্ট বা কেবলে এই ফোন মিৰ’ৰ কৰি থাকোঁতে আৰু Camera Cast আগফালে থাকোঁতে। কেৱল লক্ষ্য কৰি থাকোঁতে ই জ্বলে নাই। ই পৃথক কেমেৰা পৰ্দাত নাই, আৰু চিনেমাতো নাই।</p>
+<p>প্ৰস্থানে খোলা চিনেমা সাঁচি থৈ এপ্ এৰে। প্ৰিভিউৰ পৰা প্ৰস্থানে এৰে আৰু চিনেমা মচি নিদিয়ে।</p>
+<p>ভলিউম আপ দুবাৰ খৰকৈ টিপিলে প্ৰিভিউৰ পৰা আৰম্ভ হয়। ৰেকৰ্ডিঙৰ সময়ত সেই একে দুবাৰ টিপনে বিৰতি বা আকৌ আৰম্ভ কৰে। ভলিউম আপ ধৰি ৰাখিলে বন্ধ কৰি চিনেমা শেষ কৰে। ভলিউম আপ ধৰি ৰাখিলে ৰেকৰ্ডিং আৰম্ভ নহয়।</p>
+<p>জাননীয়ে বিৰতি, আকৌ আৰম্ভ, আৰু বন্ধ কৰিব পাৰে, আৰু ই এপ্ খোলে।</p>
+<h2 id="_2">ছিংক চিন</h2>
+<p>ৰেকৰ্ডিং এটা চাৰ্প আৰু বগা ফ্লেছেৰে আৰম্ভ হয়। এইটো ছিংক চিন। আকৌ আৰম্ভ কৰোঁতে ই নাহে।</p>
+<p>চাৰ্পটো চিনেমা আৰম্ভ হোৱাৰ পাছত ফোনৰ স্পীকাৰৰ পৰা এবাৰ বাজে। বিৰতি, আকৌ আৰম্ভ, আৰু লেন্স সলনি কৰিলে ই আকৌ নবাজে। বগা ফ্লেছ পৰ্দা। ই সঞ্চিত চিনেমাৰ অংশ নহয়। কেমেৰাৰ টৰ্চ থাকিলে সেই একে মুহূৰ্তত জ্বলে, আৰু সেই পোহৰ চিনেমালৈ অঁকা নহয়।</p>
+<h2 id="_3">জুম</h2>
+<p>দুটা আঙুলিৰে চিটিকি জুম কৰক। ভলিউম আপ চমুকৈ টিপিলে জুম ইন হয়। ভলিউম ডাউন চমুকৈ টিপিলে জুম আউট হয়। ভলিউম ডাউন দুবাৰ টিপিলে একো নহয়। মেলা নোহোৱা দুটা আঙুলিয়ে একো নকৰে।</p>
+<p>অ’ভাৰলেই বৰ্তমান জুম এডাল দণ্ড হিচাপে দেখুৱায়। সেই দণ্ড টানিলে একো নহয়। -- দ্ৰুত জুম আউট, - লাহে জুম আউট, + লাহে জুম ইন, আৰু ++ দ্ৰুত জুম ইন।</p>
+<p>জুমে ফোনৰ আন পিছফালৰ লেন্সলৈ যাব পাৰে। বাওঁ কাষৰ সৰু বৃত্তৰ অৰ্থ বহল লেন্স। সোঁ কাষৰ বৃত্তৰ অৰ্থ দীঘল লেন্স। বৃত্তটো কেইছেকেণ্ডমানৰ পাছত ম্লান হয় আৰু পৰৱৰ্তীবাৰ সেই সীমাত চিটিকালে ঘূৰি আহে। ই বুটাম নহয়, আৰু সঞ্চিত চিনেমাৰ অংশ নহয়।</p>
+<h2 id="_4">কেমেৰা সলনি</h2>
+<p>পিছফালৰ কেমেৰা অবিকল্পিত। পিছফালৰ কেমেৰাত অ’ভাৰলে বুটামত সন্মুখ লিখা থাকে। সন্মুখৰ কেমেৰাত পিছ লিখা থাকে। সেই টেপে মুখ সলনি কৰে। ফোনত মূল পিছৰ লেন্সতকৈ বেছি থাকিলে সেই লেন্সবোৰ তাৰ তলত নিজা চমু বুটাম। ছেটিংছৰ পৰাও সন্মুখৰ কেমেৰা বাছিব পাৰি।</p>
+<p>তিনিটা আঙুলিৰে অলপ লৰচৰ নকৰাকৈ দুবাৰ টেপ কৰিলে শেষ চিটিকিৰ দিশৰ ভাল লেন্সলৈ সলনি হয়। অ’ভাৰলেতো লেন্স বাছিব পাৰি।</p>
+<p>বৰ্তমান লেন্সত ডিজিটেল জুম চিনেমা লিখাৰ সময়ত কাম কৰে। মুখ সলনি, বা বৰ্তমান কেপচাৰৰ ভিতৰত থাকিব নোৱৰা লেন্স সলনি, ফ্ৰেম লিখাৰ সময়ত ছেটিংছৰ পৰা নাকচ হয়। তিনি আঙুলিৰ সলনি আৰু অ’ভাৰলে লেন্স নিয়ন্ত্ৰণে তথাপি কাম কৰে: চমু খালী নীৰৱ অংশ সুমুৱায়, সলনি কৰে, আৰু আগবাঢ়ে।</p>
+<h2 id="_5">বিৰতি</h2>
+<p>বিৰতিয়ে চিনেমাৰ ঘড়ী চলি থকা ৰাখে। ফাইলৰ বিৰতিৰ অংশ খালী আৰু নীৰৱ। আকৌ আৰম্ভ কৰিলে শব্দ নবাজে।</p>
+<p>বিৰতিৰ সময়ত ফোনৰ প্ৰিভিউ জীৱন্ত থাকে যাতে আপুনি লক্ষ্য কৰিব পাৰে। পৰ্দা খালী কৰিবলৈ ছেটিংছত “বিৰতিৰ সময়ত ছবি খালী কৰক” অন কৰক। যিকোনো ফালে প্ৰতিটো বিৰতিত ফাইল খালী।</p>
+<p>সেই ছেটিং বন্ধ থাকিলে ফোন আৰু পৃথক কেমেৰা পৰ্দা দুয়োটা জীৱন্ত থাকে। অন থাকিলে পৃথক কেমেৰা পৰ্দা খালী হয় আৰু ফোন জীৱন্ত থাকে। অন থাকিলে আৰু পৃথক কেমেৰা পৰ্দা নাথাকিলে ফোন খালী হয়। কেৱল ফোনৰ প্ৰতিলিপি হোৱা টিভিত সেই খালী ফোন দেখা যায়।</p>
+<h2 id="_6">ছেটিংছ</h2>
+<p>অ’ভাৰলেৰ পৰা ছেটিংছ খোলক।</p>
+<p>লেণ্ডস্কেপ লক অবিকল্পিত, গতিকে প্ৰিভিউ লেণ্ডস্কেপত থাকে। ফোন ধৰা ধৰণ অনুসৰণ কৰিবলৈ ইয়াক বন্ধ কৰক।</p>
+<p>অডিঅ’ ৰেকৰ্ড অন। মাইক্ৰ’ফোন নাকচ কৰিলেও Camera Cast-এ চিনেমা ৰেকৰ্ড কৰে আৰু এবাৰ সতৰ্ক কৰে। চিনেমাত তথাপি অডিঅ’ ট্ৰেক থাকে। চাৰ্পৰ বাহিৰে সেই ট্ৰেক নীৰৱ।</p>
+<p>ছিংক চিনৰ বাবে ভলিউম বঢ়াওক অন। সংগীতৰ ভলিউম ৭০ শতাংশৰ তলত থাকিলে Camera Cast-এ চাৰ্পৰ বাবে ৭০ শতাংশলৈ তোলে আৰু তাৰ পিছত আগৰ ভলিউম ঘূৰাই দিয়ে।</p>
+<p>ৰেকৰ্ডিং আকাৰ সক্ৰিয় কেমেৰাই ৰেকৰ্ড কৰিব পৰা সৰ্বোচ্চ আকাৰৰ পৰা আৰম্ভ হয়। আপুনি তলৰ সীমা বাছিব পাৰে। চিনেমা টিভিলৈ স্কেল কৰা নহয়।</p>
+<p>বিৰতিৰ সময়ত ছবি খালী কৰক বন্ধ। প্ৰিভিউক টিভিৰ সৈতে মিলাওক বন্ধ। পৃথক কেমেৰা ছবি দেখুওৱাৰ সময়ত প্ৰিভিউৰ ৰিজ’লিউশন তললৈ নমাবলৈ সেইটো অন কৰক। ই ছবিৰ আকৃতি সলনি নকৰে, আৰু সঞ্চিত চিনেমা সলনি নকৰে। পৃথক কেমেৰা ছবি নাথাকিলে ই প্ৰিভিউত একো নকৰে।</p>
+<p>ছবিখন ৰেকৰ্ড হৈ থকা ফ্ৰেমৰ সৈতে মিলে। ছেটিংছে সেই ফ্ৰেম 4:3 লৈ সলনি নকৰে।</p>
+<p>প্ৰিভিউ আৰু ৰেকৰ্ডিঙৰ সময়ত পৰ্দা জ্বলি থাকে।</p>
+<p>পূৰ্ণ পৰ্দা বন্ধ। অন কৰিলে ছবিখনে গোটেই পৰ্দাক কাষ হিচাপে ব্যৱহাৰ কৰে, তথাপি ৰেকৰ্ডেড ফ্ৰেমৰ আকৃতি, একো কাটি নপেলোৱাকৈ। তাৰ পিছত নিয়ন্ত্ৰণবোৰ ছবিৰ ওপৰত বহে, দুবাৰ টেপ নকৰালৈকে লুকাই। নিয়ন্ত্ৰণ খুলিলে ফোনৰ ছবি সৰু নহয়।</p>
+<p>নিয়ন্ত্ৰণ লুকুৱাওক অন। পূৰ্ণ পৰ্দা অন থাকিলে ৫ ছেকেণ্ডৰ পাছত সেইবোৰ লুকায়। আপুনি সেই ছেকেণ্ডৰ সংখ্যা সলনি কৰিব পাৰে। নিয়ন্ত্ৰণ লুকুৱাওক বন্ধ কৰিলে, পূৰ্ণ পৰ্দাত, পেনেল দুবাৰ টেপ নকৰালৈকে থাকে। নিয়ন্ত্ৰণ স্পৰ্শ কৰিলে টাইমাৰ আকৌ আৰম্ভ হয়। পূৰ্ণ পৰ্দা বন্ধ থাকিলে নিয়ন্ত্ৰণবোৰ পটিত থাকে আৰু নুলুকায়।</p>
+<h2 id="_7">সহায়</h2>
+<p>সহায় টিপছৰ তালিকা। এটা বাক্য পঢ়িবলৈ টিপ এটাত টেপ কৰক। এটা বুটামে এই হাতপুথি খোলে। সহায়ে ৰেকৰ্ডিং আৰম্ভ বা বন্ধ নকৰে।</p>
+<h2 id="_8">টিভিত</h2>
+<p>Camera Cast-এ আন পৰ্দাত কেমেৰা দেখুৱাব পাৰে। সেই পৰ্দা সংযোগ বা আঁতৰালে ৰেকৰ্ডিং বন্ধ বা বিৰতি নহয়। চাৰ্প তথাপি ফোনৰ স্পীকাৰৰ পৰা বাজে। ই টিভিলৈ পঠোৱা নহয়।</p>
+<p>কেবল লগাওক। Android-এ সেই পৰ্দাক নিজা ছবি দিলে টিভিত জীৱন্ত কেমেৰা ৰেকৰ্ডেড ফ্ৰেমৰ আকৃতিত দেখা যায়, ওপৰ-সোঁফালে আঁৰি, একো কাটি নপেলোৱাকৈ। সেই ছবিত নিয়ন্ত্ৰণ, লেন্স বৃত্ত, কমলা বিন্দু, আৰু বগা ফ্লেছ নাই। ফোনত তথাপি জীৱন্ত কেমেৰা দেখা যায়। নিয়ন্ত্ৰণ খুলিলে ফোনৰ ছবি সৰু নহয়। টিভিৰ ছবি পৰ্দা ভৰাবলৈ কাটা নহয়।</p>
+<p>অ’ভাৰলেই কয় টিভিয়ে কি কৰি আছে:</p>
+<ul>
+<li>এই ফোনৰ পৰ্দাই ছবি। অতিৰিক্ত পৰ্দাই কেমেৰা দেখুৱাই থকা নাই।</li>
+<li>আন পৰ্দাই কেমেৰা দেখুৱায়। টিভিৰ নিজা কেমেৰা ছবি আছে।</li>
+<li>টিভি এই ফোনৰ প্ৰতিলিপি। বেতাঁৰ ডিছপ্লেই ফোন মিৰ’ৰ কৰি আছে, নিয়ন্ত্ৰণসহ।</li>
+<li>এই কেবলে পৃথক কেমেৰা ছবি দেখুৱাই থকা নাই। বাহিৰৰ পৰ্দা সংযুক্ত, কিন্তু Android-এ তাক পৃথক কেমেৰা ছবি দিয়া নাই, বা সেই ছবি দেখুৱাব পৰা নগ’ল।</li>
+</ul>
+<p>অ’ভাৰলেৰ Cast-এ ছিষ্টেমৰ বেতাঁৰ ডিছপ্লে বা Cast ছেটিংছ খোলে। ই Cast, HDMI, আৰু প্ৰেজেণ্টেচনৰ প্ৰৱেশ। ই ছবি দেখুৱাবলৈ আন উপায় যোগ নকৰে। সেই ছেটিংছ পৰ্দা ফোনত নাথাকিলে স্থিতি ফোন-পৰ্দাৰ বাক্যত থাকে।</p>
+<h2 id="_9">বিষয়ে</h2>
+<p>Camera Cast-এ কেমেৰা ৰেকৰ্ড কৰে, বুটামৰ ছবি নহয়। সহায় চমু টিপছৰ তালিকা। বিষয়ে এপৰ নাম, সংস্কৰণ, অনুজ্ঞা, আৰু এই হাতপুথি খোলাৰ উপায় দেখুৱায়। বন্ধে এই হাতপুথি এৰে।</p>
+<p>ডিছপ্লে নাম Camera Cast। এই প্ৰতি অসমীয়াত।</p>
+</body>
+</html>

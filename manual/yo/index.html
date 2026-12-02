@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="yo">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast n ṣafihan kámẹ́rà fóònù. Àwòrán náà ni férémù tí a ń gbàsílẹ̀. Ó pa irú ọ̀nà yẹn mọ́, ó so mọ́ òkè àti ọ̀tún, kò sì sí ohun tí a gé. Nígbà tí ojú ìwòran kíkún bá kú, àwọn ìdarí wà nínú ẹ̀wẹ̀lẹ́ tó kù, ní apá òsì nígbà tí ó dùbúlẹ̀ àti ní etí ìsàlẹ̀ nígbà tí ó dúró, nínú ọ̀wọ̀ kan. Wọ́n ti hàn tẹ́lẹ̀, ìtẹ̀ méjì kò sì fi wọ́n pamọ́. Ojú ìwòran kíkún lo gbogbo ojú ìwòran gẹ́gẹ́ bí àwọn etí. Kò gé àwòrán. Àwọn ìdarí jókòó nínú ọ̀wọ̀ kan lórí rẹ̀. Wọ́n wà ní ìpamọ́ títí tí o bá tẹ̀ méjì, lẹ́yìn náà wọ́n tún fi ara pamọ́ lẹ́yìn àkókò nínú Àwọn ètò. Àwòrán fóònù kò dín kù nígbà tí àwọn ìdarí bá ṣí. Ìgbàsílẹ̀ kan jẹ́ fíìmù kan nínú Movies / Camera Cast.</p>
+<h2 id="gbasile-ki-o-si-da-duro">Gbàsílẹ̀ kí o sì dá dúró</h2>
+<p>Nígbà tí ojú ìwòran kíkún bá kú, àwọn ìdarí ti wà nínú ẹ̀wẹ̀lẹ́ òfo. Nígbà tí ojú ìwòran kíkún bá tàn, tẹ̀ àwòkọ́ṣe lẹ́ẹ̀mejì láti fi àwọn ìdarí hàn tàbí pamọ́. Òbìrìpó kíkún bẹ̀rẹ̀ fíìmù láti àwòkọ́ṣe ó sì tẹ̀síwájú lẹ́yìn ìdúró. Nígbà ìgbàsílẹ̀ bọ́tìnì yẹn jẹ́ ìlà méjì, ó sì dúró díẹ̀. Onígun mẹ́rin parí fíìmù ó sì wà lórí àwòkọ́ṣe. Ìgbàsílẹ̀ tó tẹ̀le bẹ̀rẹ̀ fíìmù tuntun.</p>
+<p>Àmì kékeré aláwọ̀ ọsàn ní òkè òsì àwòrán fóònù ń tàn nígbà ìgbàsílẹ̀, pẹ̀lú nígbà tí ó dúró díẹ̀, nígbà tí ojú ìwòran kámẹ́rà ọtọ̀ ń hàn, àti nígbà tí cast tàbí okùn ń ṣe àwòrán fóònù yìí tí Camera Cast sì wà níwájú. Kò tàn nígbà tí o bá ń tọ́ka nìkan. Kò sí lórí ojú ìwòran kámẹ́rà ọtọ̀, kò sì sí nínú fíìmù.</p>
+<p>Jáde fipamọ́ fíìmù tó ṣí, lẹ́yìn náà ó kúrò nínú áàpù. Láti àwòkọ́ṣe, Jáde kúrò kò sì pa fíìmù rẹ́.</p>
+<p>Ohùn sókè, tí a tẹ̀ lẹ́sẹ̀kẹsẹ̀ lẹ́ẹ̀mejì, bẹ̀rẹ̀ láti àwòkọ́ṣe. Nígbà ìgbàsílẹ̀ títẹ̀ méjì yẹn dúró díẹ̀ tàbí tẹ̀síwájú. Dì Ohùn sókè mú láti dá dúró kí o sì parí fíìmù. Dídì Ohùn sókè mú kò bẹ̀rẹ̀ ìgbàsílẹ̀.</p>
+<p>Ìfitónilétí lè dúró díẹ̀, tẹ̀síwájú, kí ó sì dá dúró, ó sì ṣí áàpù.</p>
+<h2 id="ami-ibamu">Àmì ìbámu</h2>
+<p>Ìgbàsílẹ̀ bẹ̀rẹ̀ pẹ̀lú chirp àti ìmọ́lẹ̀ funfun. Èyí ni àmì ìbámu. Kò tún ṣẹlẹ̀ nígbà tí o bá tẹ̀síwájú.</p>
+<p>Chirp ń dún lẹ́ẹ̀kan láti agbọ̀rọ̀sọ fóònù lẹ́yìn tí fíìmù ti bẹ̀rẹ̀. Ìdúró díẹ̀, ìtẹ̀síwájú, àti ìyípadà lẹnsi kò tún dún. Ìmọ́lẹ̀ funfun ni ojú ìwòran. Kì í ṣe apá fíìmù tí a fipamọ́. Bí kámẹ́rà bá ní tọ́ọ̀ṣì, ó tàn ní àkókò kan náà, ìmọ́lẹ̀ yẹn kò sì wọ inú fíìmù.</p>
+<h2 id="imutobi">Ìmútóbi</h2>
+<p>Fín pẹ̀lú ìka méjì láti mú tóbi. Títẹ̀ kúkúrú Ohùn sókè mú tóbi sí inú. Títẹ̀ kúkúrú Ohùn ìsàlẹ̀ mú tóbi síta. Ohùn ìsàlẹ̀ tí a tẹ̀ lẹ́ẹ̀mejì kò ṣe ohunkóhun. Ìka méjì tí kò yà kò ṣe ohunkóhun.</p>
+<p>Àbò ń fi ìmútóbi lọ́wọ́lọ́wọ́ hàn gẹ́gẹ́ bí òpó. Fífà òpó yẹn kò ṣe ohunkóhun. -- jẹ́ ìmútóbi síta kíákíá, - jẹ́ ìmútóbi síta díẹ̀díẹ̀, + jẹ́ ìmútóbi sí inú díẹ̀díẹ̀, ++ jẹ́ ìmútóbi sí inú kíákíá.</p>
+<p>Ìmútóbi lè dé àwọn lẹnsi ẹ̀yìn mìíràn fóònù. Òbìrìpó kékeré ní etí òsì túmọ̀ sí lẹnsi tó gbòòrò jù. Òbìrìpó ní etí ọ̀tún túmọ̀ sí lẹnsi tó gùn jù. Òbìrìpó náà ń parẹ́ lẹ́yìn ìṣẹ́jú díẹ̀ ó sì padà nígbà tó kàn tí o bá fín ní ààlà yẹn. Kì í ṣe bọ́tìnì, kì í sì ṣe apá fíìmù tí a fipamọ́.</p>
+<h2 id="yi-kamera-pada">Yí kámẹ́rà padà</h2>
+<p>Kámẹ́rà ẹ̀yìn ni àìyípadà. Lórí kámẹ́rà ẹ̀yìn bọ́tìnì àbò sọ Iwájú. Lórí kámẹ́rà iwájú ó sọ Ẹ̀yìn. Ìtẹ̀ yẹn yí ojú padà. Nígbà tí fóònù bá ní ju lẹnsi ẹ̀yìn pàtàkì lọ, àwọn lẹnsi yẹn jẹ́ àwọn bọ́tìnì kúkúrú tiwọn lábẹ́ rẹ̀. Àwọn ètò náà lè yan kámẹ́rà iwájú.</p>
+<p>Tẹ̀ lẹ́ẹ̀mejì pẹ̀lú ìka mẹ́ta, pẹ̀lú ìrìn díẹ̀, láti yí padà sí lẹnsi tó dára jù ní ìtọ́sọ́nà fín tó kẹ́yìn. O tún lè yan lẹnsi lórí àbò.</p>
+<p>Ìmútóbi oníṣírò lórí lẹnsi lọ́wọ́lọ́wọ́ ń ṣiṣẹ́ nígbà tí a ń kọ fíìmù. Ìyípadà ojú, tàbí ìyípadà lẹnsi tí kò lè dúró nínú ìyàwòrán lọ́wọ́lọ́wọ́, ni a kọ̀ láti Àwọn ètò nígbà tí a ń kọ àwọn férémù. Ìyípadà ìka mẹ́ta àti ìdarí lẹnsi àbò ṣì ń ṣiṣẹ́: wọ́n fi àkókò kúkúrú òfo àti dákẹ́ sínú, wọ́n yí padà, wọ́n sì tẹ̀síwájú.</p>
+<h2 id="iduro-die">Ìdúró díẹ̀</h2>
+<p>Ìdúró díẹ̀ jẹ́ kí aago fíìmù máa lọ. Apá tí a dá dúró díẹ̀ nínú fáìlì jẹ́ òfo ó sì dákẹ́. Ìtẹ̀síwájú kò dún.</p>
+<p>Àwòkọ́ṣe fóònù wà láàyè nígbà ìdúró díẹ̀ kí o lè tọ́ka. Tan “Jẹ́ kí àwòrán jẹ́ òfo nígbà ìdúró díẹ̀” nínú Àwọn ètò láti jẹ́ kí ojú ìwòran jẹ́ òfo. Fáìlì jẹ́ òfo ní gbogbo ìdúró díẹ̀, ní ọ̀nà èyíkéyìí.</p>
+<p>Nígbà tí ètò yẹn bá kú, fóònù àti ojú ìwòran kámẹ́rà ọtọ̀ méjèèjì wà láàyè. Nígbà tí ó bá tàn, ojú ìwòran kámẹ́rà ọtọ̀ di òfo fóònù sì wà láàyè. Nígbà tí ó bá tàn tí kò sì sí ojú ìwòran kámẹ́rà ọtọ̀, fóònù di òfo. Tẹlifíṣọ̀n tí ó jẹ́ ẹ̀dà fóònù nìkan fi fóònù òfo yẹn hàn.</p>
+<h2 id="awon-eto">Àwọn ètò</h2>
+<p>Ṣí Àwọn ètò láti àbò.</p>
+<p>Títìpa ìdùbúlẹ̀ ni àìyípadà, nítorí náà àwòkọ́ṣe dúró ní ìdùbúlẹ̀. Pa á kí ó lè tẹ̀lé bí o ṣe di fóònù mú.</p>
+<p>Ìgbàsílẹ̀ ohùn wà ní títàn. Bí o bá kọ̀ gbohùngbohùn, Camera Cast ṣì gbà fíìmù sílẹ̀ ó sì kìlọ̀ fún ọ lẹ́ẹ̀kan. Fíìmù ṣì ní orin ohùn. Orin yẹn dákẹ́ àyàfi chirp.</p>
+<p>Gbígbé ohùn sókè fún àmì ìbámu wà ní títàn. Nígbà tí ohùn orin bá wà lábẹ́ ìdá 70, Camera Cast gbé e sókè sí ìdá 70 fún chirp lẹ́yìn náà ó dá ohùn tẹ́lẹ̀ padà.</p>
+<p>Ìwọ̀n ìgbàsílẹ̀ bẹ̀rẹ̀ ní ìwọ̀n tó ga jùlọ tí kámẹ́rà tó ń ṣiṣẹ́ lè gbà. O lè yan ààlà tó kéré. A kò ṣe ìwọ̀n fíìmù sí tẹlifíṣọ̀n.</p>
+<p>Jíjẹ́ kí àwòrán jẹ́ òfo nígbà ìdúró díẹ̀ kú. Ìbámu àwòkọ́ṣe mọ́ tẹlifíṣọ̀n kú. Tan èyí láti dín ìkedere àwòkọ́ṣe kù nígbà tí àwòrán kámẹ́rà ọtọ̀ ń hàn. Kò yí ìrísí àwòrán padà, kò sì yí fíìmù tí a fipamọ́ padà. Nígbà tí kò bá sí àwòrán kámẹ́rà ọtọ̀, kò ṣe ohunkóhun sí àwòkọ́ṣe.</p>
+<p>Àwòrán bá férémù tí a ń gbàsílẹ̀ mu. Àwọn ètò kò yí férémù yẹn padà sí 4:3.</p>
+<p>Ojú ìwòran wà ní títàn nígbà àwòkọ́ṣe àti ìgbàsílẹ̀.</p>
+<p>Ojú ìwòran kíkún kú. Tan án, àwòrán lo gbogbo ojú ìwòran gẹ́gẹ́ bí àwọn etí rẹ̀, ìrísí férémù tí a gbàsílẹ̀ ṣì wà, láìsí ohun tí a gé. Àwọn ìdarí lẹ́yìn náà jókòó lórí àwòrán, wọ́n wà ní ìpamọ́ títí tí o bá tẹ̀ méjì. Àwòrán fóònù kò dín kù nígbà tí àwọn ìdarí bá ṣí.</p>
+<p>Fífi àwọn ìdarí pamọ́ wà ní títàn. Nígbà tí ojú ìwòran kíkún bá tàn, wọ́n fi ara pamọ́ lẹ́yìn ìṣẹ́jú àáyá 5. O lè yí iye ìṣẹ́jú àáyá yẹn padà. Pa fífi àwọn ìdarí pamọ́, nínú ojú ìwòran kíkún, pánẹ́ẹ̀lì wà títí tí o bá tẹ̀ méjì. Fífọwọ́kàn ìdarí tún bẹ̀rẹ̀ aago. Nígbà tí ojú ìwòran kíkún bá kú, àwọn ìdarí wà nínú ẹ̀wẹ̀lẹ́ wọn kò sì fi ara pamọ́.</p>
+<h2 id="iranlowo">Ìrànlọ́wọ́</h2>
+<p>Ìrànlọ́wọ́ jẹ́ àtòjọ àwọn ìmọ̀ràn. Tẹ̀ ìmọ̀ràn kan láti ka gbolóhùn kan yẹn. Bọ́tìnì kan ṣí ìwé yìí. Ìrànlọ́wọ́ kò bẹ̀rẹ̀ tàbí dá ìgbàsílẹ̀ dúró.</p>
+<h2 id="lori-telifison">Lórí tẹlifíṣọ̀n</h2>
+<p>Camera Cast lè fi kámẹ́rà hàn lórí ojú ìwòran mìíràn. Ìgbàsílẹ̀ kò dá dúró tàbí dúró díẹ̀ nígbà tí ojú ìwòran yẹn bá so tàbí yọ. Chirp ṣì ń dún láti agbọ̀rọ̀sọ fóònù. A kò fi ránṣẹ́ sí tẹlifíṣọ̀n.</p>
+<p>So okùn. Bí Android bá fún ojú ìwòran yẹn ní àwòrán tirẹ̀, tẹlifíṣọ̀n fi kámẹ́rà tó wà láàyè hàn ní ìrísí férémù tí a gbàsílẹ̀, tí a so mọ́ òkè-ọ̀tún, láìsí ohun tí a gé. Àwòrán yẹn kò ní àwọn ìdarí, kò ní àwọn òbìrìpó lẹnsi, kò ní àmì aláwọ̀ ọsàn, kò sì ní ìmọ́lẹ̀ funfun. Fóònù ṣì fi kámẹ́rà tó wà láàyè hàn. Àwòrán fóònù kò dín kù nígbà tí àwọn ìdarí bá ṣí. A kò gé àwòrán tẹlifíṣọ̀n láti kún ojú ìwòran.</p>
+<p>Àbò sọ ohun tí tẹlifíṣọ̀n ń ṣe:</p>
+<ul>
+<li>Ojú ìwòran fóònù yìí ni àwòrán. Kò sí ojú ìwòran àfikún tó ń fi kámẹ́rà hàn.</li>
+<li>Ojú ìwòran mìíràn fi kámẹ́rà hàn. Tẹlifíṣọ̀n ní àwòrán kámẹ́rà tirẹ̀.</li>
+<li>Tẹlifíṣọ̀n jẹ́ ẹ̀dà fóònù yìí. Ìfihàn aláìní okùn ń ṣe àwòrán fóònù, pẹ̀lú àwọn ìdarí.</li>
+<li>Okùn yìí kò fi àwòrán kámẹ́rà ọtọ̀ hàn. Ojú ìwòran òde so, ṣùgbọ́n Android kò fún un ní àwòrán kámẹ́rà ọtọ̀, tàbí a kò lè fi àwòrán yẹn hàn.</li>
+</ul>
+<p>Cast, lórí àbò, ṣí àwọn ètò ètò ìfihàn aláìní okùn tàbí Cast. Ó jẹ́ ẹnu ìwọlé fún Cast, HDMI, àti ìfihàn. Kò fi ọ̀nà mìíràn kún láti fi àwòrán hàn. Bí ojú ìwòran ètò yẹn kò bá sí lórí fóònù, ipò náà wà lórí gbolóhùn ojú ìwòran fóònù.</p>
+<h2 id="nipa">Nípa</h2>
+<p>Camera Cast ń gbà kámẹ́rà sílẹ̀, kì í ṣe àwòrán àwọn bọ́tìnì. Ìrànlọ́wọ́ jẹ́ àtòjọ àwọn ìmọ̀ràn kúkúrú. Nípa fi orúkọ áàpù, ẹ̀yà, àwọn ìwé-àṣẹ, àti ọ̀nà láti ṣí ìwé yìí hàn. Pa kúrò nínú ìwé yìí.</p>
+<p>Orúkọ tí a fi hàn ni Camera Cast. Ẹ̀dà yìí wà ní èdè Yorùbá.</p>
+</body>
+</html>

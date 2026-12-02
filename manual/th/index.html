@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast แสดงกล้องของโทรศัพท์ ภาพคือเฟรมที่กำลังบันทึก มันคงรูปนั้นไว้ ยึดด้านบนและด้านขวา และไม่มีส่วนใดถูกตัด เมื่อปิดเต็มจอ ตัวควบคุมอยู่ที่แถบที่ว่าง ด้านซ้ายเมื่อแนวนอนและตามขอบล่างเมื่อแนวตั้ง ในคอลัมน์เดียว ตัวควบคุมปรากฏอยู่แล้ว และการแตะสองครั้งไม่ซ่อนพวกมัน เต็มจอใช้ทั้งหน้าจอเป็นขอบ มันไม่ตัดภาพ ตัวควบคุมอยู่เป็นคอลัมน์เดียวทับบนภาพ พวกมันซ่อนอยู่จนกว่าคุณจะแตะสองครั้ง แล้วซ่อนอีกครั้งหลังเวลาในตั้งค่า ภาพบนโทรศัพท์ไม่หดเมื่อตัวควบคุมเปิด การบันทึกหนึ่งครั้งคือภาพยนตร์หนึ่งเรื่องใน Movies / Camera Cast</p>
+<h2 id="_1">บันทึกและหยุด</h2>
+<p>เมื่อปิดเต็มจอ ตัวควบคุมอยู่ในแถบว่างอยู่แล้ว เมื่อเปิดเต็มจอ ให้แตะภาพตัวอย่างสองครั้งเพื่อแสดงหรือซ่อนตัวควบคุม วงกลมทึบเริ่มภาพยนตร์จากภาพตัวอย่างและทำต่อหลังหยุดชั่วคราว ระหว่างบันทึก ปุ่มเดียวกันเป็นขีดสองขีด และมันหยุดชั่วคราว สี่เหลี่ยมจบภาพยนตร์และค้างอยู่ที่ภาพตัวอย่าง การบันทึกครั้งถัดไปเริ่มภาพยนตร์ใหม่</p>
+<p>จุดสีส้มเล็ก ๆ ที่มุมบนซ้ายของภาพโทรศัพท์สว่างขณะบันทึก รวมถึงตอนหยุดชั่วคราว ขณะมีหน้าจอกล้องแยกแสดงอยู่ และขณะการแคสต์หรือสายเคเบิลกำลังสะท้อนโทรศัพท์เครื่องนี้และ Camera Cast อยู่ด้านหน้า จุดไม่สว่างเมื่อคุณเพียงเล็ง มันไม่อยู่บนหน้าจอกล้องแยก และไม่อยู่ในภาพยนตร์</p>
+<p>ออกจะบันทึกภาพยนตร์ที่เปิดอยู่ แล้วออกจากแอป จากภาพตัวอย่าง ออกจะออกไปและไม่ลบภาพยนตร์</p>
+<p>เพิ่มระดับเสียง เมื่อกดสองครั้งเร็ว ๆ จะเริ่มจากภาพตัวอย่าง ระหว่างบันทึก การกดสองครั้งเดียวกันหยุดชั่วคราวหรือทำต่อ กดเพิ่มระดับเสียงค้างไว้เพื่อหยุดและจบภาพยนตร์ การกดเพิ่มระดับเสียงค้างไว้ไม่เริ่มการบันทึก</p>
+<p>การแจ้งเตือนหยุดชั่วคราว ทำต่อ และหยุดได้ และมันเปิดแอป</p>
+<h2 id="_2">เครื่องหมายซิงก์</h2>
+<p>การบันทึกเริ่มด้วยเสียงปิ๊บและแสงแฟลชสีขาว นี่คือเครื่องหมายซิงก์ มันไม่ซ้ำเมื่อทำต่อ</p>
+<p>เสียงปิ๊บดังหนึ่งครั้งจากลำโพงโทรศัพท์หลังจากภาพยนตร์เริ่มแล้ว การหยุดชั่วคราว การทำต่อ และการเปลี่ยนเลนส์ไม่เล่นเสียงนั้นอีก แสงแฟลชสีขาวคือหน้าจอ มันไม่เป็นส่วนหนึ่งของภาพยนตร์ที่บันทึกไว้ ถ้ากล้องมีไฟฉาย ไฟจะติดในช่วงเวลาเดียวกัน และแสงนั้นไม่ได้ถูกวาดลงในภาพยนตร์</p>
+<h2 id="_3">ซูม</h2>
+<p>หยิกด้วยสองนิ้วเพื่อซูม การกดเพิ่มระดับเสียงสั้น ๆ ซูมเข้า การกดลดระดับเสียงสั้น ๆ ซูมออก การกดลดระดับเสียงสองครั้งไม่ทำอะไร สองนิ้วที่ไม่แบ่ออกไม่ทำอะไร</p>
+<p>ชั้นทับแสดงการซูมปัจจุบันเป็นแถบ การลากแถบไม่ทำอะไร -- คือซูมออกเร็ว - คือซูมออกช้า + คือซูมเข้าช้า และ ++ คือซูมเข้าเร็ว</p>
+<p>การซูมไปถึงเลนส์หลังอื่นของโทรศัพท์ได้ วงกลมเล็กที่ขอบซ้ายหมายถึงเลนส์ที่กว้างกว่า วงกลมที่ขอบขวาหมายถึงเลนส์ที่ยาวกว่า วงกลมจางไปหลังไม่กี่วินาทีและกลับมาครั้งถัดไปที่คุณหยิกที่ขีดจำกัดนั้น มันไม่ใช่ปุ่ม และไม่เป็นส่วนหนึ่งของภาพยนตร์ที่บันทึกไว้</p>
+<h2 id="_4">สลับกล้อง</h2>
+<p>กล้องหลังเป็นค่าเริ่มต้น บนกล้องหลัง ปุ่มชั้นทับบอกว่าหน้า บนกล้องหน้ามันบอกว่าหลัง การแตะนั้นสลับทิศทาง เมื่อโทรศัพท์มีเลนส์มากกว่าเลนส์หลังหลัก เลนส์เหล่านั้นเป็นปุ่มสั้นของตัวเองอยู่ข้างใต้ การตั้งค่าเลือกกล้องหน้าได้เช่นกัน</p>
+<p>แตะสองครั้งด้วยสามนิ้ว โดยขยับน้อย เพื่อสลับไปทางเลนส์ที่ดีกว่าในทิศทางของการหยิกครั้งล่าสุด คุณเลือกเลนส์บนชั้นทับได้เช่นกัน</p>
+<p>การซูมดิจิทัลบนเลนส์ปัจจุบันทำงานขณะกำลังเขียนภาพยนตร์ การเปลี่ยนทิศทาง หรือการเปลี่ยนเลนส์ที่อยู่ในการจับภาพปัจจุบันไม่ได้ จะถูกปฏิเสธจากการตั้งค่าขณะกำลังเขียนเฟรม การสลับด้วยสามนิ้วและการควบคุมเลนส์บนชั้นทับยังใช้ได้ พวกมันแทรกช่วงสั้นที่ว่างและเงียบ สลับ แล้วทำต่อ</p>
+<h2 id="_5">หยุดชั่วคราว</h2>
+<p>การหยุดชั่วคราวให้นาฬิกาของภาพยนตร์เดินต่อ ส่วนที่หยุดชั่วคราวของไฟล์ว่างและเงียบ การทำต่อไม่เล่นเสียง</p>
+<p>ภาพตัวอย่างบนโทรศัพท์ยังสดระหว่างหยุดชั่วคราว เพื่อให้คุณเล็งได้ เปิด “ทำให้ภาพว่างขณะหยุดชั่วคราว” ในการตั้งค่าเพื่อทำให้หน้าจอว่าง ไฟล์ว่างระหว่างทุกครั้งที่หยุดชั่วคราวไม่ว่าอย่างไร</p>
+<p>เมื่อการตั้งค่านั้นปิด โทรศัพท์และหน้าจอกล้องแยกยังสด เมื่อเปิด หน้าจอกล้องแยกจะว่างและโทรศัพท์ยังสด เมื่อเปิดและไม่มีหน้าจอกล้องแยก โทรศัพท์จะว่าง ทีวีที่เป็นเพียงสำเนาของโทรศัพท์จะแสดงโทรศัพท์ว่างนั้น</p>
+<h2 id="_6">การตั้งค่า</h2>
+<p>เปิดการตั้งค่าจากชั้นทับ</p>
+<p>ล็อกแนวนอนเป็นค่าเริ่มต้น ดังนั้นภาพตัวอย่างอยู่แนวนอน ปิดมันเพื่อให้ตามวิธีที่คุณถือโทรศัพท์</p>
+<p>บันทึกเสียงเปิดอยู่ ถ้าคุณปฏิเสธไมโครโฟน Camera Cast ยังบันทึกภาพยนตร์และเตือนคุณหนึ่งครั้ง ภาพยนตร์ยังมีแทร็กเสียง แทร็กนั้นเงียบ ยกเว้นเสียงปิ๊บ</p>
+<p>เพิ่มระดับเสียงสำหรับเครื่องหมายซิงก์เปิดอยู่ เมื่อระดับเสียงเพลงต่ำกว่า 70 เปอร์เซ็นต์ Camera Cast ยกมันเป็น 70 เปอร์เซ็นต์สำหรับเสียงปิ๊บ แล้วคืนระดับเสียงเดิม</p>
+<p>ขนาดการบันทึกเริ่มที่ขนาดสูงสุดที่กล้องที่ใช้งานบันทึกได้ คุณเลือกเพดานที่ต่ำกว่าได้ ภาพยนตร์ไม่ได้ถูกปรับขนาดให้เข้ากับทีวี</p>
+<p>ทำให้ภาพว่างขณะหยุดชั่วคราวปิดอยู่ จับคู่ภาพตัวอย่างกับทีวีปิดอยู่ เปิดมันเพื่อลดความละเอียดของภาพตัวอย่างขณะมีภาพกล้องแยกแสดงอยู่ มันไม่เปลี่ยนรูปของภาพ และไม่เปลี่ยนภาพยนตร์ที่บันทึกไว้ เมื่อไม่มีภาพกล้องแยก มันไม่ทำอะไรกับภาพตัวอย่าง</p>
+<p>ภาพตรงกับเฟรมที่กำลังบันทึก การตั้งค่าไม่สลับเฟรมนั้นเป็น 4:3</p>
+<p>หน้าจอเปิดค้างระหว่างภาพตัวอย่างและการบันทึก</p>
+<p>เต็มจอปิดอยู่ เปิดมัน แล้วภาพใช้ทั้งหน้าจอเป็นขอบของมัน ยังเป็นรูปของเฟรมที่บันทึก และไม่มีส่วนใดถูกตัด ตัวควบคุมจึงอยู่บนภาพ ซ่อนจนกว่าคุณจะแตะสองครั้ง ภาพบนโทรศัพท์ไม่หดเมื่อตัวควบคุมเปิด</p>
+<p>ซ่อนตัวควบคุมเปิดอยู่ เมื่อเต็มจอเปิด พวกมันซ่อนหลัง 5 วินาที คุณเปลี่ยนจำนวนวินาทีนั้นได้ ปิดการซ่อนตัวควบคุม แล้วในเต็มจอ แผงจะค้างจนกว่าคุณจะแตะสองครั้ง การแตะตัวควบคุมเริ่มตัวจับเวลาใหม่ เมื่อเต็มจอปิด ตัวควบคุมอยู่ในแถบและไม่ซ่อน</p>
+<h2 id="_7">ความช่วยเหลือ</h2>
+<p>ความช่วยเหลือคือรายการเคล็ดลับ แตะเคล็ดลับเพื่ออ่านประโยคนั้น ปุ่มหนึ่งเปิดคู่มือนี้ ความช่วยเหลือไม่เริ่มและไม่หยุดการบันทึก</p>
+<h2 id="_8">บนทีวี</h2>
+<p>Camera Cast แสดงกล้องบนหน้าจออื่นได้ การบันทึกไม่หยุดและไม่หยุดชั่วคราวเมื่อหน้าจอนั้นถูกต่อหรือถูกถอด เสียงปิ๊บยังดังจากลำโพงโทรศัพท์ มันไม่ได้ถูกส่งไปที่ทีวี</p>
+<p>เสียบสายเคเบิล ถ้า Android ให้ภาพของตัวเองแก่หน้าจอนั้น ทีวีแสดงกล้องสดในรูปของเฟรมที่บันทึก ยึดด้านบนขวา และไม่มีส่วนใดถูกตัด ภาพนั้นไม่มีตัวควบคุม ไม่มีวงเลนส์ ไม่มีจุดสีส้ม และไม่มีแสงแฟลชสีขาว โทรศัพท์ยังแสดงกล้องสด ภาพบนโทรศัพท์ไม่หดเมื่อตัวควบคุมเปิด ภาพบนทีวีไม่ได้ถูกตัดให้เต็มหน้าจอ</p>
+<p>ชั้นทับบอกว่าทีวีกำลังทำอะไร:</p>
+<ul>
+<li>หน้าจอของโทรศัพท์เครื่องนี้คือภาพ ไม่มีหน้าจอเพิ่มที่แสดงกล้อง</li>
+<li>หน้าจออีกเครื่องแสดงกล้อง ทีวีมีภาพกล้องของตัวเอง</li>
+<li>ทีวีเป็นสำเนาของโทรศัพท์เครื่องนี้ จอแสดงผลไร้สายกำลังสะท้อนโทรศัพท์ รวมถึงตัวควบคุม</li>
+<li>สายเคเบิลนี้ไม่แสดงภาพกล้องแยก มีหน้าจอภายนอกต่ออยู่ แต่ Android ไม่ได้ให้ภาพกล้องแยกแก่หน้าจอนั้น หรือแสดงภาพนั้นไม่ได้</li>
+</ul>
+<p>Cast บนชั้นทับ เปิดการตั้งค่าระบบของจอแสดงผลไร้สายหรือ Cast นี่คือทางเข้าสำหรับ Cast, HDMI และการนำเสนอ มันไม่เพิ่มวิธีอื่นในการแสดงภาพ ถ้าหน้าจอการตั้งค่านั้นไม่มีบนโทรศัพท์ สถานะจะอยู่ที่ประโยคเกี่ยวกับหน้าจอโทรศัพท์</p>
+<h2 id="_9">เกี่ยวกับ</h2>
+<p>Camera Cast บันทึกกล้อง ไม่ใช่ภาพของปุ่ม ความช่วยเหลือคือรายการเคล็ดลับสั้น ๆ เกี่ยวกับแสดงชื่อแอป รุ่น สัญญาอนุญาต และวิธีเปิดคู่มือนี้ ปิดจะออกจากคู่มือนี้</p>
+<p>ชื่อที่แสดงคือ Camera Cast สำเนานี้เป็นภาษาไทย</p>
+</body>
+</html>

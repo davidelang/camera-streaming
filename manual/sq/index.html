@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast tregon kamerën e telefonit. Figura është korniza që po regjistrohet. Ajo e ruan atë formë, e ankoruar lart dhe djathtas, dhe asgjë nuk pritet. Me ekranin e plotë të fikur, kontrollet qëndrojnë në shiritin e lirë, majtas në horizontale dhe përgjatë skajit të poshtëm në vertikale, në një kolonë. Ato janë tashmë të dukshme dhe një prekje e dyfishtë nuk i fsheh. Ekrani i plotë e përdor të gjithë ekranin si skaje. Nuk e pret figurën. Kontrollet qëndrojnë në një kolonë sipër. Ato mbeten të fshehura derisa të prekni dy herë dhe fshihen përsëri pas kohës te Cilësimet. Figura e telefonit nuk tkurret kur hapen kontrollet. Një regjistrim është një film te Movies / Camera Cast.</p>
+<h2 id="regjistro-dhe-ndalo">Regjistro dhe ndalo</h2>
+<p>Me ekranin e plotë të fikur, kontrollet janë tashmë në shiritin bosh. Me ekranin e plotë të ndezur, prekeni parapamjen dy herë për të treguar ose fshehur kontrollet. Rrethi i mbushur nis një film nga parapamja dhe vazhdon pas një pauze. Gjatë një regjistrimi i njëjti buton është dy vija dhe vendos pauzë. Katrori e përfundon filmin dhe qëndron te parapamja. Regjistrimi tjetër nis një film të ri.</p>
+<p>Një pikë e vogël portokalli lart majtas në figurën e telefonit ndizet gjatë regjistrimit, edhe në pauzë, ndërsa shfaqet një ekran i veçantë i kamerës dhe ndërsa një transmetim ose një kabllo e pasqyron këtë telefon dhe Camera Cast është përpara. Nuk ndizet kur vetëm po synoni. Nuk është në një ekran të veçantë të kamerës dhe nuk është në film.</p>
+<p>Dil ruan një film të hapur dhe pastaj e lë aplikacionin. Nga parapamja, Dil largohet dhe nuk fshin një film.</p>
+<p>Volumi lart, i shtypur dy herë shpejt, nis nga parapamja. Gjatë regjistrimit i njëjti shtypje e dyfishtë vendos pauzë ose vazhdon. Mbajeni Volumin lart për të ndalur dhe përfunduar filmin. Mbajtja e Volumit lart nuk nis një regjistrim.</p>
+<p>Njoftimi mund të vendosë pauzë, të vazhdojë dhe të ndalojë, dhe e hap aplikacionin.</p>
+<h2 id="shenja-e-sinkronizimit">Shenja e sinkronizimit</h2>
+<p>Një regjistrim fillon me një bip dhe një vetëtimë të bardhë. Kjo është shenja e sinkronizimit. Nuk përsëritet në vazhdim.</p>
+<p>Bipi luhet një herë nga altoparlanti i telefonit pasi filmi ka filluar. Pauza, vazhdimi dhe një ndërrim lente nuk e luajnë përsëri. Vetëtima e bardhë është ekrani. Nuk është pjesë e filmit të ruajtur. Nëse kamera ka një elektrik dore, ai ndizet në të njëjtin çast dhe ajo dritë nuk vizatohet në film.</p>
+<h2 id="zmadhim">Zmadhim</h2>
+<p>Kapni me dy gishta për të zmadhuar. Një shtypje e shkurtër e Volumit lart zmadhon. Një shtypje e shkurtër e Volumit poshtë zvogëlon. Volumi poshtë i shtypur dy herë nuk bën asgjë. Dy gishta që nuk hapen nuk bëjnë asgjë.</p>
+<p>Mbivendosja e tregon zmadhimin aktual si një shirit. Tërheqja e shiritit nuk bën asgjë. -- është një zvogëlim i shpejtë, - është një zvogëlim i ngadaltë, + është një zmadhim i ngadaltë dhe ++ është një zmadhim i shpejtë.</p>
+<p>Zmadhimi mund të arrijë lentet e tjera të pasme të telefonit. Një rreth i vogël te skaji i majtë do të thotë një lente më e gjerë. Një rreth te skaji i djathtë do të thotë një lente më e gjatë. Rrethi zbehet pas disa sekondash dhe kthehet herën tjetër kur kapni në atë kufi. Nuk është buton dhe nuk është pjesë e filmit të ruajtur.</p>
+<h2 id="nderro-kameren">Ndërro kamerën</h2>
+<p>Kamera e pasme është e paracaktuar. Te kamera e pasme butoni i mbivendosjes thotë Përpara. Te kamera e përparme thotë Prapa. Ajo prekje ndërron drejtimin. Kur telefoni ka më shumë se lenten kryesore të pasme, ato lente janë butonat e tyre të shkurtër poshtë saj. Cilësimet mund të zgjedhin edhe kamerën e përparme.</p>
+<p>Prekni dy herë me tre gishta, me pak lëvizje, për të kaluar drejt lentes më të mirë në drejtimin e kapjes së fundit. Mund të zgjidhni një lente edhe te mbivendosja.</p>
+<p>Zmadhimi dixhital te lenta aktuale punon ndërsa filmi po shkruhet. Një ndryshim drejtimi, ose një ndryshim lente që nuk mund të qëndrojë brenda kapjes aktuale, refuzohet nga Cilësimet ndërsa po shkruhen kuadrot. Ndërrimi me tre gishta dhe kontrolli i lentes te mbivendosja ende punojnë: ata fusin një copë të shkurtër bosh dhe të heshtur, ndërrojnë dhe vazhdojnë.</p>
+<h2 id="pauze">Pauzë</h2>
+<p>Pauza e lë orën e filmit të ecë. Pjesa e pauzuar e skedarit është bosh dhe e heshtur. Vazhdimi nuk luan një tingull.</p>
+<p>Parapamja e telefonit mbetet e gjallë gjatë pauzës që të mund të synoni. Ndizni “Zbraz figurën gjatë pauzës” te Cilësimet për të zbrazur një ekran. Skedari është bosh gjatë çdo pauze sido që të jetë.</p>
+<p>Me atë cilësim të fikur, telefoni dhe një ekran i veçantë i kamerës mbeten të gjallë. Me të ndezur, një ekran i veçantë i kamerës zbrazet dhe telefoni mbetet i gjallë. Me të ndezur dhe pa një ekran të veçantë të kamerës, telefoni zbrazet. Një televizor që është vetëm një kopje e telefonit e tregon atë telefon bosh.</p>
+<h2 id="cilesimet">Cilësimet</h2>
+<p>Hapni Cilësimet nga mbivendosja.</p>
+<p>Kyçja horizontale është e paracaktuar, kështu që parapamja mbetet horizontale. Fikeni që të ndjekë mënyrën si e mbani telefonin.</p>
+<p>Regjistrimi i zërit është ndezur. Nëse e refuzoni mikrofonin, Camera Cast prapë e regjistron filmin dhe ju paralajmëron një herë. Filmi ka ende një pistë zanore. Ajo pistë është e heshtur përveç bipit.</p>
+<p>Ngrit volumin për shenjën e sinkronizimit është ndezur. Kur volumi i muzikës është nën 70 për qind, Camera Cast e ngre në 70 për qind për bipin dhe pastaj e kthen volumin e mëparshëm.</p>
+<p>Madhësia e regjistrimit fillon te madhësia më e lartë që kamera aktive mund ta regjistrojë. Mund të zgjidhni një tavan më të ulët. Filmi nuk shkallëzohet për një televizor.</p>
+<p>Zbraz figurën gjatë pauzës është fikur. Përputhje parapamjen me televizorin është fikur. Ndizeni për të ulur rezolucionin e parapamjes ndërsa shfaqet një figurë e veçantë e kamerës. Nuk e ndryshon formën e figurës dhe nuk e ndryshon filmin e ruajtur. Pa një figurë të veçantë të kamerës, nuk i bën asgjë parapamjes.</p>
+<p>Figura përputhet me kornizën që po regjistrohet. Cilësimet nuk e kalojnë atë kornizë në 4:3.</p>
+<p>Ekrani qëndron ndezur gjatë parapamjes dhe regjistrimit.</p>
+<p>Ekrani i plotë është fikur. Ndizeni dhe figura e përdor të gjithë ekranin si skajet e saj, ende në formën e kornizës së regjistruar, dhe asgjë nuk pritet. Kontrollet pastaj qëndrojnë mbi figurë, të fshehura derisa të prekni dy herë. Figura e telefonit nuk tkurret kur hapen kontrollet.</p>
+<p>Fshih kontrollet është ndezur. Me ekranin e plotë të ndezur, ato fshihen pas 5 sekondash. Mund ta ndryshoni atë numër sekondash. Fikni fshehjen e kontrolleve dhe, në ekran të plotë, paneli qëndron derisa të prekni dy herë. Prekja e një kontrolli e nis përsëri kohëmatësin. Me ekranin e plotë të fikur, kontrollet qëndrojnë në shirit dhe nuk fshihen.</p>
+<h2 id="ndihme">Ndihmë</h2>
+<p>Ndihma është një listë këshillash. Prekni një këshillë për të lexuar atë një fjali. Një buton e hap këtë manual. Ndihma nuk nis dhe nuk ndalon një regjistrim.</p>
+<h2 id="ne-nje-televizor">Në një televizor</h2>
+<p>Camera Cast mund ta tregojë kamerën në një ekran tjetër. Regjistrimi nuk ndalet dhe nuk vihet në pauzë kur ai ekran lidhet ose hiqet. Bipi luhet ende nga altoparlanti i telefonit. Nuk dërgohet te televizori.</p>
+<p>Lidhni një kabllo. Nëse Android i jep atij ekrani figurën e vet, televizori e tregon kamerën e gjallë në formën e kornizës së regjistruar, të ankoruar lart djathtas, dhe asgjë nuk pritet. Ajo figurë nuk ka kontrolle, rrathë lentash, pikë portokalli dhe vetëtimë të bardhë. Telefoni ende e tregon kamerën e gjallë. Figura e telefonit nuk tkurret kur hapen kontrollet. Figura e televizorit nuk pritet për të mbushur ekranin.</p>
+<p>Mbivendosja thotë çfarë po bën televizori:</p>
+<ul>
+<li>Ekrani i këtij telefoni është figura. Asnjë ekran shtesë nuk e tregon kamerën.</li>
+<li>Ekrani tjetër e tregon kamerën. Televizori ka figurën e vet të kamerës.</li>
+<li>Televizori është një kopje e këtij telefoni. Një ekran pa tel e pasqyron telefonin, përfshirë kontrollet.</li>
+<li>Kjo kabllo nuk tregon një figurë të veçantë të kamerës. Një ekran i jashtëm është i lidhur, por Android nuk i jep një figurë të veçantë të kamerës, ose ajo figurë nuk mundi të shfaqej.</li>
+</ul>
+<p>Cast, te mbivendosja, hap cilësimet e sistemit për ekranin pa tel ose Cast. Është hyrja për Cast, HDMI dhe prezantim. Nuk shton një mënyrë tjetër për të treguar figurën. Nëse ai ekran cilësimesh nuk është në telefon, gjendja mbetet te fjalia për ekranin e telefonit.</p>
+<h2 id="rreth">Rreth</h2>
+<p>Camera Cast regjistron kamerën, jo një figurë të butonave. Ndihma është një listë këshillash të shkurtra. Rreth tregon emrin e aplikacionit, versionin, licencat dhe një mënyrë për të hapur këtë manual. Mbyll e lë këtë manual.</p>
+<p>Emri i shfaqur është Camera Cast. Ky ekzemplar është në shqip.</p>
+</body>
+</html>

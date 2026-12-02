@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tt">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast телефон камерасын күрсәтә. Рәсем яздырыла торган кадр. Ул шул форманы саклый, өскә һәм уңга беркетелә, бернәрсә дә киселми. Тулы экран сүндерелгән булса, идарәләр калган тасмада тора, горизонтальдә сулда һәм вертикальдә аскы кырыйда, бер баганада. Алар инде күренә, ике тапкыр басу аларны яшерми. Тулы экран бөтен экранны кырый итеп куллана. Рәсемне кисми. Идарәләр аның өстендә бер баганада утыра. Сез ике тапкыр басканчы яшерен тора, аннары Көйләүләрдәге вакыттан соң яңадан яшерелә. Идарәләр ачылганда телефон рәсеме кечерәйми. Бер язма — Movies / Camera Cast эчендәге бер фильм.</p>
+<h2 id="_1">Яздыр һәм туктат</h2>
+<p>Тулы экран сүндерелгән булса, идарәләр буш тасмада инде бар. Тулы экран кабызылган булса, идарәләрне күрсәтү яки яшерү өчен алдан карауны ике тапкыр басыгыз. Тутырылган түгәрәк алдан караудан фильмны башлый һәм тукталыштан соң дәвам итә. Яздырганда шул төймә ике сызык була һәм туктата. Квадрат фильмны тәмамлый һәм алдан карауда кала. Киләсе язма яңа фильм башлый.</p>
+<p>Телефон рәсеменең өске сулындагы кечкенә кызгылт сары нокта яздырганда, тукталышны да кертеп, аерым камера экраны күрсәтелгәндә һәм cast яки кабель бу телефонны көзгеләгәндә һәм Camera Cast алда булганда яна. Сез бары тик юнәлткәндә янмый. Ул аерым камера экранында юк һәм фильмда да юк.</p>
+<p>Чыгу ачык фильмны саклый, аннары кушымтадан чыга. Алдан караудан Чыгу чыга һәм фильмны бетерми.</p>
+<p>Тавышны өскә, тиз ике тапкыр басылса, алдан караудан башлый. Яздырганда шул икеләтә басу туктата яки дәвам итә. Фильмны туктатып тәмамлау өчен Тавышны өскәне тотып торыгыз. Тавышны өскәне тотып тору язманы башламый.</p>
+<p>Хәбәр туктата, дәвам итә һәм туктата ала, кушымтаны да ача.</p>
+<h2 id="_2">Синхрон билге</h2>
+<p>Язма чырпылдау һәм ак ялтырау белән башлана. Бу синхрон билге. Дәвам иткәндә кабатланмый.</p>
+<p>Чырпылдау фильм башланганнан соң телефон динамигыннан бер тапкыр чыга. Тукталыш, дәвам һәм линзаны алыштыру аны яңадан уйнамый. Ак ялтырау — экран. Ул сакланган фильмның өлеше түгел. Камерада фонарь булса, ул шул мизгелдә яна, һәм ул яктылык фильмга сызылмый.</p>
+<h2 id="_3">Зурайту</h2>
+<p>Зурайту өчен ике бармак белән кысыгыз. Тавышны өскәне кыска басу эчкә зурайта. Тавышны асканы кыска басу тышка зурайта. Тавышны асканы ике тапкыр басу бернәрсә дә эшләми. Ачылмаган ике бармак бернәрсә дә эшләми.</p>
+<p>Каплама хәзерге зурайтуны сызык итеп күрсәтә. Ул сызыкны сөйрәү бернәрсә дә эшләми. -- тиз тышка зурайту, - әкрен тышка зурайту, + әкрен эчкә зурайту, ++ тиз эчкә зурайту.</p>
+<p>Зурайту телефонның башка арткы линзаларына җитә ала. Сул кырыйдагы кечкенә түгәрәк киңрәк линзаны аңлата. Уң кырыйдагы түгәрәк озынрак линзаны аңлата. Түгәрәк берничә секундтан соң сүнә һәм киләсе тапкыр шул чиктә кысканда кире кайта. Ул төймә түгел һәм сакланган фильмның өлеше түгел.</p>
+<h2 id="_4">Камераны алыштыр</h2>
+<p>Арткы камера гадәти. Арткы камерада каплама төймәсе Алгы ди. Алгы камерада Арткы ди. Ул басу юнәлешне алыштыра. Телефонда төп арткы линзадан күбрәк булса, ул линзалар аның астында үз кыска төймәләре. Көйләүләр дә алгы камераны сайлый ала.</p>
+<p>Соңгы кысу юнәлешендәге яхшырак линзага күчү өчен өч бармак белән, аз хәрәкәт белән, ике тапкыр басыгыз. Капламадан да линза сайлый аласыз.</p>
+<p>Хәзерге линзадагы санлы зурайту фильм язылганда эшли. Юнәлешне алыштыру яки хәзерге төшерү эчендә кала алмаган линзаны алыштыру кадрлар язылганда Көйләүләрдән кире кагыла. Өч бармаклы алыштыру һәм капламаның линза идарәсе эшли: кыска буш тавышсыз аралык кертә, алыштыра һәм дәвам итә.</p>
+<h2 id="_5">Тукталыш</h2>
+<p>Тукталыш фильм сәгатен йөрештә тота. Файлның туктатылган өлеше буш һәм тавышсыз. Дәвам итү тавыш чыгармый.</p>
+<p>Юнәлтә алу өчен тукталышта телефонның алдан каравы тере кала. Экранны бушату өчен Көйләүләрдә «Тукталышта рәсемне бушат»ны кабызыгыз. Ничек булса да, һәр тукталышта файл буш.</p>
+<p>Ул көйләү сүндерелгән булса, телефон да, аерым камера экраны да тере кала. Кабызылган булса, аерым камера экраны буш була, телефон тере кала. Кабызылган булып, аерым камера экраны булмаса, телефон буш була. Бары телефонның күчермәсе булган телевизор шул буш телефонны күрсәтә.</p>
+<h2 id="_6">Көйләүләр</h2>
+<p>Капламадан Көйләүләрне ачыгыз.</p>
+<p>Горизонталь бикләү гадәти, шуңа күрә алдан карау горизонталь кала. Телефонны тоту ысулына иярү өчен аны сүндерегез.</p>
+<p>Тавыш яздыру кабызылган. Микрофоннан баш тартсагыз да, Camera Cast фильмны яздыра һәм бер тапкыр кисәтә. Фильмда тавыш юлы бар әле. Ул юл чырпылдаудан башка тавышсыз.</p>
+<p>Синхрон билге өчен тавышны күтәрү кабызылган. Музыка тавышы 70 проценттан түбән булса, Camera Cast аны чырпылдау өчен 70 процентка күтәрә һәм элекке тавышны кире куя.</p>
+<p>Язма үлчәме актив камера яздыра алган иң югары үлчәмнән башлана. Түбәнрәк чик сайлый аласыз. Фильм телевизорга масштабланмый.</p>
+<p>Тукталышта рәсемне бушату сүндерелгән. Алдан карауны телевизорга туры китерү сүндерелгән. Аерым камера рәсеме күрсәтелгәндә алдан карауның төгәллеген түбәнәйтү өчен аны кабызыгыз. Рәсем формасын үзгәртми һәм сакланган фильмны үзгәртми. Аерым камера рәсеме булмаса, алдан карауга бернәрсә дә эшләми.</p>
+<p>Рәсем яздырыла торган кадрга туры килә. Көйләүләр ул кадрны 4:3 итми.</p>
+<p>Алдан карау һәм яздыру вакытында экран кабызылган кала.</p>
+<p>Тулы экран сүндерелгән. Кабызыгыз, рәсем бөтен экранны үз кырыйлары итеп куллана, яздырылган кадр формасы әле, бернәрсә дә киселмичә. Аннары идарәләр рәсем өстендә утыра, ике тапкыр басканчы яшерен. Идарәләр ачылганда телефон рәсеме кечерәйми.</p>
+<p>Идарәләрне яшерү кабызылган. Тулы экран кабызылган булса, алар 5 секундтан соң яшерелә. Ул секунд санын үзгәртә аласыз. Идарәләрне яшерүне сүндерсәгез, тулы экранда панель ике тапкыр басканчы тора. Идарәгә кагылу таймерны яңадан башлый. Тулы экран сүндерелгән булса, идарәләр тасмада кала һәм яшерелми.</p>
+<h2 id="_7">Ярдәм</h2>
+<p>Ярдәм — киңәшләр исемлеге. Ул бер җөмләне уку өчен киңәшне басыгыз. Бер төймә бу кулланманы ача. Ярдәм язманы башламый һәм туктатмый.</p>
+<h2 id="_8">Телевизорда</h2>
+<p>Camera Cast камераны башка экранда күрсәтә ала. Ул экран тоташканда яки алынганда язма туктамый һәм тукталыш ясамый. Чырпылдау әле телефон динамигыннан чыга. Телевизорга җибәрелми.</p>
+<p>Кабельне тоташтырыгыз. Android ул экранга үз рәсемен бирсә, телевизор тере камераны яздырылган кадр формасында, өске-уңга беркетеп, бернәрсә дә кисмичә күрсәтә. Ул рәсемдә идарә, линза түгәрәкләре, кызгылт сары нокта һәм ак ялтырау юк. Телефон әле тере камераны күрсәтә. Идарәләр ачылганда телефон рәсеме кечерәйми. Телевизор рәсеме экранны тутыру өчен киселми.</p>
+<p>Каплама телевизорның нәрсә эшләвен әйтә:</p>
+<ul>
+<li>Бу телефонның экраны — рәсем. Камераны күрсәтүче өстәмә экран юк.</li>
+<li>Икенче экран камераны күрсәтә. Телевизорның үз камера рәсеме бар.</li>
+<li>Телевизор бу телефонның күчермәсе. Чыбыксыз экран телефонны, идарәләрне дә кертеп, көзгели.</li>
+<li>Бу кабель аерым камера рәсемен күрсәтми. Тышкы экран тоташкан, әмма Android аңа аерым камера рәсемен бирми, яки ул рәсем күрсәтелә алмады.</li>
+</ul>
+<p>Капламадагы Cast системаның чыбыксыз экран яки Cast көйләүләрен ача. Бу Cast, HDMI һәм тәкъдимнең кереше. Рәсем күрсәтүнең башка юлын өстәми. Ул көйләү экраны телефонда булмаса, халәт телефон экраны җөмләсендә кала.</p>
+<h2 id="_9">Турында</h2>
+<p>Camera Cast камераны яздыра, төймәләрнең рәсемен түгел. Ярдәм — кыска киңәшләр исемлеге. Турында кушымта исемен, версиясен, лицензияләрне һәм бу кулланманы ачу юлын күрсәтә. Ябу бу кулланмадан чыга.</p>
+<p>Күрсәтелә торган исем — Camera Cast. Бу күчермә татарча.</p>
+</body>
+</html>

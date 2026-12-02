@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast ఫోన్ కెమెరాను చూపిస్తుంది. చిత్రం రికార్డు అవుతున్న ఫ్రేమ్. అది ఆ ఆకారాన్ని ఉంచుతుంది, పైన మరియు కుడివైపు లంగరు వేయబడి, ఏదీ కత్తిరించబడదు. పూర్తి తెర ఆఫ్‌లో ఉన్నప్పుడు నియంత్రణలు మిగిలిన పట్టీలో ఉంటాయి, ల్యాండ్‌స్కేప్‌లో ఎడమవైపు మరియు పోర్ట్రెయిట్‌లో కింది అంచు వెంబడి, ఒకే నిలువు వరుసలో. అవి ఇప్పటికే కనిపిస్తాయి, రెండు నొక్కులు వాటిని దాచవు. పూర్తి తెర మొత్తం తెరను అంచులుగా వాడుతుంది. అది చిత్రాన్ని కత్తిరించదు. నియంత్రణలు దానిపై ఒకే నిలువు వరుసలో ఉంటాయి. మీరు రెండుసార్లు నొక్కే వరకు అవి దాచబడి ఉంటాయి, తర్వాత సెట్టింగ్‌లలోని సమయం తర్వాత మళ్లీ దాచబడతాయి. నియంత్రణలు తెరిచినప్పుడు ఫోన్ చిత్రం కుదించబడదు. ఒక రికార్డింగ్ Movies / Camera Castలో ఒక సినిమా.</p>
+<h2 id="_1">రికార్డు చేసి ఆపు</h2>
+<p>పూర్తి తెర ఆఫ్‌లో ఉన్నప్పుడు నియంత్రణలు ఇప్పటికే ఖాళీ పట్టీలో ఉన్నాయి. పూర్తి తెర ఆన్‌లో ఉన్నప్పుడు నియంత్రణలను చూపించడానికి లేదా దాచడానికి ప్రివ్యూను రెండుసార్లు నొక్కండి. నిండిన వృత్తం ప్రివ్యూ నుంచి సినిమాను ప్రారంభించి, విరామం తర్వాత కొనసాగిస్తుంది. రికార్డింగ్ సమయంలో అదే బటన్ రెండు గీతలు, అది విరామం పెడుతుంది. చతురస్రం సినిమాను ముగించి ప్రివ్యూపై ఉంటుంది. తదుపరి రికార్డింగ్ కొత్త సినిమాను ప్రారంభిస్తుంది.</p>
+<p>ఫోన్ చిత్రం ఎగువ ఎడమవైపు ఉన్న చిన్న నారింజ చుక్క రికార్డింగ్ సమయంలో వెలుగుతుంది, విరామంలో కూడా, ప్రత్యేక కెమెరా తెర కనిపిస్తున్నప్పుడు, మరియు ఒక కాస్ట్ లేదా కేబుల్ ఈ ఫోన్‌ను అద్దం చేస్తున్నప్పుడు Camera Cast ముందు ఉన్నప్పుడు. మీరు లక్ష్యం పెట్టడం మాత్రమే చేస్తున్నప్పుడు అది వెలగదు. అది ప్రత్యేక కెమెరా తెరపై లేదు, సినిమాలో లేదు.</p>
+<p>నిష్క్రమించు తెరిచిన సినిమాను సేవ్ చేసి, తర్వాత యాప్‌ను వదిలివేస్తుంది. ప్రివ్యూ నుంచి నిష్క్రమించు వెళ్లిపోతుంది మరియు సినిమాను తొలగించదు.</p>
+<p>వాల్యూమ్ పెంచు, త్వరగా రెండుసార్లు నొక్కితే, ప్రివ్యూ నుంచి ప్రారంభిస్తుంది. రికార్డింగ్ సమయంలో అదే రెండు నొక్కులు విరామం పెడతాయి లేదా కొనసాగిస్తాయి. సినిమాను ఆపి ముగించడానికి వాల్యూమ్ పెంచును నొక్కి పట్టుకోండి. వాల్యూమ్ పెంచును పట్టుకోవడం రికార్డింగ్‌ను ప్రారంభించదు.</p>
+<p>నోటిఫికేషన్ విరామం పెట్టగలదు, కొనసాగించగలదు, ఆపగలదు, మరియు అది యాప్‌ను తెరుస్తుంది.</p>
+<h2 id="_2">సింక్ గుర్తు</h2>
+<p>ఒక రికార్డింగ్ బీప్ మరియు తెల్లని మెరుపుతో మొదలవుతుంది. ఇదే సింక్ గుర్తు. కొనసాగించినప్పుడు అది మళ్లీ రాదు.</p>
+<p>సినిమా మొదలైన తర్వాత బీప్ ఫోన్ స్పీకర్ నుంచి ఒకసారి వినిపిస్తుంది. విరామం, కొనసాగింపు, లెన్స్ మార్పు దాన్ని మళ్లీ వాయించవు. తెల్లని మెరుపు తెర. అది సేవ్ చేసిన సినిమాలో భాగం కాదు. కెమెరాకు టార్చ్ ఉంటే అది అదే క్షణంలో వెలుగుతుంది, ఆ వెలుగు సినిమాలో గీయబడదు.</p>
+<h2 id="_3">జూమ్</h2>
+<p>జూమ్ చేయడానికి రెండు వేళ్లతో చిటికెడు వేయండి. వాల్యూమ్ పెంచు యొక్క చిన్న నొక్కు లోపలికి జూమ్ చేస్తుంది. వాల్యూమ్ తగ్గించు యొక్క చిన్న నొక్కు బయటికి జూమ్ చేస్తుంది. వాల్యూమ్ తగ్గించును రెండుసార్లు నొక్కితే ఏమీ జరగదు. విస్తరించని రెండు వేళ్లు ఏమీ చేయవు.</p>
+<p>ఓవర్‌లే ప్రస్తుత జూమ్‌ను ఒక పట్టీగా చూపిస్తుంది. పట్టీని లాగడం ఏమీ చేయదు. -- వేగవంతమైన జూమ్ అవుట్, - నెమ్మదైన జూమ్ అవుట్, + నెమ్మదైన జూమ్ ఇన్, ++ వేగవంతమైన జూమ్ ఇన్.</p>
+<p>జూమ్ ఫోన్ యొక్క ఇతర వెనుక లెన్సులను చేరగలదు. ఎడమ అంచున చిన్న వృత్తం వెడల్పైన లెన్స్ అని అర్థం. కుడి అంచున వృత్తం పొడవైన లెన్స్ అని అర్థం. వృత్తం కొన్ని సెకన్ల తర్వాత మసకబారుతుంది, ఆ పరిమితి వద్ద మీరు తర్వాత చిటికెడు వేసినప్పుడు తిరిగి వస్తుంది. అది బటన్ కాదు, సేవ్ చేసిన సినిమాలో భాగం కాదు.</p>
+<h2 id="_4">కెమెరా మార్చు</h2>
+<p>వెనుక కెమెరా డిఫాల్ట్. వెనుక కెమెరాలో ఓవర్‌లే బటన్ ముందు అని చెబుతుంది. ముందు కెమెరాలో అది వెనుక అని చెబుతుంది. ఆ నొక్కు దిశను మారుస్తుంది. ఫోన్‌కు ప్రధాన వెనుక లెన్స్ కంటే ఎక్కువ ఉంటే ఆ లెన్సులు దాని కింద సొంత చిన్న బటన్లు. సెట్టింగ్‌లు ముందు కెమెరాను కూడా ఎంచుకోగలవు.</p>
+<p>చివరి చిటికెడు దిశలో మెరుగైన లెన్స్ వైపు మారడానికి మూడు వేళ్లతో, తక్కువ కదలికతో, రెండుసార్లు నొక్కండి. ఓవర్‌లేపై కూడా లెన్స్‌ను ఎంచుకోవచ్చు.</p>
+<p>సినిమా రాయబడుతున్నప్పుడు ప్రస్తుత లెన్స్‌పై డిజిటల్ జూమ్ పనిచేస్తుంది. దిశ మార్పు, లేదా ప్రస్తుత క్యాప్చర్ లోపల ఉండలేని లెన్స్ మార్పు, ఫ్రేమ్‌లు రాయబడుతున్నప్పుడు సెట్టింగ్‌ల నుంచి తిరస్కరించబడుతుంది. మూడు వేళ్ల మార్పు మరియు ఓవర్‌లే లెన్స్ నియంత్రణ ఇంకా పనిచేస్తాయి: అవి చిన్న ఖాళీ నిశ్శబ్ద విరామాన్ని చేర్చి, మారి, కొనసాగిస్తాయి.</p>
+<h2 id="_5">విరామం</h2>
+<p>విరామం సినిమా గడియారాన్ని కొనసాగనిస్తుంది. ఫైల్‌లో విరామం పెట్టిన భాగం ఖాళీగా మరియు నిశ్శబ్దంగా ఉంటుంది. కొనసాగింపు శబ్దాన్ని వాయించదు.</p>
+<p>మీరు లక్ష్యం పెట్టడానికి విరామ సమయంలో ఫోన్ ప్రివ్యూ ప్రత్యక్షంగా ఉంటుంది. ఒక తెరను ఖాళీ చేయడానికి సెట్టింగ్‌లలో “విరామ సమయంలో చిత్రాన్ని ఖాళీ చేయి”ని ఆన్ చేయండి. ఎలాగైనా ప్రతి విరామంలో ఫైల్ ఖాళీగా ఉంటుంది.</p>
+<p>ఆ సెట్టింగ్ ఆఫ్‌లో ఉంటే ఫోన్ మరియు ప్రత్యేక కెమెరా తెర ప్రత్యక్షంగా ఉంటాయి. ఆన్‌లో ఉంటే ప్రత్యేక కెమెరా తెర ఖాళీ అవుతుంది, ఫోన్ ప్రత్యక్షంగా ఉంటుంది. ఆన్‌లో ఉండి ప్రత్యేక కెమెరా తెర లేకపోతే ఫోన్ ఖాళీ అవుతుంది. ఫోన్ కాపీ మాత్రమే అయిన టీవీ ఆ ఖాళీ ఫోన్‌ను చూపిస్తుంది.</p>
+<h2 id="_6">సెట్టింగ్‌లు</h2>
+<p>ఓవర్‌లే నుంచి సెట్టింగ్‌లను తెరవండి.</p>
+<p>ల్యాండ్‌స్కేప్ లాక్ డిఫాల్ట్, కాబట్టి ప్రివ్యూ ల్యాండ్‌స్కేప్‌లో ఉంటుంది. ఫోన్‌ను పట్టుకునే విధానాన్ని అనుసరించడానికి దాన్ని ఆఫ్ చేయండి.</p>
+<p>ఆడియో రికార్డు ఆన్‌లో ఉంది. మీరు మైక్రోఫోన్‌ను తిరస్కరిస్తే Camera Cast సినిమాను రికార్డు చేసి ఒకసారి హెచ్చరిస్తుంది. సినిమాలో ఇంకా ఆడియో ట్రాక్ ఉంది. ఆ ట్రాక్ బీప్ తప్ప నిశ్శబ్దం.</p>
+<p>సింక్ గుర్తు కోసం వాల్యూమ్ పెంచు ఆన్‌లో ఉంది. సంగీత వాల్యూమ్ 70 శాతం కంటే తక్కువగా ఉంటే Camera Cast బీప్ కోసం దాన్ని 70 శాతానికి పెంచి, తర్వాత మునుపటి వాల్యూమ్‌ను తిరిగి పెడుతుంది.</p>
+<p>రికార్డింగ్ పరిమాణం క్రియాశీల కెమెరా రికార్డు చేయగల అతి పెద్ద పరిమాణం వద్ద మొదలవుతుంది. మీరు తక్కువ పైకప్పును ఎంచుకోవచ్చు. సినిమా టీవీకి స్కేల్ చేయబడదు.</p>
+<p>విరామ సమయంలో చిత్రాన్ని ఖాళీ చేయి ఆఫ్‌లో ఉంది. ప్రివ్యూను టీవీకి సరిపోల్చు ఆఫ్‌లో ఉంది. ప్రత్యేక కెమెరా చిత్రం కనిపిస్తున్నప్పుడు ప్రివ్యూ రిజల్యూషన్‌ను తగ్గించడానికి దాన్ని ఆన్ చేయండి. అది చిత్రం ఆకారాన్ని మార్చదు, సేవ్ చేసిన సినిమాను మార్చదు. ప్రత్యేక కెమెరా చిత్రం లేకపోతే అది ప్రివ్యూకు ఏమీ చేయదు.</p>
+<p>చిత్రం రికార్డు అవుతున్న ఫ్రేమ్‌తో సరిపోతుంది. సెట్టింగ్‌లు ఆ ఫ్రేమ్‌ను 4:3కి మార్చవు.</p>
+<p>ప్రివ్యూ మరియు రికార్డింగ్ సమయంలో తెర ఆన్‌లో ఉంటుంది.</p>
+<p>పూర్తి తెర ఆఫ్‌లో ఉంది. దాన్ని ఆన్ చేస్తే చిత్రం మొత్తం తెరను తన అంచులుగా వాడుతుంది, ఇంకా రికార్డు అయిన ఫ్రేమ్ ఆకారంలో, ఏదీ కత్తిరించబడదు. నియంత్రణలు అప్పుడు చిత్రంపై ఉంటాయి, మీరు రెండుసార్లు నొక్కే వరకు దాచబడి ఉంటాయి. నియంత్రణలు తెరిచినప్పుడు ఫోన్ చిత్రం కుదించబడదు.</p>
+<p>నియంత్రణలను దాచు ఆన్‌లో ఉంది. పూర్తి తెర ఆన్‌లో ఉన్నప్పుడు అవి 5 సెకన్ల తర్వాత దాచబడతాయి. ఆ సెకన్ల సంఖ్యను మార్చవచ్చు. నియంత్రణలను దాచడం ఆఫ్ చేస్తే, పూర్తి తెరలో మీరు రెండుసార్లు నొక్కే వరకు ప్యానెల్ ఉంటుంది. ఒక నియంత్రణను తాకితే టైమర్ మళ్లీ మొదలవుతుంది. పూర్తి తెర ఆఫ్‌లో ఉంటే నియంత్రణలు పట్టీలో ఉంటాయి, దాచబడవు.</p>
+<h2 id="_7">సహాయం</h2>
+<p>సహాయం చిట్కాల జాబితా. ఆ ఒక్క వాక్యం చదవడానికి ఒక చిట్కాను నొక్కండి. ఒక బటన్ ఈ మాన్యువల్‌ను తెరుస్తుంది. సహాయం రికార్డింగ్‌ను ప్రారంభించదు లేదా ఆపదు.</p>
+<h2 id="_8">టీవీపై</h2>
+<p>Camera Cast మరో తెరపై కెమెరాను చూపగలదు. ఆ తెర కలిపినప్పుడు లేదా తీసివేసినప్పుడు రికార్డింగ్ ఆగదు లేదా విరామం పెట్టబడదు. బీప్ ఇంకా ఫోన్ స్పీకర్ నుంచి వినిపిస్తుంది. అది టీవీకి పంపబడదు.</p>
+<p>ఒక కేబుల్‌ను అమర్చండి. Android ఆ తెరకు దాని సొంత చిత్రం ఇస్తే, టీవీ ప్రత్యక్ష కెమెరాను రికార్డు అయిన ఫ్రేమ్ ఆకారంలో చూపిస్తుంది, పై కుడివైపు లంగరు వేయబడి, ఏదీ కత్తిరించబడదు. ఆ చిత్రంలో నియంత్రణలు, లెన్స్ వృత్తాలు, నారింజ చుక్క, తెల్లని మెరుపు లేవు. ఫోన్ ఇంకా ప్రత్యక్ష కెమెరాను చూపిస్తుంది. నియంత్రణలు తెరిచినప్పుడు ఫోన్ చిత్రం కుదించబడదు. తెర నింపడానికి టీవీ చిత్రం కత్తిరించబడదు.</p>
+<p>ఓవర్‌లే టీవీ ఏం చేస్తోందో చెబుతుంది:</p>
+<ul>
+<li>ఈ ఫోన్ తెరే చిత్రం. అదనపు తెర ఏదీ కెమెరాను చూపడం లేదు.</li>
+<li>మరో తెర కెమెరాను చూపిస్తుంది. టీవీకి సొంత కెమెరా చిత్రం ఉంది.</li>
+<li>టీవీ ఈ ఫోన్ కాపీ. వైర్‌లెస్ డిస్‌ప్లే ఫోన్‌ను అద్దం చేస్తుంది, నియంత్రణలతో సహా.</li>
+<li>ఈ కేబుల్ ప్రత్యేక కెమెరా చిత్రాన్ని చూపడం లేదు. బయటి తెర కలిపి ఉంది, కానీ Android దానికి ప్రత్యేక కెమెరా చిత్రం ఇవ్వడం లేదు, లేదా ఆ చిత్రాన్ని చూపలేకపోయింది.</li>
+</ul>
+<p>ఓవర్‌లేపై Cast వైర్‌లెస్ డిస్‌ప్లే లేదా Cast సిస్టమ్ సెట్టింగ్‌లను తెరుస్తుంది. ఇది Cast, HDMI, ప్రదర్శనకు ప్రవేశం. చిత్రాన్ని చూపడానికి మరో మార్గాన్ని అది చేర్చదు. ఆ సెట్టింగ్ తెర ఫోన్‌పై లేకపోతే స్థితి ఫోన్ తెర వాక్యంపైనే ఉంటుంది.</p>
+<h2 id="_9">గురించి</h2>
+<p>Camera Cast కెమెరాను రికార్డు చేస్తుంది, బటన్ల చిత్రాన్ని కాదు. సహాయం చిన్న చిట్కాల జాబితా. గురించి యాప్ పేరు, వెర్షన్, లైసెన్సులు, ఈ మాన్యువల్ తెరిచే మార్గం చూపిస్తుంది. మూసివేయి ఈ మాన్యువల్‌ను వదిలివేస్తుంది.</p>
+<p>చూపించే పేరు Camera Cast. ఈ కాపీ తెలుగులో ఉంది.</p>
+</body>
+</html>

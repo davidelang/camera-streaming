@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="jv">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast nampilake kamera ponsel. Gambar iku pigura sing lagi direkam. Wangun kuwi tetep, dipasang ing ndhuwur lan tengen, lan ora ana sing dikethok. Yen layar kebak dipateni, kontrol tetep ana ing pita sing isih, ing sisih kiwa nalika landscape lan ing pinggir ngisor nalika portrait, ing siji kolom. Kontrol wis katon, lan tutul kaping pindho ora ndhelikake. Layar kebak nganggo kabeh layar minangka pinggir. Gambar ora dikethok. Kontrol manggon ing siji kolom ing sadhuwure. Kontrol tetep didhelikake nganti sampeyan nutul kaping pindho, banjur didhelikake maneh sawise wektu ing Setelan. Gambar ponsel ora ciyut nalika kontrol dibukak. Siji rekaman iku siji film ing Movies / Camera Cast.</p>
+<h2 id="rekam-lan-mandheg">Rekam lan mandheg</h2>
+<p>Yen layar kebak dipateni, kontrol wis ana ing pita kosong. Yen layar kebak diuripake, tutul pratinjau kaping pindho kanggo nuduhake utawa ndhelikake kontrol. Bunder kebak miwiti film saka pratinjau lan nerusake sawise jeda. Sajrone rekaman tombol kuwi dadi rong garis, lan nggawe jeda. Kothak ngrampungake film lan tetep ana ing pratinjau. Rekaman sabanjure miwiti film anyar.</p>
+<p>Titik oranye cilik ing kiwa ndhuwur gambar ponsel murup nalika ngrekam, kalebu nalika dijeda, nalika layar kamera kapisah ditampilake, lan nalika cast utawa kabel nggambarake ponsel iki lan Camera Cast ana ing ngarep. Titik ora murup yen sampeyan mung ngarahake. Titik ora ana ing layar kamera kapisah, lan ora ana ing film.</p>
+<p>Metu nyimpen film sing isih mbukak, banjur ninggalake apl. Saka pratinjau, Metu ninggalake lan ora mbusak film.</p>
+<p>Volume munggah, dipencet cepet kaping pindho, miwiti saka pratinjau. Nalika ngrekam, pencet kaping pindho kuwi nggawe jeda utawa nerusake. Tahan Volume munggah kanggo mandheg lan ngrampungake film. Nahan Volume munggah ora miwiti rekaman.</p>
+<p>Notifikasi bisa nggawe jeda, nerusake, lan mandheg, lan mbukak apl.</p>
+<h2 id="tandha-selaras">Tandha selaras</h2>
+<p>Rekaman diwiwiti kanthi swara ciyut lan kilat putih. Iki tandha selaras. Swara kuwi ora diulang nalika nerusake.</p>
+<p>Swara ciyut muni sapisan saka speaker ponsel sawise film diwiwiti. Jeda, nerusake, lan ganti lensa ora muter maneh. Kilat putih iku layar. Kilat dudu bagéan film sing disimpen. Yen kamera duwe senter, senter murup ing wektu sing padha, lan cahya kuwi ora digambar ing film.</p>
+<h2 id="zoom">Zoom</h2>
+<p>Jiwit nganggo driji loro kanggo ngezum. Pencet cendhak Volume munggah ngezum mlebu. Pencet cendhak Volume mudhun ngezum metu. Volume mudhun sing dipencet kaping pindho ora nindakake apa-apa. Driji loro sing ora mbukak ora nindakake apa-apa.</p>
+<p>Overlay nuduhake zum saiki minangka garis. Nyeret garis kuwi ora nindakake apa-apa. -- zum metu cepet, - zum metu alon, + zum mlebu alon, lan ++ zum mlebu cepet.</p>
+<p>Zum bisa tekan lensa mburi liyane ing ponsel. Bunder cilik ing pinggir kiwa tegese lensa luwih amba. Bunder ing pinggir tengen tegese lensa luwih dawa. Bunder kuwi ilang sawise sawetara detik lan bali nalika sampeyan njiwit maneh ing wates kuwi. Iku dudu tombol, lan dudu bagéan film sing disimpen.</p>
+<h2 id="ganti-kamera">Ganti kamera</h2>
+<p>Kamera mburi iku gawan. Ing kamera mburi tombol overlay tulisane Ngarep. Ing kamera ngarep tulisane Mburi. Tutul kuwi ngganti arah. Yen ponsel duwe luwih saka lensa mburi utama, lensa kuwi dadi tombol cendhak dhewe ing ngisore. Setelan uga bisa milih kamera ngarep.</p>
+<p>Tutul kaping pindho nganggo driji telu, obahe sithik, kanggo pindhah menyang lensa sing luwih cocog miturut arah jiwit pungkasan. Sampeyan uga bisa milih lensa ing overlay.</p>
+<p>Zum digital ing lensa saiki tetep mlaku nalika film lagi ditulis. Ganti arah, utawa ganti lensa sing ora bisa tetep ing jepretan saiki, ditolak saka Setelan nalika pigura lagi ditulis. Ganti driji telu lan kontrol lensa overlay isih mlaku: masang rentang kosong bisu sing cendhak, ganti, banjur nerusake.</p>
+<h2 id="jeda">Jeda</h2>
+<p>Jeda njaga jam film tetep mlaku. Bagéan sing dijeda ing berkas kosong lan bisu. Nerusake ora muter swara.</p>
+<p>Pratinjau ponsel tetep urip nalika jeda supaya sampeyan bisa ngarahake. Uripake “Kosongake gambar nalika dijeda” ing Setelan kanggo ngosongake layar. Berkas kosong sajrone saben jeda, cara apa wae.</p>
+<p>Yen setelan kuwi dipateni, ponsel lan layar kamera kapisah loro-lorone tetep urip. Yen diuripake, layar kamera kapisah dadi kosong lan ponsel tetep urip. Yen diuripake lan ora ana layar kamera kapisah, ponsel dadi kosong. TV sing mung salinan ponsel nuduhake ponsel kosong kuwi.</p>
+<h2 id="setelan">Setelan</h2>
+<p>Bukak Setelan saka overlay.</p>
+<p>Kunci landscape iku gawan, mula pratinjau tetep landscape. Pateni supaya nuruti cara sampeyan nyekel ponsel.</p>
+<p>Rekam audio urip. Yen sampeyan nolak mikropon, Camera Cast tetep ngrekam film lan ngelingake sapisan. Film isih duwe trek audio. Trek kuwi bisu kajaba swara ciyut.</p>
+<p>Undhakake volume kanggo tandha selaras urip. Yen volume musik sangisore 70 persen, Camera Cast ngundhakake dadi 70 persen kanggo swara ciyut banjur mbalekake volume sadurunge.</p>
+<p>Ukuran rekaman diwiwiti saka ukuran paling dhuwur sing bisa direkam kamera aktif. Sampeyan bisa milih wates sing luwih cendhek. Film ora diukur supaya pas karo TV.</p>
+<p>Kosongake gambar nalika dijeda dipateni. Cocogake pratinjau karo TV dipateni. Uripake kuwi kanggo ngedhunake resolusi pratinjau nalika gambar kamera kapisah ditampilake. Iku ora ngganti wangun gambar, lan ora ngganti film sing disimpen. Yen ora ana gambar kamera kapisah, setelan kuwi ora nindakake apa-apa ing pratinjau.</p>
+<p>Gambar cocog karo pigura sing lagi direkam. Setelan ora ngganti pigura kuwi dadi 4:3.</p>
+<p>Layar tetep urip sajrone pratinjau lan rekaman.</p>
+<p>Layar kebak dipateni. Uripake, gambar nganggo kabeh layar minangka pinggire, tetep wangun pigura sing direkam, ora ana sing dikethok. Kontrol banjur manggon ing sadhuwure gambar, didhelikake nganti sampeyan nutul kaping pindho. Gambar ponsel ora ciyut nalika kontrol dibukak.</p>
+<p>Dhelikake kontrol urip. Yen layar kebak diuripake, kontrol didhelikake sawise 5 detik. Sampeyan bisa ngganti cacah detik kuwi. Pateni dhelikake kontrol lan, ing layar kebak, panel tetep nganti sampeyan nutul kaping pindho. Nyentuh kontrol miwiti timer maneh. Yen layar kebak dipateni, kontrol tetep ana ing pita lan ora didhelikake.</p>
+<h2 id="pitulung">Pitulung</h2>
+<p>Pitulung iku dhaptar tips. Tutul tip kanggo maca ukara siji kuwi. Siji tombol mbukak manual iki. Pitulung ora miwiti utawa mungkasi rekaman.</p>
+<h2 id="ing-tv">Ing TV</h2>
+<p>Camera Cast bisa nampilake kamera ing layar liya. Rekaman ora mandheg utawa jeda nalika layar kuwi disambungake utawa dicopot. Swara ciyut tetep muni saka speaker ponsel. Swara ora dikirim menyang TV.</p>
+<p>Colokake kabel. Yen Android menehi layar kuwi gambar dhewe, TV nuduhake kamera urip ing wangun pigura sing direkam, dipasang ing ndhuwur-tengen, ora ana sing dikethok. Gambar kuwi ora ana kontrol, ora ana bunder lensa, ora ana titik oranye, lan ora ana kilat putih. Ponsel tetep nuduhake kamera urip. Gambar ponsel ora ciyut nalika kontrol dibukak. Gambar TV ora dikethok supaya kebak layar.</p>
+<p>Overlay nerangake apa sing ditindakake TV:</p>
+<ul>
+<li>Layar ponsel iki yaiku gambar. Ora ana layar tambahan sing nampilake kamera.</li>
+<li>Layar liya nampilake kamera. TV duwe gambar kamera dhewe.</li>
+<li>TV iku salinan ponsel iki. Layar nirkabel nggambarake ponsel, kalebu kontrol.</li>
+<li>Kabel iki ora nampilake gambar kamera kapisah. Layar njaba kasambung, nanging Android ora menehi gambar kamera kapisah, utawa gambar kuwi ora bisa ditampilake.</li>
+</ul>
+<p>Cast, ing overlay, mbukak setelan sistem layar nirkabel utawa Cast. Iku lawang mlebu kanggo Cast, HDMI, lan presentasi. Iku ora nambah cara liya kanggo nampilake gambar. Yen layar setelan kuwi ora ana ing ponsel, status tetep ing ukara layar ponsel.</p>
+<h2 id="babagan">Babagan</h2>
+<p>Camera Cast ngrekam kamera, dudu gambar tombol. Pitulung iku dhaptar tips cendhak. Babagan nuduhake jeneng apl, versi, lisensi, lan cara mbukak manual iki. Tutup ninggalake manual iki.</p>
+<p>Jeneng tampilan yaiku Camera Cast. Salinan iki nganggo basa Jawa.</p>
+</body>
+</html>

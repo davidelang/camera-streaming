@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast waxay muujisaa kamaradda telefoonka. Sawirku waa qaabka la duubayo. Wuxuu hayaa qaabkaas, wuxuu ku xiran yahay kore iyo midig, waxna lama jarin. Marka shaashadda buuxda dansan tahay, kontaroolada waxay ku jiraan suunka hadhay, bidix marka jiif ah iyo geeska hoose marka toosan, hal tiir. Horaa loo arkaa, laba jeer taabashaduna ma qarinayso. Shaashadda buuxda waxay u isticmaashaa shaashadda oo dhan geeso ahaan. Sawirka ma jarayso. Kontaroolada waxay ku fadhiyaan hal tiir korkiisa. Way qarsoon yihiin ilaa aad laba jeer taabato, ka dibna mar kale way qariyaan waqtiga ku jira Dejinta ka dib. Sawirka telefoonka ma yaraado marka kontaroolada la furo. Hal duubis waa hal filim oo ku jira Movies / Camera Cast.</p>
+<h2 id="duub-oo-jooji">Duub oo jooji</h2>
+<p>Marka shaashadda buuxda dansan tahay, kontaroolada horay ayay ugu jiraan suunka madhan. Marka shaashadda buuxda shidan tahay, laba jeer taabo horudhaca si aad u muujiso ama u qariso kontaroolada. Goobaabka buuxa wuxuu filim ka bilaabaa horudhaca wuxuuna sii wadaa hakad ka dib. Inta la duubayo badhanku waa laba xariiq, wuxuuna hakadaa. Afargeesku wuxuu dhammeeyaa filimka wuxuuna ku sii nagaa horudhaca. Duubista xigta waxay bilaabaysaa filim cusub.</p>
+<p>Dhibic yar oo oranji ah oo ku taal kore bidix ee sawirka telefoonka ayaa ifaysa inta la duubayo, oo ay ku jirto hakadka, inta shaashad kamarad gaar ah la muujinayo, iyo inta cast ama fiilo ay telefoonkan muraayadeynayaan Camera Castna hore ku yaal. Ma ifayso marka aad uun beegayso. Kuma jirto shaashad kamarad gaar ah, filimkana kuma jirto.</p>
+<p>Ka bix wuxuu kaydiyaa filimka furan, ka dibna wuxuu ka baxaa abka. Horudhaca, Ka bix wuu baxaa mana tirtirayo filim.</p>
+<p>Codka sare, laba jeer si dhakhso ah loo riixo, wuxuu ka bilaabmaa horudhaca. Inta la duubayo riixitaankaas labaad wuxuu hakadaa ama wuu sii wadaa. Qabo Codka sare si aad u joojiso oo aad u dhammaystirto filimka. Qabashada Codka sare ma bilaabayso duubis.</p>
+<p>Ogeysiisku wuu hakadi karaa, wuu sii wadi karaa, wuuna joojin karaa, wuxuuna furaa abka.</p>
+<h2 id="calaamadda-isku-xirka">Calaamadda isku-xirka</h2>
+<p>Duubistu waxay ku bilaabataa chirp iyo iftiin cad. Tani waa calaamadda isku-xirka. Marka la sii wado dib looma celinayo.</p>
+<p>Chirp-ku hal mar ayuu ka dhawaaqaa sameecadda telefoonka ka dib marka filimku bilaabmo. Hakadka, sii wadista, iyo beddelka lens-ka mar kale ma dhawaaqayaan. Iftiinka cad waa shaashadda. Ma aha qayb ka mid ah filimka la kaydiyay. Haddii kamaraddu ay leedahay toosh, wuxuu iftiimaa isla daqiiqadda, iftiinkaasna filimka looma sawiro.</p>
+<h2 id="weeynayn">Weeynayn</h2>
+<p>Laba farood ku qanji si aad u weynayso. Riixitaan gaaban oo Codka sare ah ayaa gudaha u weynaynaya. Riixitaan gaaban oo Codka hoose ah ayaa dibadda u weynaynaya. Codka hoose oo laba jeer la riixo waxba ma sameeyo. Laba farood oo aan kala fursan waxba ma sameeyaan.</p>
+<p>Daboolku wuxuu weynaynta hadda muujiyaa sida xariiq. Jiidista xariiqdaas waxba ma sameyso. -- waa weynayn dibadeed degdeg ah, - waa weynayn dibadeed gaabis ah, + waa weynayn gudaha ah oo gaabis ah, ++ waa weynayn gudaha ah oo degdeg ah.</p>
+<p>Weynayntu waxay gaari kartaa lensyada kale ee dambe ee telefoonka. Goobaab yar oo ku yaal geeska bidix macnaheedu waa lens ballaaran. Goobaabka ku yaal geeska midig macnaheedu waa lens dheer. Goobaabku wuu libdhaa ilbiriqsiyo yar ka dib wuxuuna soo noqdaa marka xigta ee aad xadkaas ku qanjiso. Ma aha badhan, mana aha qayb ka mid ah filimka la kaydiyay.</p>
+<h2 id="beddel-kamaradda">Beddel kamaradda</h2>
+<p>Kamaradda dambe waa tan caadiga ah. Kamaradda dambe badhanka daboolka wuxuu leeyahay Hore. Kamaradda hore wuxuu leeyahay Dambe. Taabashadaas waxay beddeshaa jihada. Marka telefoonku leeyahay wax ka badan lenska dambe ee weyn, lensyadaas waa badhanno gaagaaban oo iyaga u gaar ah oo hoostiisa ku yaal. Dejinta ayaa sidoo kale dooran karta kamaradda hore.</p>
+<p>Laba jeer ku taabo saddex farood, dhaqdhaqaaq yar, si aad ugu beddesho lenska ka wanaagsan jihada qanjinta ugu dambeysa. Waxaad sidoo kale lens ka dooran kartaa daboolka.</p>
+<p>Weynaynta dijitaalka ah ee lenska hadda waxay shaqaysaa inta filimka la qorayo. Beddelka jihada, ama beddelka lens aan ku sii jiri karin duubista hadda, waa la diidaa Dejinta inta qaababka la qorayo. Beddelka saddexda farood iyo xakamaynta lenska ee daboolka weli way shaqeeyaan: waxay geliyaan muddo gaaban oo madhan oo aamusan, way beddelaan, wayna sii wadaan.</p>
+<h2 id="hakad">Hakad</h2>
+<p>Hakadku wuxuu ilaaliyaa saacadda filimka oo socota. Qaybta la hakiyay ee faylka waa madhan oo aamusan. Sii wadistu ma dhawaaqayso.</p>
+<p>Horudhaca telefoonka wuu nool yahay inta hakadka si aad u beegi karto. Daar “Sawirka madhan ka dhig inta la hakiyay” Dejinta si aad shaashad u madhmayso. Faylku waa madhan hakad kasta, si kasta oo ay u dhacdo.</p>
+<p>Marka dejintaas dansan tahay, telefoonka iyo shaashadda kamaradda gaarka ah labaduba way nool yihiin. Marka la shido, shaashadda kamaradda gaarka ah way madhmaysaa telefoonkuna wuu nool yahay. Marka la shido oo aanay jirin shaashad kamarad gaar ah, telefoonku wuu madhmaa. TV oo ah nuqul telefoonka kaliya ayaa muujisa telefoonkaas madhan.</p>
+<h2 id="dejinta">Dejinta</h2>
+<p>Ka fur Dejinta daboolka.</p>
+<p>Qufulka jiifka ayaa caadi ah, sidaas darteed horudhacu wuu jiifaa. Dami si uu u raaco sida aad telefoonka u haysato.</p>
+<p>Duubista codka waa shidan tahay. Haddii aad diiddo makarafoonka, Camera Cast weli waxay duubtaa filimka waxayna kugu digtaa hal mar. Filimku weli wuxuu leeyahay raad cod. Raadkaas waa aamusan marka laga reebo chirp.</p>
+<p>Kor u qaadista codka calaamadda isku-xirka waa shidan tahay. Marka codka muusiga uu ka hooseeyo 70 boqolkiiba, Camera Cast waxay u qaaddaa 70 boqolkiiba chirp-ka ka dibna waxay soo celisaa codkii hore.</p>
+<p>Cabbirka duubista wuxuu ka bilaabmaa cabbirka ugu sarreeya ee kamaradda firfircoon duubi karto. Waxaad dooran kartaa xad hoose. Filimka looma cabbiro TV.</p>
+<p>Sawirka madhan ka dhig inta la hakiyay waa dansan yahay. Horudhaca la waafaji TV waa dansan yahay. Shid si aad u hoos u dhigto xallinta horudhaca inta sawir kamarad gaar ah la muujinayo. Qaabka sawirka ma beddesho, filimka la kaydiyayna ma beddesho. Haddii aanay jirin sawir kamarad gaar ah, waxba kama qabto horudhaca.</p>
+<p>Sawirku wuxuu la mid yahay qaabka la duubayo. Dejintu qaabkaas uma beddesho 4:3.</p>
+<p>Shaashaddu way shidan tahay inta horudhaca iyo duubista.</p>
+<p>Shaashadda buuxda waa dansan tahay. Shid, sawirku wuxuu u isticmaalaa shaashadda oo dhan geeso ahaan, weli qaabka qaabka la duubay, waxna lama jarin. Kontaroolada markaas waxay ku fadhiyaan sawirka, wayna qarsoon yihiin ilaa aad laba jeer taabato. Sawirka telefoonka ma yaraado marka kontaroolada la furo.</p>
+<p>Qari kontaroolada waa shidan tahay. Marka shaashadda buuxda shidan tahay, waxay qariyaan 5 ilbiriqsi ka dib. Waxaad beddeli kartaa tiradaas ilbiriqsiyada. Dami qari kontaroolada, shaashadda buuxdana, guddigu wuu sii jiraa ilaa aad laba jeer taabato. Taabashada kontarool waxay dib u bilawdaa saacadda. Marka shaashadda buuxda dansan tahay, kontaroolada waxay ku sii jiraan suunka mana qariyaan.</p>
+<h2 id="caawimaad">Caawimaad</h2>
+<p>Caawimaaddu waa liis talooyin ah. Taabo talo si aad u akhriso jumladaas. Hal badhan ayaa furaya buuggan. Caawimaaddu ma bilaabayso mana joojinayso duubis.</p>
+<h2 id="tv-ga">TV-ga</h2>
+<p>Camera Cast waxay kamaradda ku muujin kartaa shaashad kale. Duubistu ma joogsato mana hakadato marka shaashadda la xiro ama laga saaro. Chirp-ku weli wuxuu ka dhawaaqaa sameecadda telefoonka. TV-ga looma diro.</p>
+<p>Ku xir fiilo. Haddii Android shaashaddaasi siiso sawir u gaar ah, TV-gu wuxuu muujiyaa kamaradda nool qaabka qaabka la duubay, oo ku xiran kore-midig, waxna lama jarin. Sawirkaas ma lahan kontarool, ma lahan goobaabyo lens, ma lahan dhibic oranji, mana lahan iftiin cad. Telefoonku weli wuxuu muujiyaa kamaradda nool. Sawirka telefoonka ma yaraado marka kontaroolada la furo. Sawirka TV-ga looma jaro si uu shaashadda u buuxiyo.</p>
+<p>Daboolku wuxuu sheegaa waxa TV-gu samaynayo:</p>
+<ul>
+<li>Shaashadda telefoonkan ayaa ah sawirka. Ma jiro shaashad dheeraad ah oo muujinaysa kamaradda.</li>
+<li>Shaashadda kale waxay muujinaysaa kamaradda. TV-gu wuxuu leeyahay sawir kamarad u gaar ah.</li>
+<li>TV-gu waa nuqul telefoonkan. Shaashad aan fiilo lahayn ayaa telefoonka muraayadaynaysa, oo ay ku jiraan kontaroolada.</li>
+<li>Fiiladan ma muujinayso sawir kamarad gaar ah. Shaashad dibadeed ayaa ku xiran, laakiin Android ma siinayso sawir kamarad gaar ah, ama sawirkaas lama muujin karin.</li>
+</ul>
+<p>Cast, daboolka, waxay furtaa dejinta nidaamka ee shaashadda aan fiilada lahayn ama Cast. Waa albaabka Cast, HDMI, iyo bandhigga. Ma ku darinayso hab kale oo sawirka loo muujiyo. Haddii shaashadda dejintaasi aanay ku jirin telefoonka, xaaladdu waxay ku sii nagaanaysaa jumlada shaashadda telefoonka.</p>
+<h2 id="ku-saabsan">Ku saabsan</h2>
+<p>Camera Cast waxay duubtaa kamaradda, ma aha sawirka badhannada. Caawimaaddu waa liis talooyin gaagaaban. Ku saabsan waxay muujisaa magaca abka, nooca, shatiyada, iyo hab loo furo buuggan. Xir waxay ka baxdaa buuggan.</p>
+<p>Magaca la muujiyo waa Camera Cast. Nuqulkan waa Soomaali.</p>
+</body>
+</html>

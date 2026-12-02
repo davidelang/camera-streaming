@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ku">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast kameraya telefonê nîşan dide. Wêne çarçoveya ku tê tomar kirin e. Ew wê şêweyê diparêze, li jor û rastê girêdayî ye, û tiştek nayê birrîn. Dema ekrana tije girtî be, kontrol di benda mayî de dimînin, di landscape de li çepê û di portrait de li kêleka jêr, di stûnekê de. Ew jixwe xuya ne, û du caran tikandin wan venaşêre. Ekrana tije tevahiya ekranê wek kevî bikar tîne. Ew wêneyî nabirrîne. Kontrol li ser wê di stûnekê de rûdinin. Ew veşartî dimînin heta ku hûn du caran bitikînin, paşê piştî dema di Mîhengan de dîsa vedişêrin. Wêneya telefonê dema kontrol vedibin piçûk nabe. Tomarkirinek fîlmek e di Movies / Camera Cast de.</p>
+<h2 id="tomar-bike-u-rawestine">Tomar bike û rawestîne</h2>
+<p>Dema ekrana tije girtî be, kontrol jixwe di benda vala de ne. Dema ekrana tije vekirî be, pêşdîtina du caran bitikîne da kontrolan nîşan bidî an veşêrî. Çembera tije ji pêşdîtina fîlmekê dest pê dike û piştî rawestandinê didomîne. Di dema tomarkirinê de ew bişkojka heman du xêz e, û radiwestîne. Çargoşe fîlmê bi dawî dike û li ser pêşdîtina dimîne. Tomarkirina din fîlmek nû dest pê dike.</p>
+<p>Xaleke pirteqalî ya biçûk li jor-çepê wêneya telefonê di dema tomarkirinê de vêdikeve, di nav de dema radiwestîne, dema ekranek kameraya cuda tê nîşandan, û dema cast an kablo vê telefonê neynik dike û Camera Cast li pêş e. Dema hûn tenê armanc dikin ew veneve. Ew ne li ser ekrana kameraya cuda ye, û ne di fîlmê de ye.</p>
+<p>Derketin fîlma vekirî tomar dike, paşê ji sepanê derdikeve. Ji pêşdîtina, Derketin derdikeve û fîlmekê jê nake.</p>
+<p>Dengê jor, du caran zû hat pêlêkirin, ji pêşdîtina dest pê dike. Di dema tomarkirinê de heman pêlêkirina ducar radiwestîne an didomîne. Dengê jor bigire da rawestînî û fîlmê bi dawî bikî. Girtina Dengê jor tomarkirinê dest pê nake.</p>
+<p>Agahdarî dikare rawestîne, bidomîne û rawestîne, û sepanê vedike.</p>
+<h2 id="nisana-hevdeme">Nîşana hevdemê</h2>
+<p>Tomarkirin bi çirpekê û birûskeke spî dest pê dike. Ev nîşana hevdemê ye. Di domandinê de nayê dubare kirin.</p>
+<p>Çirp piştî ku fîlm dest pê kir carekê ji bilêvkera telefonê dileystin. Rawestandin, domandin û guhartina lensê wê careke din naleyize. Birûska spî ekran e. Ew ne beşek fîlma tomarkirî ye. Heke kamerayê meşale hebe, ew di heman kêliyê de vêdikeve, û ew ronahî nakeve nav fîlmê.</p>
+<h2 id="zoom">Zoom</h2>
+<p>Bi du tiliyan bipelîne da zoom bikî. Pêlek kurt a Dengê jor zoom dike hundir. Pêlek kurt a Dengê jêr zoom dike derve. Dengê jêr ku du caran hat pêlêkirin tiştek nake. Du tilî ku venebin tiştek nakin.</p>
+<p>Rûpê zûma niha wek xêzek nîşan dide. Kişandina wê xêzê tiştek nake. -- zoom derve ya bilez e, - zoom derve ya hêdî ye, + zoom hundir a hêdî ye, û ++ zoom hundir a bilez e.</p>
+<p>Zoom dikare bigihîje lensên din ên paşiya telefonê. Çemberek biçûk li keviya çepê lensa firehtir dide zanîn. Çemberek li keviya rastê lensa dirêjtir dide zanîn. Çember piştî çend saniyeyan diçe û cara din ku hûn li wê sînorê bipelînin vedigere. Ew ne bişkojk e, û ne beşek fîlma tomarkirî ye.</p>
+<h2 id="kameraye-biguherine">Kamerayê biguherîne</h2>
+<p>Kameraya paşîn standard e. Li kameraya paşîn bişkojka rûpê dibêje Pêş. Li kameraya pêşîn dibêje Paş. Ew tikandin rû diguherîne. Dema telefon ji lensa paşîn a sereke zêdetir hebe, ew lens bişkojkên xwe yên kurt in di binê wê de. Mîheng jî dikarin kameraya pêşîn hilbijêrin.</p>
+<p>Bi sê tiliyan, bi tevger kêm, du caran bitikîne da ber bi lensa baştir di rêya pelandina dawî de biçî. Hûn dikarin li ser rûpê jî lensek hilbijêrin.</p>
+<p>Zoom a dîjîtal li ser lensa niha dema fîlm tê nivîsandin dixebite. Guherîna rû, an guherîna lensê ku nikare di girtina niha de bimîne, ji Mîhengan tê red kirin dema çarçove tên nivîsandin. Guherîna sê tiliyan û kontrola lensê ya rûpê hîn dixebitin: ew navberek kurt a vala û bêdeng dixin nav, diguherînin û didomînin.</p>
+<h2 id="rawestandin">Rawestandin</h2>
+<p>Rawestandin saeta fîlmê dihere dihêle. Beşa rawestandî ya pelê vala û bêdeng e. Domandin deng naleyize.</p>
+<p>Pêşdîtina telefonê di dema rawestandinê de zindî dimîne da hûn bikarin armanc bikin. Di Mîhengan de “Di dema rawestandinê de wêneyî vala bike” veke da ekranekê vala bikî. Pel di her rawestandinê de vala ye, bi her awayî.</p>
+<p>Dema ew mîheng girtî be, telefon û ekrana kameraya cuda her du zindî dimînin. Dema vekirî be, ekrana kameraya cuda vala dibe û telefon zindî dimîne. Dema vekirî be û ekrana kameraya cuda tune be, telefon vala dibe. Televîzyonek ku tenê kopiya telefonê ye wî telefonê vala nîşan dide.</p>
+<h2 id="miheng">Mîheng</h2>
+<p>Mîhengan ji rûpê veke.</p>
+<p>Qifla landscape standard e, lewra pêşdîtina landscape dimîne. Wê bigire da rêya ku hûn telefonê digirin bişopîne.</p>
+<p>Tomarkirina deng vekirî ye. Heke hûn mîkrofonê red bikin, Camera Cast dîsa fîlmê tomar dike û carekê hişyarî dide we. Fîlm dîsa rêçek deng heye. Ew rêç bêdeng e ji bilî çirpê.</p>
+<p>Bilindkirina deng ji bo nîşana hevdemê vekirî ye. Dema dengê muzîkê di bin 70 ji sedî de be, Camera Cast wê ji bo çirpê digihîne 70 ji sedî û paşê dengê berê vedigerîne.</p>
+<p>Mezinahiya tomarkirinê ji mezintirîn mezinahiya ku kameraya çalak dikare tomar bike dest pê dike. Hûn dikarin sînorek nizmtir hilbijêrin. Fîlm nayê pîvandin bo televîzyonê.</p>
+<p>Vala kirina wêneyî di dema rawestandinê de girtî ye. Lihevanîna pêşdîtina bi televîzyonê re girtî ye. Wê veke da çareseriya pêşdîtina kêm bikî dema wêneyek kameraya cuda tê nîşandan. Ew şêweya wêneyî naguherîne, û fîlma tomarkirî naguherîne. Dema wêneya kameraya cuda tune be, li ser pêşdîtina tiştek nake.</p>
+<p>Wêne bi çarçoveya ku tê tomar kirin re li hev tê. Mîheng wê çarçoveyê naguhere bo 4:3.</p>
+<p>Ekran di dema pêşdîtina û tomarkirinê de vekirî dimîne.</p>
+<p>Ekrana tije girtî ye. Wê veke û wêne tevahiya ekranê wek keviyên xwe bikar tîne, dîsa şêweya çarçoveya tomarkirî, bêyî ku tiştek were birrîn. Paşê kontrol li ser wêneyî rûdinin, heta du caran tikandinê veşartî. Wêneya telefonê dema kontrol vedibin piçûk nabe.</p>
+<p>Veşartina kontrolan vekirî ye. Dema ekrana tije vekirî be, ew piştî 5 saniyeyan vedişêrin. Hûn dikarin wê hejmara saniyeyan biguherînin. Veşartina kontrolan bigire û, di ekrana tije de, panel heta ku hûn du caran bitikînin dimîne. Dest danîna li ser kontrolekê demjimêr dîsa dest pê dike. Dema ekrana tije girtî be, kontrol di bendê de dimînin û venavişêrin.</p>
+<h2 id="alikari">Alîkarî</h2>
+<p>Alîkarî lîsteyek serişteyan e. Seriştekê bitikîne da wê hevokê bixwînî. Bişkojkek vê rêbernameyê vedike. Alîkarî tomarkirinê dest pê nake û ranawestîne.</p>
+<h2 id="li-ser-televizyone">Li ser televîzyonê</h2>
+<p>Camera Cast dikare kamerayê li ser ekranek din nîşan bide. Tomarkirin ranawestîne û rawestandinê nake dema ew ekran tê girêdan an tê rakirin. Çirp dîsa ji bilêvkera telefonê dileystin. Ew nayê şandin bo televîzyonê.</p>
+<p>Kabloyê têxe. Heke Android wê ekranê wêneyek xwe bide, televîzyon kameraya zindî di şêweya çarçoveya tomarkirî de nîşan dide, li jor-rastê girêdayî, bêyî ku tiştek were birrîn. Ew wêne kontrol, çemberên lensê, xala pirteqalî û birûska spî tune. Telefon dîsa kameraya zindî nîşan dide. Wêneya telefonê dema kontrol vedibin piçûk nabe. Wêneya televîzyonê nayê birrîn da ekranê tije bike.</p>
+<p>Rûpê dibêje televîzyon çi dike:</p>
+<ul>
+<li>Ekrana vê telefonê wêne ye. Ekranek zêde kamerayê nîşan nade.</li>
+<li>Ekrana din kamerayê nîşan dide. Televîzyonê wêneya kameraya xwe heye.</li>
+<li>Televîzyon kopiya vê telefonê ye. Dîmenderek bê têl telefonê neynik dike, kontrol jî tê de.</li>
+<li>Ev kablo wêneyek kameraya cuda nîşan nade. Ekranek derve girêdayî ye, lê Android wêneyek kameraya cuda nade wê, an ew wêne nehat nîşandan.</li>
+</ul>
+<p>Cast, li ser rûpê, mîhengên pergalê yên dîmendera bê têl an Cast vedike. Ew deriyê Cast, HDMI û pêşkêşiyê ye. Ew rêyek din a nîşandana wêneyî zêde nake. Heke ew ekrana mîhengan li ser telefonê tune be, rewş li ser hevoka ekrana telefonê dimîne.</p>
+<h2 id="derbare">Derbarê</h2>
+<p>Camera Cast kamerayê tomar dike, ne wêneya bişkojan. Alîkarî lîsteyek serişteyên kurt e. Derbarê navê sepanê, guherto, lîsans û rêyek vekirina vê rêbernameyê nîşan dide. Girtin vê rêbernameyê dihêle.</p>
+<p>Navê dîmenderê Camera Cast e. Ev kopî bi kurdîya kurmancî ye.</p>
+</body>
+</html>

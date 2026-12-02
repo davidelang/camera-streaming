@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ceb">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Ang Camera Cast nagpakita sa kamera sa telepono. Ang hulagway mao ang frame nga girekord. Gipabilin niini kana nga porma, giangkla sa ibabaw ug tuo, ug walay giputol. Kung ang tibuok nga screen gipalong, ang mga kontrol anaa sa nabilin nga banda, sa wala kung landscape ug sa ubos kung portrait, sa usa ka kolum. Makita na sila, ug ang doble nga tap dili magtago kanila. Ang tibuok nga screen naggamit sa tibuok screen isip mga ngilit. Dili kini magputol sa hulagway. Ang mga kontrol naglingkod sa usa ka kolum sa ibabaw niini. Nagpabilin silang gitago hangtod nga doble ka nga motap, unya magtago pag-usab human sa oras sa Mga setting. Ang hulagway sa telepono dili mogamay kung ablihan ang mga kontrol. Usa ka recording usa ka salida sa Movies / Camera Cast.</p>
+<h2 id="irekord-ug-undanga">Irekord ug undanga</h2>
+<p>Kung ang tibuok nga screen gipalong, anaa na ang mga kontrol sa walay sulod nga banda. Kung ang tibuok nga screen gi-on, i-tap ang preview kaduha aron ipakita o itago ang mga kontrol. Ang puno nga lingin nagsugod og salida gikan sa preview ug mopadayon human sa paghunong. Panahon sa recording kana nga buton duha ka bar, ug mohunong kini. Ang kuwadrado motapos sa salida ug magpabilin sa preview. Ang sunod nga record magsugod og bag-ong salida.</p>
+<p>Usa ka gamay nga orange nga tulbok sa ibabaw-wala sa hulagway sa telepono mosiga samtang nagrekord, lakip samtang mihunong, samtang lahi nga screen sa kamera ang gipakita, ug samtang ang cast o kable nag-mirror niini nga telepono ug ang Camera Cast anaa sa atubangan. Dili kini mosiga kung nagtumong ka lang. Wala kini sa lahi nga screen sa kamera, ug wala kini sa salida.</p>
+<p>Ang Gawas magluwas sa bukas nga salida, unya mobiya sa app. Gikan sa preview, ang Gawas mobiya ug dili magpapas og salida.</p>
+<p>Ang Volume pataas, pugngan kaduha dayon, magsugod gikan sa preview. Samtang nagrekord, kana nga doble nga pindot mohunong o mopadayon. Kupti ang Volume pataas aron undangon ug tapuson ang salida. Ang pagkupot sa Volume pataas dili magsugod og recording.</p>
+<p>Ang pahibalo makahunong, makapadayon, ug makundang, ug ablihan niini ang app.</p>
+<h2 id="marka-sa-pag-sync">Marka sa pag-sync</h2>
+<p>Ang recording magsugod sa usa ka chirp ug puti nga flash. Mao kini ang marka sa pag-sync. Dili kini masubli sa pagpadayon.</p>
+<p>Ang chirp motingog kausa gikan sa speaker sa telepono human nagsugod ang salida. Ang paghunong, pagpadayon, ug pagbalhin sa lente dili na mopatingog niini. Ang puti nga flash mao ang screen. Dili kini bahin sa natipig nga salida. Kung ang kamera adunay sulo, mosiga kini sa samang gutlo, ug kana nga kahayag dili iguhit sa salida.</p>
+<h2 id="pag-zoom">Pag-zoom</h2>
+<p>Pislita gamit ang duha ka tudlo aron mag-zoom. Ang mubo nga pindot sa Volume pataas mag-zoom pasulod. Ang mubo nga pindot sa Volume paubos mag-zoom pagawas. Ang Volume paubos nga gipindot kaduha walay buhaton. Duha ka tudlo nga dili magbulag walay buhaton.</p>
+<p>Ang overlay nagpakita sa kasamtangang zoom isip bar. Ang pagguyod niana nga bar walay buhaton. Ang -- paspas nga zoom pagawas, ang - hinay nga zoom pagawas, ang + hinay nga zoom pasulod, ug ang ++ paspas nga zoom pasulod.</p>
+<p>Ang zoom makaabot sa ubang likod nga lente sa telepono. Ang gamay nga lingin sa wala nga ngilit nagpasabot og mas lapad nga lente. Ang lingin sa tuo nga ngilit nagpasabot og mas taas nga lente. Ang lingin mahanaw human sa pipila ka segundo ug mobalik sa sunod nga higayon nga mopislit ka niana nga limit. Dili kini buton, ug dili kini bahin sa natipig nga salida.</p>
+<h2 id="ilisdi-ang-kamera">Ilisdi ang kamera</h2>
+<p>Ang likod nga kamera mao ang default. Sa likod nga kamera ang buton sa overlay nag-ingon Atubangan. Sa atubangan nga kamera nag-ingon kini Likod. Kana nga tap magbalhin sa atubangan. Kung ang telepono adunay labaw pa sa pangunang likod nga lente, kana nga mga lente kaugalingon nilang mubo nga mga buton sa ilawom niini. Ang Mga setting makapili usab sa atubangan nga kamera.</p>
+<p>Doble nga tap gamit ang tulo ka tudlo, gamay ra ang lihok, aron mobalhin padulong sa mas maayong lente sa kataposang direksyon sa pagpislit. Makapili ka usab og lente sa overlay.</p>
+<p>Ang digital nga zoom sa kasamtangang lente molihok samtang gisulat ang salida. Ang pagbalhin sa atubangan, o pagbalhin sa lente nga dili makapabilin sulod sa kasamtangang capture, isalikway gikan sa Mga setting samtang gisulat ang mga frame. Ang tulo-ka-tudlo nga switch ug ang kontrol sa lente sa overlay molihok gihapon: mosulod sila og mubo nga walay sulod nga hilom nga bahin, mobalhin, ug mopadayon.</p>
+<h2 id="paghunong">Paghunong</h2>
+<p>Ang paghunong nagpadayon sa orasan sa salida. Ang nahunong nga bahin sa file walay sulod ug hilom. Ang pagpadayon dili mopatingog.</p>
+<p>Ang preview sa telepono magpabiling buhi panahon sa paghunong aron makatumong ka. I-on ang “Blankoha ang hulagway samtang mihunong” sa Mga setting aron i-blank ang usa ka screen. Ang file walay sulod sa matag paghunong bisan unsang paagi.</p>
+<p>Kung kana nga setting gipalong, ang telepono ug ang lahi nga screen sa kamera magpabiling buhi. Kung gi-on, ang lahi nga screen sa kamera mahimong walang sulod ug ang telepono magpabiling buhi. Kung gi-on ug walay lahi nga screen sa kamera, ang telepono mahimong walang sulod. Ang TV nga kopya lang sa telepono magpakita niana nga walang sulod nga telepono.</p>
+<h2 id="mga-setting">Mga setting</h2>
+<p>Ablihi ang Mga setting gikan sa overlay.</p>
+<p>Ang kandado sa landscape mao ang default, busa ang preview magpabiling landscape. Palonga kini aron mosunod sa paagi nga imong gikuptan ang telepono.</p>
+<p>Ang pagrekord sa audio naka-on. Kung isalikway nimo ang mikropono, ang Camera Cast magrekord gihapon sa salida ug mopasidaan kanimo kausa. Ang salida adunay gihapon audio track. Kana nga track hilom gawas sa chirp.</p>
+<p>Ang pagpataas sa volume alang sa marka sa pag-sync naka-on. Kung ang volume sa musika ubos sa 70 porsyento, ang Camera Cast mopataas niini ngadto sa 70 porsyento alang sa chirp ug unya ibalik ang miaging volume.</p>
+<p>Ang gidak-on sa recording magsugod sa pinakataas nga gidak-on nga marekord sa aktibong kamera. Makapili ka og mas ubos nga cap. Ang salida dili i-scale sa TV.</p>
+<p>Ang pag-blank sa hulagway samtang mihunong gipalong. Ang pagpares sa preview sa TV gipalong. I-on kana aron ipaubos ang resolusyon sa preview samtang lahi nga hulagway sa kamera ang gipakita. Dili niini usbon ang porma sa hulagway, ug dili niini usbon ang natipig nga salida. Kung walay lahi nga hulagway sa kamera, walay buhaton kini sa preview.</p>
+<p>Ang hulagway motakdo sa frame nga girekord. Ang Mga setting dili mobalhin niana nga frame ngadto sa 4:3.</p>
+<p>Ang screen magpabiling bukas panahon sa preview ug recording.</p>
+<p>Ang tibuok nga screen gipalong. I-on kini ug ang hulagway mogamit sa tibuok screen isip mga ngilit niini, gihapon ang porma sa narekord nga frame, walay giputol. Ang mga kontrol molingkod unya sa ibabaw sa hulagway, gitago hangtod nga doble ka nga motap. Ang hulagway sa telepono dili mogamay kung ablihan ang mga kontrol.</p>
+<p>Ang pagtago sa mga kontrol naka-on. Kung ang tibuok nga screen gi-on, magtago sila human sa 5 ka segundo. Mahimo nimong usbon kana nga gidaghanon sa segundo. Palonga ang pagtago sa mga kontrol ug, sa tibuok nga screen, ang panel magpabilin hangtod nga doble ka nga motap. Ang paghikap sa usa ka kontrol magsugod pag-usab sa timer. Kung ang tibuok nga screen gipalong, ang mga kontrol magpabilin sa banda ug dili magtago.</p>
+<h2 id="tabang">Tabang</h2>
+<p>Ang Tabang usa ka lista sa mga tip. I-tap ang usa ka tip aron mabasa kana nga usa ka tudling. Usa ka buton ang moabli niini nga manwal. Ang Tabang dili magsugod o mag-undang og recording.</p>
+<h2 id="sa-tv">Sa TV</h2>
+<p>Ang Camera Cast makapakita sa kamera sa laing screen. Ang recording dili mag-undang o mohunong kung kana nga screen gisumpay o gikuha. Ang chirp motingog gihapon gikan sa speaker sa telepono. Dili kini ipadala sa TV.</p>
+<p>Isaksak ang kable. Kung ang Android mohatag niana nga screen og kaugalingong hulagway, ang TV magpakita sa buhi nga kamera sa porma sa narekord nga frame, giangkla sa ibabaw-tuo, walay giputol. Kana nga hulagway walay mga kontrol, walay mga lingin sa lente, walay orange nga tulbok, ug walay puti nga flash. Ang telepono nagpakita gihapon sa buhi nga kamera. Ang hulagway sa telepono dili mogamay kung ablihan ang mga kontrol. Ang hulagway sa TV dili putlon aron pun-on ang screen.</p>
+<p>Ang overlay nagsulti unsay gibuhat sa TV:</p>
+<ul>
+<li>Ang screen niini nga telepono mao ang hulagway. Walay dugang nga screen nga nagpakita sa kamera.</li>
+<li>Ang laing screen nagpakita sa kamera. Ang TV adunay kaugalingong hulagway sa kamera.</li>
+<li>Ang TV kopya niini nga telepono. Usa ka wireless nga display nag-mirror sa telepono, lakip ang mga kontrol.</li>
+<li>Kini nga kable wala magpakita og lahi nga hulagway sa kamera. Usa ka gawas nga screen konektado, apan ang Android wala maghatag niini og lahi nga hulagway sa kamera, o kana nga hulagway dili mapakita.</li>
+</ul>
+<p>Ang Cast, sa overlay, moabli sa mga setting sa sistema sa wireless nga display o Cast. Mao kini ang entrada alang sa Cast, HDMI, ug presentasyon. Dili kini magdugang og laing paagi sa pagpakita sa hulagway. Kung kana nga screen sa mga setting wala sa telepono, ang status magpabilin sa tudling sa screen sa telepono.</p>
+<h2 id="mahitungod">Mahitungod</h2>
+<p>Ang Camera Cast nagrekord sa kamera, dili sa hulagway sa mga buton. Ang Tabang usa ka lista sa mubo nga mga tip. Ang Mahitungod nagpakita sa ngalan sa app, ang bersyon, ang mga lisensya, ug usa ka paagi sa pag-abli niini nga manwal. Ang Sirado mobiya niini nga manwal.</p>
+<p>Ang ngalan sa display mao ang Camera Cast. Kini nga kopya anaa sa Cebuano.</p>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast prikaže kamero telefona. Slika je okvir, ki se snema. Obdrži to obliko, sidrana zgoraj in desno, in nič se ne obreže. Ko je cel zaslon izklopljen, kontrolniki ostanejo v prostem pasu, levo v ležečem položaju in ob spodnjem robu v pokončnem, v enem stolpcu. Že so vidni in dvojni dotik jih ne skrije. Cel zaslon uporabi cel zaslon kot robove. Slike ne obreže. Kontrolniki stojijo v enem stolpcu na njej. Ostanejo skriti, dokler se ne dotaknete dvakrat, nato se spet skrijejo po času v Nastavitvah. Slika telefona se ne zmanjša, ko se kontrolniki odprejo. En posnetek je en film v Movies / Camera Cast.</p>
+<h2 id="snemaj-in-ustavi">Snemaj in ustavi</h2>
+<p>Ko je cel zaslon izklopljen, so kontrolniki že v praznem pasu. Ko je cel zaslon vklopljen, se predogleda dotaknite dvakrat, da pokažete ali skrijete kontrolnike. Poln krog zažene film iz predogleda in nadaljuje po premoru. Med snemanjem je isti gumb dve črti in naredi premor. Kvadrat konča film in ostane na predogledu. Naslednji posnetek zažene nov film.</p>
+<p>Majhna oranžna pika zgoraj levo na sliki telefona sveti med snemanjem, tudi med premorom, ko je prikazan ločen zaslon kamere in ko cast ali kabel zrcali ta telefon, Camera Cast pa je spredaj. Ne sveti, ko samo merite. Ni na ločenem zaslonu kamere in ni v filmu.</p>
+<p>Izhod shrani odprt film in nato zapusti aplikacijo. Iz predogleda Izhod odide in ne izbriše filma.</p>
+<p>Glasnost navzgor, pritisnjena dvakrat hitro, zažene iz predogleda. Med snemanjem isti dvojni pritisk naredi premor ali nadaljuje. Držite Glasnost navzgor, da ustavite in končate film. Držanje Glasnosti navzgor ne zažene posnetka.</p>
+<p>Obvestilo lahko naredi premor, nadaljuje in ustavi ter odpre aplikacijo.</p>
+<h2 id="oznaka-sinhronizacije">Oznaka sinhronizacije</h2>
+<p>Posnetek se začne s piskom in belim bliskom. To je oznaka sinhronizacije. Ob nadaljevanju se ne ponovi.</p>
+<p>Pisk se enkrat predvaja iz zvočnika telefona, ko se je film začel. Premor, nadaljevanje in menjava objektiva ga ne predvajajo znova. Beli blisk je zaslon. Ni del shranjenega filma. Če ima kamera svetilko, zasveti v istem trenutku, ta svetloba pa se ne nariše v film.</p>
+<h2 id="povecava">Povečava</h2>
+<p>Stisnite z dvema prstoma za povečavo. Kratek pritisk Glasnosti navzgor poveča. Kratek pritisk Glasnosti navzdol pomanjša. Glasnost navzdol, pritisnjena dvakrat, ne naredi nič. Dva prsta, ki se ne razpreta, ne naredita nič.</p>
+<p>Prekrivanje pokaže trenutno povečavo kot vrstico. Vlečenje vrstice ne naredi nič. -- je hitra pomanjšava, - je počasna pomanjšava, + je počasna povečava in ++ je hitra povečava.</p>
+<p>Povečava lahko doseže druge zadnje objektive telefona. Majhen krog ob levem robu pomeni širši objektiv. Krog ob desnem robu pomeni daljši objektiv. Krog po nekaj sekundah zbledi in se vrne naslednjič, ko stisnete pri tej meji. Ni gumb in ni del shranjenega filma.</p>
+<h2 id="zamenjaj-kamero">Zamenjaj kamero</h2>
+<p>Zadnja kamera je privzeta. Na zadnji kameri gumb prekrivanja pravi Spredaj. Na sprednji kameri pravi Zadaj. Ta dotik zamenja smer. Ko ima telefon več kot glavni zadnji objektiv, so ti objektivi lastni kratki gumbi pod njim. Nastavitve lahko izberejo tudi sprednjo kamero.</p>
+<p>Dotaknite se dvakrat s tremi prsti, z malo gibanja, da preklopite proti boljšemu objektivu v smeri zadnjega stiska. Objektiv lahko izberete tudi na prekrivanju.</p>
+<p>Digitalna povečava na trenutnem objektivu deluje, dokler se film zapisuje. Sprememba smeri ali menjava objektiva, ki ne more ostati znotraj trenutnega zajema, se iz Nastavitev zavrne, dokler se kadri zapisujejo. Preklop s tremi prsti in kontrolnik objektiva na prekrivanju še vedno delujeta: vstavita kratek prazen tih odsek, preklopita in nadaljujeta.</p>
+<h2 id="premor">Premor</h2>
+<p>Premor pusti, da ura filma teče naprej. Del datoteke v premoru je prazen in tih. Nadaljevanje ne predvaja zvoka.</p>
+<p>Predogled telefona med premorom ostane v živo, da lahko merite. Vklopite »Izprazni sliko med premorom« v Nastavitvah, da izpraznite zaslon. Datoteka je med vsakim premorom prazna v vsakem primeru.</p>
+<p>Ko je ta nastavitev izklopljena, telefon in ločen zaslon kamere ostaneta v živo. Ko je vklopljena, se ločen zaslon kamere izprazni, telefon pa ostane v živo. Ko je vklopljena in ni ločenega zaslona kamere, se izprazni telefon. Televizor, ki je samo kopija telefona, pokaže ta prazen telefon.</p>
+<h2 id="nastavitve">Nastavitve</h2>
+<p>Odprite Nastavitve s prekrivanja.</p>
+<p>Zaklep ležeče je privzet, zato predogled ostane ležeč. Izklopite ga, da sledi načinu, kako držite telefon.</p>
+<p>Snemanje zvoka je vklopljeno. Če mikrofon zavrnete, Camera Cast film vseeno posname in vas enkrat opozori. Film ima še vedno zvočni posnetek. Ta posnetek je tih, razen piska.</p>
+<p>Povišaj glasnost za oznako sinhronizacije je vklopljeno. Ko je glasnost glasbe pod 70 odstotki, jo Camera Cast za pisk dvigne na 70 odstotkov in nato vrne prejšnjo glasnost.</p>
+<p>Velikost posnetka se začne pri največji velikosti, ki jo aktivna kamera lahko posname. Izberete lahko nižjo zgornjo mejo. Film se ne prilagodi televizorju.</p>
+<p>Izprazni sliko med premorom je izklopljeno. Uskladi predogled s televizorjem je izklopljeno. Vklopite to, da znižate ločljivost predogleda, ko je prikazana ločena slika kamere. Ne spremeni oblike slike in ne spremeni shranjenega filma. Brez ločene slike kamere predogledu ne naredi nič.</p>
+<p>Slika ustreza okvirju, ki se snema. Nastavitve tega okvirja ne preklopijo na 4:3.</p>
+<p>Zaslon ostane vklopljen med predogledom in snemanjem.</p>
+<p>Cel zaslon je izklopljen. Vklopite ga in slika uporabi cel zaslon kot svoje robove, še vedno v obliki posnetega okvirja, in nič se ne obreže. Kontrolniki nato stojijo na sliki, skriti, dokler se ne dotaknete dvakrat. Slika telefona se ne zmanjša, ko se kontrolniki odprejo.</p>
+<p>Skrij kontrolnike je vklopljeno. Ko je cel zaslon vklopljen, se skrijejo po 5 sekundah. To število sekund lahko spremenite. Izklopite skrivanje kontrolnikov in na celem zaslonu plošča ostane, dokler se ne dotaknete dvakrat. Dotik kontrolnika znova zažene časovnik. Ko je cel zaslon izklopljen, kontrolniki ostanejo v pasu in se ne skrijejo.</p>
+<h2 id="pomoc">Pomoč</h2>
+<p>Pomoč je seznam namigov. Dotaknite se namiga, da preberete tisti en stavek. En gumb odpre ta priročnik. Pomoč ne zažene in ne ustavi posnetka.</p>
+<h2 id="na-televizorju">Na televizorju</h2>
+<p>Camera Cast lahko prikaže kamero na drugem zaslonu. Posnetek se ne ustavi in ne naredi premora, ko se ta zaslon priključi ali odstrani. Pisk se še vedno predvaja iz zvočnika telefona. Na televizor se ne pošlje.</p>
+<p>Priključite kabel. Če Android temu zaslonu da lastno sliko, televizor pokaže kamero v živo v obliki posnetega okvirja, sidrano zgoraj desno, in nič se ne obreže. Ta slika nima kontrolnikov, krogov objektiva, oranžne pike in belega bliska. Telefon še vedno prikazuje kamero v živo. Slika telefona se ne zmanjša, ko se kontrolniki odprejo. Slika televizorja se ne obreže, da bi zapolnila zaslon.</p>
+<p>Prekrivanje pove, kaj televizor počne:</p>
+<ul>
+<li>Zaslon tega telefona je slika. Noben dodatni zaslon ne prikazuje kamere.</li>
+<li>Drugi zaslon prikazuje kamero. Televizor ima lastno sliko kamere.</li>
+<li>Televizor je kopija tega telefona. Brezžični zaslon zrcali telefon, vključno s kontrolniki.</li>
+<li>Ta kabel ne prikazuje ločene slike kamere. Zunanji zaslon je priključen, a Android mu ne da ločene slike kamere ali te slike ni bilo mogoče prikazati.</li>
+</ul>
+<p>Cast na prekrivanju odpre sistemske nastavitve brezžičnega zaslona ali Casta. To je vhod za Cast, HDMI in predstavitev. Ne doda drugega načina prikaza slike. Če tega zaslona nastavitev ni na telefonu, stanje ostane pri stavku o zaslonu telefona.</p>
+<h2 id="o-aplikaciji">O aplikaciji</h2>
+<p>Camera Cast snema kamero, ne slike gumbov. Pomoč je seznam kratkih namigov. O aplikaciji pokaže ime aplikacije, različico, licence in način odpiranja tega priročnika. Zapri zapusti ta priročnik.</p>
+<p>Prikazano ime je Camera Cast. Ta izvod je v slovenščini.</p>
+</body>
+</html>

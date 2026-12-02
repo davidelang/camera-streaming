@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast rāda tālruņa kameru. Attēls ir kadrs, kas tiek ierakstīts. Tas saglabā šo formu, noenkurots augšā un pa labi, un nekas netiek apgriezts. Kad pilnekrāns ir izslēgts, vadīklas paliek brīvajā joslā, pa kreisi ainavā un gar apakšējo malu portretā, vienā kolonnā. Tās jau ir redzamas, un dubultskāriens tās neslēpj. Pilnekrāns izmanto visu ekrānu kā malas. Tas neapgriež attēlu. Vadīklas atrodas vienā kolonnā virsū. Tās paliek slēptas, līdz pieskaraties divreiz, un atkal paslēpjas pēc laika Iestatījumos. Tālruņa attēls nesarūk, kad vadīklas atveras. Viens ieraksts ir viena filma mapē Movies / Camera Cast.</p>
+<h2 id="ierakstit-un-apturet">Ierakstīt un apturēt</h2>
+<p>Kad pilnekrāns ir izslēgts, vadīklas jau ir tukšajā joslā. Kad pilnekrāns ir ieslēgts, pieskarieties priekšskatījumam divreiz, lai parādītu vai paslēptu vadīklas. Aizpildītais aplis sāk filmu no priekšskatījuma un turpina pēc pauzes. Ieraksta laikā tā pati poga ir divas svītras, un tā pauzē. Kvadrāts pabeidz filmu un paliek priekšskatījumā. Nākamais ieraksts sāk jaunu filmu.</p>
+<p>Mazs oranžs punkts tālruņa attēla augšējā kreisajā stūrī deg ieraksta laikā, arī pauzes laikā, kamēr tiek rādīts atsevišķs kameras ekrāns un kamēr pārraide vai kabelis spoguļo šo tālruni un Camera Cast ir priekšplānā. Tas nedeg, kad tikai tēmējat. Tā nav atsevišķā kameras ekrānā un nav filmā.</p>
+<p>Iziet saglabā atvērtu filmu un tad pamet lietotni. No priekšskatījuma Iziet aiziet un neizdzēš filmu.</p>
+<p>Skaļums uz augšu, nospiests divreiz ātri, sāk no priekšskatījuma. Ieraksta laikā tas pats dubultspiediens pauzē vai turpina. Turiet Skaļumu uz augšu, lai apturētu un pabeigtu filmu. Skaļuma uz augšu turēšana nesāk ierakstu.</p>
+<p>Paziņojums var pauzēt, turpināt un apturēt, un tas atver lietotni.</p>
+<h2 id="sinhronizacijas-zime">Sinhronizācijas zīme</h2>
+<p>Ieraksts sākas ar pīkstienu un baltu uzliesmojumu. Tā ir sinhronizācijas zīme. Tā neatkārtojas, turpinot.</p>
+<p>Pīkstiens atskan vienreiz no tālruņa skaļruņa pēc tam, kad filma ir sākusies. Pauze, turpināšana un objektīva maiņa to neatsaka vēlreiz. Baltais uzliesmojums ir ekrāns. Tas nav saglabātās filmas daļa. Ja kamerai ir lukturis, tas iedegas tajā pašā mirklī, un šī gaisma netiek zīmēta filmā.</p>
+<h2 id="talummaina">Tālummaiņa</h2>
+<p>Saspiediet ar diviem pirkstiem, lai tuvinātu. Īss Skaļuma uz augšu spiediens tuvina. Īss Skaļuma uz leju spiediens attālina. Skaļums uz leju, nospiests divreiz, neko nedara. Divi pirksti, kas neatveras, neko nedara.</p>
+<p>Pārklājums rāda pašreizējo tālummaiņu kā joslu. Joslas vilkšana neko nedara. -- ir ātra attālināšana, - ir lēna attālināšana, + ir lēna tuvināšana un ++ ir ātra tuvināšana.</p>
+<p>Tālummaiņa var sasniegt tālruņa citus aizmugures objektīvus. Mazs aplis pie kreisās malas nozīmē platāku objektīvu. Aplis pie labās malas nozīmē garāku objektīvu. Aplis pēc dažām sekundēm izdziest un atgriežas nākamreiz, kad saspiedīsit pie šīs robežas. Tas nav poga un nav saglabātās filmas daļa.</p>
+<h2 id="mainit-kameru">Mainīt kameru</h2>
+<p>Aizmugures kamera ir noklusējums. Aizmugures kamerā pārklājuma poga saka Priekšā. Priekšējā kamerā tā saka Aizmugurē. Šis pieskāriens maina virzienu. Kad tālrunim ir vairāk nekā galvenais aizmugures objektīvs, šie objektīvi ir savas īsās pogas zem tā. Iestatījumi var izvēlēties arī priekšējo kameru.</p>
+<p>Pieskarieties divreiz ar trim pirkstiem, ar mazu kustību, lai pārietu uz labāku objektīvu pēdējās saspiediena virzienā. Objektīvu var izvēlēties arī pārklājumā.</p>
+<p>Digitālā tālummaiņa pašreizējā objektīvā darbojas, kamēr filma tiek rakstīta. Virziena maiņa vai objektīva maiņa, kas nevar palikt pašreizējā uzņēmumā, tiek atteikta no Iestatījumiem, kamēr tiek rakstīti kadri. Trīs pirkstu pārslēgšana un objektīva vadība pārklājumā joprojām darbojas: tās ievieto īsu tukšu klusu posmu, pārslēdz un turpina.</p>
+<h2 id="pauze">Pauze</h2>
+<p>Pauze ļauj filmas pulkstenim iet tālāk. Pauzētā faila daļa ir tukša un klusa. Turpināšana neatskaņo skaņu.</p>
+<p>Tālruņa priekšskatījums pauzes laikā paliek dzīvs, lai varētu tēmēt. Ieslēdziet Iestatījumos „Iztukšot attēlu pauzes laikā”, lai iztukšotu ekrānu. Fails katrā pauzē tik un tā ir tukšs.</p>
+<p>Kad šis iestatījums ir izslēgts, tālrunis un atsevišķs kameras ekrāns paliek dzīvi. Kad tas ir ieslēgts, atsevišķs kameras ekrāns iztukšojas un tālrunis paliek dzīvs. Kad tas ir ieslēgts un atsevišķa kameras ekrāna nav, iztukšojas tālrunis. Televizors, kas ir tikai tālruņa kopija, rāda šo tukšo tālruni.</p>
+<h2 id="iestatijumi">Iestatījumi</h2>
+<p>Atveriet Iestatījumus no pārklājuma.</p>
+<p>Ainavas slēdzene ir noklusējums, tāpēc priekšskatījums paliek ainavā. Izslēdziet to, lai sekotu tam, kā turat tālruni.</p>
+<p>Skaņas ieraksts ir ieslēgts. Ja atsakāt mikrofonu, Camera Cast filmu tomēr ieraksta un brīdina jūs vienreiz. Filmai joprojām ir skaņas celiņš. Šis celiņš ir kluss, izņemot pīkstienu.</p>
+<p>Pacelt skaļumu sinhronizācijas zīmei ir ieslēgts. Kad mūzikas skaļums ir zem 70 procentiem, Camera Cast to pīkstiena laikā paceļ līdz 70 procentiem un tad atgriež iepriekšējo skaļumu.</p>
+<p>Ieraksta izmērs sākas ar lielāko izmēru, ko aktīvā kamera var ierakstīt. Varat izvēlēties zemāku griestu. Filma netiek mērogota televizoram.</p>
+<p>Iztukšot attēlu pauzes laikā ir izslēgts. Pielāgot priekšskatījumu televizoram ir izslēgts. Ieslēdziet to, lai pazeminātu priekšskatījuma izšķirtspēju, kamēr tiek rādīts atsevišķs kameras attēls. Tas nemaina attēla formu un nemaina saglabāto filmu. Bez atsevišķa kameras attēla tas priekšskatījumam neko nedara.</p>
+<p>Attēls atbilst kadram, kas tiek ierakstīts. Iestatījumi nepārslēdz šo kadru uz 4:3.</p>
+<p>Ekrāns paliek ieslēgts priekšskatījuma un ieraksta laikā.</p>
+<p>Pilnekrāns ir izslēgts. Ieslēdziet to, un attēls izmanto visu ekrānu kā savas malas, joprojām ierakstītā kadra formā, un nekas netiek apgriezts. Vadīklas tad atrodas uz attēla, slēptas, līdz pieskaraties divreiz. Tālruņa attēls nesarūk, kad vadīklas atveras.</p>
+<p>Slēpt vadīklas ir ieslēgts. Kad pilnekrāns ir ieslēgts, tās paslēpjas pēc 5 sekundēm. Šo sekunžu skaitu varat mainīt. Izslēdziet vadīklu slēpšanu, un pilnekrānā panelis paliek, līdz pieskaraties divreiz. Vadīklas pieskāriens palaiž taimeri no jauna. Kad pilnekrāns ir izslēgts, vadīklas paliek joslā un neslēpjas.</p>
+<h2 id="palidziba">Palīdzība</h2>
+<p>Palīdzība ir padomu saraksts. Pieskarieties padomam, lai izlasītu to vienu teikumu. Viena poga atver šo rokasgrāmatu. Palīdzība neuzsāk un neaptur ierakstu.</p>
+<h2 id="televizora">Televizorā</h2>
+<p>Camera Cast var rādīt kameru citā ekrānā. Ieraksts neapstājas un nepauzē, kad šis ekrāns tiek pievienots vai noņemts. Pīkstiens joprojām skan no tālruņa skaļruņa. Tas netiek sūtīts uz televizoru.</p>
+<p>Pievienojiet kabeli. Ja Android šim ekrānam dod savu attēlu, televizors rāda dzīvo kameru ierakstītā kadra formā, noenkurotu augšā pa labi, un nekas netiek apgriezts. Šajā attēlā nav vadīklu, objektīva apļu, oranža punkta un balta uzliesmojuma. Tālrunis joprojām rāda dzīvo kameru. Tālruņa attēls nesarūk, kad vadīklas atveras. Televizora attēls netiek apgriezts, lai aizpildītu ekrānu.</p>
+<p>Pārklājums saka, ko dara televizors:</p>
+<ul>
+<li>Šī tālruņa ekrāns ir attēls. Neviens papildu ekrāns nerāda kameru.</li>
+<li>Otrs ekrāns rāda kameru. Televizoram ir savs kameras attēls.</li>
+<li>Televizors ir šī tālruņa kopija. Bezvadu displejs spoguļo tālruni, ieskaitot vadīklas.</li>
+<li>Šis kabelis nerāda atsevišķu kameras attēlu. Ārējs ekrāns ir pievienots, bet Android tam nedod atsevišķu kameras attēlu vai šo attēlu nevarēja parādīt.</li>
+</ul>
+<p>Cast pārklājumā atver sistēmas bezvadu displeja vai Cast iestatījumus. Tas ir ieeja Cast, HDMI un prezentācijai. Tas nepievieno citu veidu, kā rādīt attēlu. Ja šī iestatījumu ekrāna tālrunī nav, stāvoklis paliek pie teikuma par tālruņa ekrānu.</p>
+<h2 id="par">Par</h2>
+<p>Camera Cast ieraksta kameru, nevis pogu attēlu. Palīdzība ir īsu padomu saraksts. Par rāda lietotnes nosaukumu, versiju, licences un veidu, kā atvērt šo rokasgrāmatu. Aizvērt pamet šo rokasgrāmatu.</p>
+<p>Parādāmais nosaukums ir Camera Cast. Šis eksemplārs ir latviešu valodā.</p>
+</body>
+</html>

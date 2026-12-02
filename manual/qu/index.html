@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="qu">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Castqa teléfonopa cámaranta rikuchin. Siq’iqa grabasqa kachkaq marcum. Chay rikch’ayta waqaychan, hanaqman, pañamanpas watasqa, mana imapas mut’usqachu. Hunt’a pantallayuq wañuchisqa kaptin, kamachiykunaqa puchusqa cintapi kakunku, landscape nisqapi lluq’ipi, portrait nisqapitaq uray manyapi, huk columna ukhupi. Ñam rikukurqanku, iskay kutita ñit’iyqa manam pakanchu. Hunt’a pantallaqa llapa pantallata manya hina llamk’achin. Manam siq’ita mut’unchu. Kamachiykuna huk columnapi patanpi tiyanku. Iskay kutita ñit’iyniykikama pakasqa kakunku, chaymanta Ajustes nisqapi tiempomanta qhipaman musuqmanta pakakunku. Kamachiykuna kicharisqa kaptin teléfonopa siq’inqa manam aswan huch’uyanchu. Huk grabaciónqa huk películam Movies / Camera Cast ukhupi.</p>
+<h2 id="grabay-hinaspa-sayay">Grabay hinaspa sayay</h2>
+<p>Hunt’a pantalla wañuchisqa kaptin, kamachiykunaqa ch’usaq cintapi ña kachkanku. Hunt’a pantalla kichasqa kaptin, qhaway ñawpaqta iskay kutita ñit’iy kamachiykunata rikuchinaykipaq utaq pakaykipaq. Hunt’asqa muyu qhaway ñawpaqmanta películata qallarin, samanakuymanta qhipamantaq qatipaykun. Grabaspa chay botonqa iskay barram, samaykuchinpas. Tawa k’uchuyuq películata tukuchin, qhaway ñawpaqpipas qhipan. Qatiq grabación musuq películata qallarin.</p>
+<p>Teléfonopa siq’inpa hanaq lluq’inpi uchuy naranja puntum grabaspa k’anchan, samasqapas, hukniray cámara pantalla rikuchikusqanpipas, cast utaq cable kay teléfonota espejokuspa Camera Cast ñawpaqpi kachkaptinpas. Puntayman churayllapi kachkaspaqa manam k’anchanchu. Manam hukniray cámara pantallapi kanchu, manataq películapipas.</p>
+<p>Lluqsiy kichasqa películata waqaychan, chaymanta appmanta lluqsin. Qhaway ñawpaqmanta Lluqsiy lluqsin, manataq películata pichanchu.</p>
+<p>Volumen wichay, utqhaylla iskay kutita ñitisqa, qhaway ñawpaqmanta qallarin. Grabaspa chay iskay ñit’iy samaykuchin utaq qatipaykun. Volumen wichayta hap’iy sayanaykipaq películata tukuchinaykipaqpas. Volumen wichayta hap’iyqa manam grabaciónta qallarinchu.</p>
+<p>Willay samaykuyta, qatipayta, sayayta atin, apptapas kicharin.</p>
+<h2 id="tinkisqa-unancha">T’inkisqa unancha</h2>
+<p>Grabaciónqa huk chirpwan, yuraq llimp’iywanpas qallarin. Kayqa t’inkisqa unancham. Qatipaypiqa manam kutinchu.</p>
+<p>Chirpqa película qallarisqanmanta qhipa teléfonopa parlakuqninmanta huk kutilla takin. Samaykuy, qatipay, lentepa tikrachiyqa manam musuqmanta takinchu. Yuraq llimp’iyqa pantallam. Manam waqaychasqa películapa rakinchu. Cámarapa linternan kaptin, chay pachallapi k’anchan, chay k’anchaytaq manam películaman siq’isqachu.</p>
+<h2 id="zoom">Zoom</h2>
+<p>Iskay ruk’anawan q’apiy zoom ruwanaykipaq. Volumen wichaypa uchuy ñit’iynin ukhuman zoom ruwan. Volumen uraypa uchuy ñit’iynin hawaman zoom ruwan. Volumen uray iskay kutita ñitisqa kaptinqa manam imapas ruwanchu. Mana kichakuspa iskay ruk’anaqa manam imapas ruwanchu.</p>
+<p>Overlay kunan zoomta huk barra hina rikuchin. Chay barrata aysayqa manam imapas ruwanchu. -- utqay hawaman zoom, - pisilla hawaman zoom, + pisilla ukhuman zoom, ++ utqay ukhuman zoom.</p>
+<p>Zoom teléfonopa huk qhipa lentenkunaman chayanman. Lluq’i manyapi uchuy muyu aswan hatun lenteta niyta munan. Paña manyapi muyu aswan suni lenteta niyta munan. Muyuqa pisi segundomanta qhipa chinkapun, qhipaman chay saywapi q’apisqayki kutipi kutimun. Manam botonchu, manataq waqaychasqa películapa rakinchu.</p>
+<h2 id="camarata-tikray">Cámarata tikray</h2>
+<p>Qhipa cámaram ñawpaq kaq. Qhipa cámarapi overlay botonqa Ñawpaq nin. Ñawpaq cámarapi Qhipa nin. Chay ñit’iy uya tikran. Teléfonopa hatun qhipa lentenmanta aswan kaptin, chay lentekuna paypa uranpi kikin uchuy botonkunan. Ajustes ñawpaq cámarata akllayta atinpas.</p>
+<p>Kimsa ruk’anawan, pisilla kuyuspa, iskay kutita ñit’iy qhipa q’apina ñanpi aswan allin lenteman rinanpaq. Overlaypipas lenteta akllayta atinki.</p>
+<p>Kunan lentepi yupana zoom película qillqasqa kachkaptin llamk’an. Uya tikray, utaq kunan hap’inapi mana qhipay atiq lente tikray, marukuna qillqasqa kachkaptin Ajustesmanta mana chaskisqam. Kimsa ruk’ana tikray, overlaypa lente kamachiyninpas llamk’allankum: uchuy ch’usaq upalla mit’ata churanku, tikranku, qatipaykunku.</p>
+<h2 id="samaykuy">Samaykuy</h2>
+<p>Samaykuy películapa relojninta purichispa waqaychan. Khipupa samasqa rakinqa ch’usaq, upallapas. Qatipayqa manam uyarita takinchu.</p>
+<p>Puntayman churanaykipaq samaykuy pachapi teléfonopa qhaway ñawpaqnin kawsasqa qhipan. Pantallata ch’usaqyachinaykipaq Ajustespi “Samaykuspa siq’ita ch’usaqyachiy” nisqata kichay. Mayqin ñanpipas sapa samaykuykunapi khipu ch’usaqmi.</p>
+<p>Chay ajuste wañuchisqa kaptin, teléfono, hukniray cámara pantallapas iskayninku kawsasqa qhipanku. Kichasqa kaptin, hukniray cámara pantalla ch’usaqyaykun, teléfonoñataq kawsasqa qhipan. Kichasqa kaptin, mana hukniray cámara pantalla kaptinñataq, teléfono ch’usaqyaykun. Teléfonopa kikin copianlla kaq TV chay ch’usaq teléfonota rikuchin.</p>
+<h2 id="ajustes">Ajustes</h2>
+<p>Overlaymanta Ajustesta kichay.</p>
+<p>Landscape wichq’ayqa ñawpaq kaqmi, chayrayku qhaway ñawpaq landscape kakun. Teléfonota hap’isqayki hinata qatiyta munaspaga wañuchiy.</p>
+<p>Uyarita grabay kichasqam. Micrófonota mana chaskispaykiqa, Camera Cast películata graballanmi, huk kutillataq yuyachisunki. Películaqa uyaritaqllaraqmi. Chay taqa chirpmanta hawaqa upallam.</p>
+<p>T’inkisqa unanchapaq volumen wichariy kichasqam. Takipa volumennin 70 pachakmanta uraypi kaptin, Camera Cast chirppaq 70 pachakman wicharin, ñawpaq volumenmantataq kutichin.</p>
+<p>Grabación hatun kayqa llamk’achkaq cámara grabay atisqan aswan hatun kaymanta qallarin. Aswan uray saywata akllayta atinki. Películaqa manam TVman tupusqachu.</p>
+<p>Samaykuspa siq’ita ch’usaqyachiy wañuchisqam. Qhaway ñawpaqta TVwan tupanachiy wañuchisqam. Hukniray cámara siq’i rikuchikuspa qhaway ñawpaqpa resoluciónninta uraykachinaykipaq chayta kichay. Manam siq’ipa rikch’ayninta tikranchu, manataq waqaychasqa películata tikranchu. Mana hukniray cámara siq’i kaptinqa, qhaway ñawpaqpi manam imapas ruwanchu.</p>
+<p>Siq’i grabasqa kachkaq marcowan tupakun. Ajustes chay marcuta 4:3 man tikranchu.</p>
+<p>Qhaway ñawpaqpi, grabaspa ima, pantalla kichasqa qhipan.</p>
+<p>Hunt’a pantalla wañuchisqam. Kichay, siq’i llapa pantallata kikin manyan hina llamk’achin, grabasqa marcupa rikch’ayninllaraq, mana imapas mut’usqa. Chaymanta kamachiykuna siq’ipa patanpi tiyanku, iskay kutita ñit’iyniykikama pakasqa. Kamachiykuna kicharisqa kaptin teléfonopa siq’inqa manam aswan huch’uyanchu.</p>
+<p>Kamachiykunata pakay kichasqam. Hunt’a pantalla kichasqa kaptin, 5 segundomanta qhipa pakakunku. Chay segundokunapa yupayninqa tikrayta atinki. Kamachiykunata pakayta wañuchiy, hunt’a pantallapiñataq panel iskay kutita ñit’iyniykikama qhipan. Huk kamachiyta llamiy tiempota musuqmanta qallarin. Hunt’a pantalla wañuchisqa kaptin, kamachiykuna cintapi qhipanku, manataq pakakunkuchu.</p>
+<h2 id="yanapay">Yanapay</h2>
+<p>Yanapayqa yuyaychaykunapa listanmi. Huk yuyaychayta ñit’iy chay huk rimayta ñawinchaykipaq. Huk boton kay manualta kicharin. Yanapayqa manam grabaciónta qallarinchu, manataq sayachinchu.</p>
+<h2 id="tvpi">TVpi</h2>
+<p>Camera Cast huk pantallapi cámarata rikuchiyta atin. Chay pantalla tinkisqa utaq hurqusqa kaptin grabaciónqa manam sayanchu, manataq samaykunchu. Chirp teléfonopa parlakuqninmanta takillanraqmi. Manam TVman apachisqachu.</p>
+<p>Cableta sat’iy. Android chay pantallaman kikin siq’inta quptin, TV kawsasqa cámarata grabasqa marcupa rikch’ayninpi rikuchin, hanaq-pañaman watasqa, mana imapas mut’usqa. Chay siq’ipiqa manam kamachiykuna, lente muyukuna, naranja punto, yuraq llimp’iypas kanchu. Teléfono kawsasqa cámarata rikuchillanraqmi. Kamachiykuna kicharisqa kaptin teléfonopa siq’inqa manam aswan huch’uyanchu. TV siq’iqa manam pantallata hunt’achinapaq mut’usqachu.</p>
+<p>Overlayqa TVpa ruwasqanta nin:</p>
+<ul>
+<li>Kay teléfonopa pantallanqa siq’im. Manam yapasqa pantalla cámarata rikuchichu.</li>
+<li>Huk pantalla cámarata rikuchin. TVpa kikin cámara siq’inmi kan.</li>
+<li>TV kay teléfonopa copianmi. Mana alambreyuq qhaway teléfonota espejokun, kamachiykunapas.</li>
+<li>Kay cableqa manam hukniray cámara siq’ita rikuchichu. Hawa pantalla tinkisqam, ichaqa Android manam hukniray cámara siq’ita qunchu, utaq chay siq’iqa manam rikuchikuyta atirqanchu.</li>
+</ul>
+<p>Overlaypi Castqa sistemapa mana alambreyuq qhawayninpa utaq Castpa ajustenkunata kicharin. Cast, HDMI, presentacionpaq yaykuna punkum. Manam huk ñanta yapanchu siq’ita rikuchinapaq. Chay ajustes pantalla teléfonopi mana kaptinqa, estado teléfonopa pantalla rimayninpi qhipan.</p>
+<h2 id="kaymanta">Kaymanta</h2>
+<p>Camera Cast cámarata graban, manam botonkunapa siq’intachu. Yanapayqa uchuy yuyaychaykunapa listanmi. Kaymanta apppa sutinta, versiónta, licenciasninta, kay manualta kicharina ñantapas rikuchin. Wichq’ay kay manualmanta lluqsin.</p>
+<p>Rikuchisqa sutiqa Camera Cast. Kay copiaqa qhichwa simipim.</p>
+</body>
+</html>

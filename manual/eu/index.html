@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Castek telefonoaren kamera erakusten du. Irudia grabatzen ari den fotograma da. Forma hori gordetzen du, goian eta eskuinean ainguratuta, eta ezer ez da mozten. Pantaila osoa itzalita dagoenean, kontrolak hutsune librean geratzen dira, ezkerrean horizontalean eta beheko ertzean bertikalean, zutabe batean. Jada ikusgai daude, eta ukitu bikoitzak ez ditu ezkutatzen. Pantaila osoak pantaila osoa erabiltzen du ertztzat. Ez du irudia mozten. Kontrolak zutabe batean daude gainean. Ezkutuan geratzen dira bi aldiz ukitu arte, eta berriro ezkutatzen dira Ezarpenetako denboraren ondoren. Telefonoaren irudia ez da txikitzen kontrolak irekitzen direnean. Grabazio bat film bat da Movies / Camera Casten.</p>
+<h2 id="grabatu-eta-gelditu">Grabatu eta gelditu</h2>
+<p>Pantaila osoa itzalita dagoenean, kontrolak hutsune hutsean daude jada. Pantaila osoa piztuta dagoenean, ukitu aurrebista bi aldiz kontrolak erakutsi edo ezkutatzeko. Zirkulu beteak film bat hasten du aurrebistatik eta eten baten ondoren jarraitzen du. Grabazio batean botoi bera bi marra dira, eta pausatu egiten du. Karratuak filma amaitzen du eta aurrebistan geratzen da. Hurrengo grabazioak film berri bat hasten du.</p>
+<p>Puntu laranja txiki bat telefonoaren irudiaren goiko ezkerrean piztuta dago grabatzen ari den bitartean, pausan ere, kamera-pantaila bereizi bat erakusten den bitartean, eta igorpen edo kable batek telefono hau ispilatzen duen bitartean eta Camera Cast aurrean dagoenean. Ez dago piztuta soilik apuntatzen ari zarenean. Ez dago kamera-pantaila bereizi batean, eta ez dago filmean.</p>
+<p>Irten irekita dagoen film bat gordetzen du eta gero aplikaziotik irteten da. Aurrebistatik, Irten irten egiten da eta ez du filmik ezabatzen.</p>
+<p>Bolumena gora, azkar bi aldiz sakatuta, aurrebistatik hasten da. Grabazioan sakatze bikoitz berak pausatu edo jarraitu egiten du. Eduki sakatuta Bolumena gora filma gelditu eta amaitzeko. Bolumena gora sakatuta edukitzeak ez du grabaziorik hasten.</p>
+<p>Jakinarazpenak pausatu, jarraitu eta gelditu dezake, eta aplikazioa irekitzen du.</p>
+<h2 id="sinkronizazio-marka">Sinkronizazio-marka</h2>
+<p>Grabazio bat txistu batekin eta flash zuri batekin hasten da. Hori da sinkronizazio-marka. Ez da errepikatzen jarraitzean.</p>
+<p>Txistua behin jotzen da telefonoaren bozgorailutik filma hasi ondoren. Pausak, jarraitzeak eta lente-aldaketa batek ez dute berriro jotzen. Flash zuria pantaila da. Ez da gordetako filmaren parte. Kamerak linterna badu, une berean pizten da, eta argi hori ez da filmean marrazten.</p>
+<h2 id="zooma">Zooma</h2>
+<p>Atzamar biekin atximurkatu zooma egiteko. Bolumena gora sakatze labur batek hurbildu egiten du. Bolumena behera sakatze labur batek urrundu egiten du. Bolumena behera bi aldiz sakatzeak ez du ezer egiten. Irekitzen ez diren bi atzamarrek ez dute ezer egiten.</p>
+<p>Gainjartzeak uneko zooma barra gisa erakusten du. Barra arrastatzeak ez du ezer egiten. -- urruntze azkarra da, - urruntze motela, + hurbiltze motela eta ++ hurbiltze azkarra.</p>
+<p>Zoomak telefonoaren beste atzeko lenteetara irits daiteke. Ezkerreko ertzeko zirkulu txiki batek lente zabalago bat esan nahi du. Eskuineko ertzeko zirkulu batek lente luzeago bat esan nahi du. Zirkulua segundo batzuen ondoren desagertzen da eta muga horretan hurrengo aldian atximurkatzen duzunean itzultzen da. Ez da botoi bat, eta ez da gordetako filmaren parte.</p>
+<h2 id="aldatu-kamera">Aldatu kamera</h2>
+<p>Atzeko kamera lehenetsia da. Atzeko kameran gainjartzeko botoiak Aurrea dio. Aurreko kameran Atzea dio. Ukitu horrek norabidea aldatzen du. Telefonoak atzeko lente nagusia baino gehiago dituenean, lente horiek beren botoi laburrak dira azpian. Ezarpenek aurreko kamera ere hauta dezakete.</p>
+<p>Ukitu bi aldiz hiru atzamarrekin, mugimendu gutxirekin, azken atximurkadaren norabidean lente hoberantz aldatzeko. Lente bat gainjartzean ere hauta dezakezu.</p>
+<p>Uneko lentearen zoom digitalak funtzionatzen du filma idazten ari den bitartean. Norabide-aldaketa bat, edo uneko kapturan gera ezin den lente-aldaketa bat, Ezarpenetatik ukatzen da fotogramak idazten ari diren bitartean. Hiru atzamarreko aldaketak eta gainjartzeko lente-kontrolak oraindik funtzionatzen dute: tarte labur, huts eta isil bat txertatzen dute, aldatu eta jarraitu egiten dute.</p>
+<h2 id="pausa">Pausa</h2>
+<p>Pausak filmaren erlojua aurrera jarraitzen uzten du. Fitxategiaren pausatutako zatia hutsik eta isilik dago. Jarraitzeak ez du soinurik jotzen.</p>
+<p>Telefonoaren aurrebista bizirik geratzen da pausan, apuntatu ahal izateko. Piztu “Hutsik utzi irudia pausan” Ezarpenetan pantaila bat husteko. Fitxategia hutsik dago pausa bakoitzean, edonola ere.</p>
+<p>Ezarpen hori itzalita dagoenean, telefonoa eta kamera-pantaila bereizi bat bizirik geratzen dira. Piztuta dagoenean, kamera-pantaila bereizi bat husten da eta telefonoa bizirik geratzen da. Piztuta dagoenean eta kamera-pantaila bereizirik ez dagoenean, telefonoa husten da. Telefonoaren kopia soil bat den telebista batek telefono huts hori erakusten du.</p>
+<h2 id="ezarpenak">Ezarpenak</h2>
+<p>Ireki Ezarpenak gainjartzetik.</p>
+<p>Horizontalaren blokeoa lehenetsia da, beraz aurrebista horizontalean geratzen da. Itzali, telefonoa nola eusten duzun jarrai dezan.</p>
+<p>Audioa grabatzea piztuta dago. Mikrofonoa ukatzen baduzu, Camera Castek filma grabatzen du halere eta behin ohartarazten zaitu. Filmak audio-pista bat du oraindik. Pista hori isilik dago, txistua izan ezik.</p>
+<p>Igo bolumena sinkronizazio-markarako piztuta dago. Musikaren bolumena ehuneko 70etik behera dagoenean, Camera Castek ehuneko 70era igotzen du txisturako eta gero aurreko bolumena itzultzen du.</p>
+<p>Grabazioaren tamaina kamera aktiboak graba dezakeen tamaina handienean hasten da. Sabai txikiago bat hauta dezakezu. Filma ez da telebista batera eskalatzen.</p>
+<p>Hutsik utzi irudia pausan itzalita dago. Doitu aurrebista telebistara itzalita dago. Piztu kamera-irudi bereizi bat erakusten den bitartean aurrebistaren bereizmena jaisteko. Ez du irudiaren forma aldatzen, eta ez du gordetako filma aldatzen. Kamera-irudi bereizirik gabe, ez dio ezer egiten aurrebistari.</p>
+<p>Irudia grabatzen ari den fotogramarekin bat dator. Ezarpenek ez dute fotograma hori 4:3ra aldatzen.</p>
+<p>Pantaila piztuta geratzen da aurrebistan eta grabazioan.</p>
+<p>Pantaila osoa itzalita dago. Piztu, eta irudiak pantaila osoa erabiltzen du bere ertztzat, grabatutako fotogramaren formarekin oraindik, eta ezer ez da mozten. Kontrolak orduan irudiaren gainean daude, bi aldiz ukitu arte ezkutuan. Telefonoaren irudia ez da txikitzen kontrolak irekitzen direnean.</p>
+<p>Ezkutatu kontrolak piztuta dago. Pantaila osoa piztuta dagoenean, 5 segundo igaro ondoren ezkutatzen dira. Segundo kopuru hori alda dezakezu. Itzali kontrolak ezkutatzea eta, pantaila osoan, panela geratzen da bi aldiz ukitu arte. Kontrol bat ukitzeak tenporizadorea berriro abiarazten du. Pantaila osoa itzalita dagoenean, kontrolak hutsunean geratzen dira eta ez dira ezkutatzen.</p>
+<h2 id="laguntza">Laguntza</h2>
+<p>Laguntza aholkuen zerrenda bat da. Ukitu aholku bat esaldi hori irakurtzeko. Botoi batek eskuliburu hau irekitzen du. Laguntzak ez du grabaziorik hasten edo gelditzen.</p>
+<h2 id="telebista-batean">Telebista batean</h2>
+<p>Camera Castek kamera beste pantaila batean erakus dezake. Grabazioa ez da gelditzen edo pausatzen pantaila hori konektatzen edo kentzen denean. Txistua telefonoaren bozgorailutik jotzen da oraindik. Ez da telebistara bidaltzen.</p>
+<p>Konektatu kable bat. Androidek pantaila horri bere irudia ematen badio, telebistak kamera bizia erakusten du grabatutako fotogramaren formarekin, goian eskuinean ainguratuta, eta ezer ez da mozten. Irudi horrek ez du kontrolik, lente-zirkulurik, puntu laranjarik eta flash zuririk. Telefonoak kamera bizia erakusten du oraindik. Telefonoaren irudia ez da txikitzen kontrolak irekitzen direnean. Telebistaren irudia ez da mozten pantaila betetzeko.</p>
+<p>Gainjartzeak telebistak zer egiten duen esaten du:</p>
+<ul>
+<li>Telefono honen pantaila da irudia. Pantaila gehigarri batek ere ez du kamera erakusten.</li>
+<li>Beste pantailak kamera erakusten du. Telebistak bere kamera-irudia du.</li>
+<li>Telebista telefono honen kopia bat da. Haririk gabeko pantaila batek telefonoa ispilatzen du, kontrolak barne.</li>
+<li>Kable honek ez du kamera-irudi bereizi bat erakusten. Kanpoko pantaila bat konektatuta dago, baina Androidek ez dio kamera-irudi bereizi bat ematen, edo irudi hori ezin izan da erakutsi.</li>
+</ul>
+<p>Cast, gainjartzean, sistemaren haririk gabeko pantailaren edo Casten ezarpenak irekitzen ditu. Cast, HDMI eta aurkezpenerako sarrera da. Ez du irudia erakusteko beste modu bat gehitzen. Ezarpen-pantaila hori telefonoan ez badago, egoera telefonoaren pantailari buruzko esaldian geratzen da.</p>
+<h2 id="honi-buruz">Honi buruz</h2>
+<p>Camera Castek kamera grabatzen du, ez botoien irudi bat. Laguntza aholku laburren zerrenda bat da. Honi buruz aplikazioaren izena, bertsioa, lizentziak eta eskuliburu hau irekitzeko modu bat erakusten ditu. Itxi eskuliburu honetatik irteten da.</p>
+<p>Erakusten den izena Camera Cast da. Ale hau euskaraz dago.</p>
+</body>
+</html>

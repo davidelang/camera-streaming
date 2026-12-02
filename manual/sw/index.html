@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast inaonyesha kamera ya simu. Picha ni fremu inayorekodiwa. Inahifadhi umbo hilo, imefungwa juu na kulia, na hakuna kinachokatwa. Skrini nzima ikiwa imezimwa, vidhibiti vinabaki kwenye ukanda uliobaki, kushoto katika mlalo na kando ya ukingo wa chini katika wima, katika safu moja. Tayari vinaonekana, na mguso mara mbili hauvifichi. Skrini nzima hutumia skrini yote kama kingo. Haikati picha. Vidhibiti vinakaa katika safu moja juu yake. Vinabaki kufichwa hadi uguse mara mbili, kisha hufichwa tena baada ya muda katika Mipangilio. Picha ya simu haipungui vidhibiti vinapofunguka. Rekodi moja ni filamu moja katika Movies / Camera Cast.</p>
+<h2 id="rekodi-na-simamisha">Rekodi na simamisha</h2>
+<p>Skrini nzima ikiwa imezimwa, vidhibiti viko tayari kwenye ukanda tupu. Skrini nzima ikiwa imewashwa, gusa onyesho la awali mara mbili kuonyesha au kuficha vidhibiti. Duara lililojaa linaanzisha filamu kutoka kwenye onyesho la awali na linaendelea baada ya kusitisha. Wakati wa kurekodi kitufe hicho ni mistari miwili, na kinasitisha. Mraba unamaliza filamu na unabaki kwenye onyesho la awali. Rekodi inayofuata inaanza filamu mpya.</p>
+<p>Nukta ndogo ya chungwa juu kushoto ya picha ya simu inawaka wakati wa kurekodi, pamoja na kusitisha, wakati skrini tofauti ya kamera inaonyeshwa, na wakati utangazaji au kebo inaakisi simu hii na Camera Cast iko mbele. Haiwaki unapolenga tu. Haiko kwenye skrini tofauti ya kamera, wala katika filamu.</p>
+<p>Toka inahifadhi filamu iliyofunguliwa, kisha inaondoka kwenye programu. Kutoka kwenye onyesho la awali, Toka inaondoka na haifuti filamu.</p>
+<p>Sauti juu, ikibonyezwa mara mbili haraka, inaanza kutoka kwenye onyesho la awali. Wakati wa kurekodi bonyezo hilo mara mbili linasitisha au linaendelea. Shikilia Sauti juu kusimamisha na kumaliza filamu. Kushikilia Sauti juu hakuanzi rekodi.</p>
+<p>Arifa inaweza kusitisha, kuendelea, na kusimamisha, na inafungua programu.</p>
+<h2 id="alama-ya-ulandanishi">Alama ya ulandanishi</h2>
+<p>Rekodi inaanza kwa mlio na mmweko mweupe. Hii ni alama ya ulandanishi. Hairudiwi unapoendelea.</p>
+<p>Mlio unachezwa mara moja kutoka kwa spika ya simu baada ya filamu kuanza. Kusitisha, kuendelea, na kubadilisha lenzi hakuuchezi tena. Mmweko mweupe ni skrini. Si sehemu ya filamu iliyohifadhiwa. Ikiwa kamera ina tochi, inawaka kwa muda huo huo, na mwanga huo haujachorwa katika filamu.</p>
+<h2 id="kuza">Kuza</h2>
+<p>Bana kwa vidole viwili ili kukuza. Bonyezo fupi la Sauti juu linakuza ndani. Bonyezo fupi la Sauti chini linapunguza. Sauti chini ikibonyezwa mara mbili haifanyi chochote. Vidole viwili visivyotandazwa havifanyi chochote.</p>
+<p>Kifuniko kinaonyesha ukuzaji wa sasa kama upau. Kuburuta upau hakufanyi chochote. -- ni upunguzaji wa haraka, - ni upunguzaji wa polepole, + ni ukuzaji wa polepole, na ++ ni ukuzaji wa haraka.</p>
+<p>Ukuzaji unaweza kufikia lenzi nyingine za nyuma za simu. Duara dogo ukingoni kushoto linamaanisha lenzi pana zaidi. Duara ukingoni kulia linamaanisha lenzi ndefu zaidi. Duara linafifia baada ya sekunde chache na linarudi wakati ujao unapobana kwenye kikomo hicho. Si kitufe, wala si sehemu ya filamu iliyohifadhiwa.</p>
+<h2 id="badilisha-kamera">Badilisha kamera</h2>
+<p>Kamera ya nyuma ndiyo chaguo-msingi. Kwenye kamera ya nyuma kitufe cha kifuniko kinasema Mbele. Kwenye kamera ya mbele kinasema Nyuma. Mguso huo unabadilisha mwelekeo. Simu inapokuwa na zaidi ya lenzi kuu ya nyuma, lenzi hizo ni vitufe vifupi vyao chini yake. Mipangilio inaweza kuchagua kamera ya mbele pia.</p>
+<p>Gusa mara mbili kwa vidole vitatu, kwa mwendo mdogo, ili kuhamia kwenye lenzi bora katika mwelekeo wa kubana kwa mwisho. Unaweza kuchagua lenzi kwenye kifuniko pia.</p>
+<p>Ukuzaji wa kidijitali kwenye lenzi ya sasa hufanya kazi filamu inapoandikwa. Mabadiliko ya mwelekeo, au mabadiliko ya lenzi ambayo hayawezi kubaki ndani ya picha ya sasa, yanakataliwa kutoka Mipangilio fremu zinapoandikwa. Ubadilishaji wa vidole vitatu na udhibiti wa lenzi kwenye kifuniko bado hufanya kazi: vinaingiza kipindi kifupi tupu na kimya, vinabadilisha, na vinaendelea.</p>
+<h2 id="sitisha">Sitisha</h2>
+<p>Kusitisha kunaacha saa ya filamu iendelee. Sehemu iliyositishwa ya faili ni tupu na kimya. Kuendelea hakuchezi sauti.</p>
+<p>Onyesho la awali la simu linabaki moja kwa moja wakati wa kusitisha ili uweze kulenga. Washa “Fanya picha tupu wakati wa kusitisha” katika Mipangilio ili kufanya skrini tupu. Faili ni tupu wakati wa kila kusitisha hata hivyo.</p>
+<p>Mpangilio huo ukiwa umezimwa, simu na skrini tofauti ya kamera zinabaki moja kwa moja. Ukiwa umewashwa, skrini tofauti ya kamera inakuwa tupu na simu inabaki moja kwa moja. Ukiwa umewashwa na hakuna skrini tofauti ya kamera, simu inakuwa tupu. TV ambayo ni nakala ya simu tu inaonyesha simu hiyo tupu.</p>
+<h2 id="mipangilio">Mipangilio</h2>
+<p>Fungua Mipangilio kutoka kwenye kifuniko.</p>
+<p>Kufuli ya mlalo ndiyo chaguo-msingi, kwa hiyo onyesho la awali linabaki mlalo. Zima ili lifuate jinsi unavyoshika simu.</p>
+<p>Rekodi sauti imewashwa. Ukikataa mikrofoni, Camera Cast bado inarekodi filamu na inakuonya mara moja. Filamu bado ina wimbo wa sauti. Wimbo huo ni kimya isipokuwa mlio.</p>
+<p>Inua sauti kwa alama ya ulandanishi imewashwa. Sauti ya muziki ikiwa chini ya asilimia 70, Camera Cast inaiinua hadi asilimia 70 kwa mlio kisha inarudisha sauti ya awali.</p>
+<p>Ukubwa wa rekodi huanza kwa ukubwa wa juu zaidi ambao kamera inayotumika inaweza kurekodi. Unaweza kuchagua dari ya chini. Filamu haipimwi kwa TV.</p>
+<p>Fanya picha tupu wakati wa kusitisha imezimwa. Linganisha onyesho la awali na TV imezimwa. Washa ili kupunguza ubora wa onyesho la awali wakati picha tofauti ya kamera inaonyeshwa. Haibadilishi umbo la picha, wala haibadilishi filamu iliyohifadhiwa. Bila picha tofauti ya kamera, haifanyi chochote kwa onyesho la awali.</p>
+<p>Picha inafanana na fremu inayorekodiwa. Mipangilio haibadilishi fremu hiyo kuwa 4:3.</p>
+<p>Skrini inabaki kuwaka wakati wa onyesho la awali na kurekodi.</p>
+<p>Skrini nzima imezimwa. Washa na picha inatumia skrini yote kama kingo zake, bado katika umbo la fremu iliyorekodiwa, na hakuna kinachokatwa. Vidhibiti kisha vinakaa juu ya picha, vimefichwa hadi uguse mara mbili. Picha ya simu haipungui vidhibiti vinapofunguka.</p>
+<p>Ficha vidhibiti imewashwa. Skrini nzima ikiwa imewashwa, hufichwa baada ya sekunde 5. Unaweza kubadilisha idadi hiyo ya sekunde. Zima kuficha vidhibiti na, katika skrini nzima, paneli inabaki hadi uguse mara mbili. Kugusa kidhibiti huanza kipima muda tena. Skrini nzima ikiwa imezimwa, vidhibiti vinabaki kwenye ukanda na havifichwi.</p>
+<h2 id="msaada">Msaada</h2>
+<p>Msaada ni orodha ya vidokezo. Gusa dokezo kusoma sentensi hiyo moja. Kitufe kimoja hufungua mwongozo huu. Msaada hauanzishi wala hausimamishi rekodi.</p>
+<h2 id="kwenye-tv">Kwenye TV</h2>
+<p>Camera Cast inaweza kuonyesha kamera kwenye skrini nyingine. Rekodi haisimami wala haisitishwi skrini hiyo inapounganishwa au kuondolewa. Mlio bado unachezwa kutoka kwa spika ya simu. Hautumwi kwenye TV.</p>
+<p>Chomeka kebo. Ikiwa Android inampa skrini hiyo picha yake, TV inaonyesha kamera ya moja kwa moja katika umbo la fremu iliyorekodiwa, imefungwa juu kulia, na hakuna kinachokatwa. Picha hiyo haina vidhibiti, miduara ya lenzi, nukta ya chungwa, wala mmweko mweupe. Simu bado inaonyesha kamera ya moja kwa moja. Picha ya simu haipungui vidhibiti vinapofunguka. Picha ya TV haikatwi ili kujaza skrini.</p>
+<p>Kifuniko kinasema TV inafanya nini:</p>
+<ul>
+<li>Skrini ya simu hii ndiyo picha. Hakuna skrini ya ziada inayoonyesha kamera.</li>
+<li>Skrini nyingine inaonyesha kamera. TV ina picha yake ya kamera.</li>
+<li>TV ni nakala ya simu hii. Onyesho lisilo na waya linaakisi simu, pamoja na vidhibiti.</li>
+<li>Kebo hii haionyeshi picha tofauti ya kamera. Skrini ya nje imeunganishwa, lakini Android haiipi picha tofauti ya kamera, au picha hiyo haikuweza kuonyeshwa.</li>
+</ul>
+<p>Cast, kwenye kifuniko, hufungua mipangilio ya mfumo ya onyesho lisilo na waya au Cast. Ni mlango wa Cast, HDMI, na uwasilishaji. Haiongezi njia nyingine ya kuonyesha picha. Ikiwa skrini hiyo ya mipangilio haipo kwenye simu, hali inabaki kwenye sentensi ya skrini ya simu.</p>
+<h2 id="kuhusu">Kuhusu</h2>
+<p>Camera Cast inarekodi kamera, si picha ya vitufe. Msaada ni orodha ya vidokezo vifupi. Kuhusu inaonyesha jina la programu, toleo, leseni, na njia ya kufungua mwongozo huu. Funga inaondoka kwenye mwongozo huu.</p>
+<p>Jina linaloonyeshwa ni Camera Cast. Nakala hii iko kwa Kiswahili.</p>
+</body>
+</html>

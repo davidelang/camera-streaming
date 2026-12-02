@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast показывает камеру телефона. Картинка — это кадр, который записывается. Она сохраняет эту форму, прижата к верху и к правому краю, и ничего не обрезается. Когда полный экран выключен, кнопки остаются в свободной полосе: слева в альбомной ориентации и снизу в книжной, в одном столбце. Они уже видны, и двойное нажатие их не прячет. Полный экран берёт края всего экрана. Он не обрезает картинку. Кнопки лежат в одном столбце поверх неё. Они скрыты, пока вы не нажмёте дважды, и снова прячутся через время из Настроек. Картинка телефона не уменьшается, когда кнопки открываются. Одна запись — один фильм в Movies / Camera Cast.</p>
+<h2 id="_1">Запись и стоп</h2>
+<p>Когда полный экран выключен, кнопки уже в пустой полосе. Когда он включён, нажмите предпросмотр дважды, чтобы показать или спрятать кнопки. Закрашенный круг начинает фильм из предпросмотра и продолжает после паузы. Во время записи эта же кнопка — две полоски, и она ставит на паузу. Квадрат заканчивает фильм и остаётся на предпросмотре. Следующая запись начинает новый фильм.</p>
+<p>Маленькая оранжевая точка в левом верхнем углу картинки телефона горит во время записи, в том числе на паузе, пока показан отдельный экран камеры, и пока Cast или кабель зеркалит этот телефон, а Camera Cast на переднем плане. Она не горит, когда вы только наводите. Её нет на отдельном экране камеры и нет в фильме.</p>
+<p>Выход сохраняет открытый фильм и затем покидает приложение. Из предпросмотра Выход выходит и не удаляет фильм.</p>
+<p>Громче, нажатое дважды быстро, начинает из предпросмотра. Во время записи то же двойное нажатие ставит на паузу или продолжает. Удерживайте Громче, чтобы остановить и закончить фильм. Удержание Громче не начинает запись.</p>
+<p>Уведомление может поставить на паузу, продолжить и остановить, и оно открывает приложение.</p>
+<h2 id="_2">Метка синхронизации</h2>
+<p>Запись начинается писком и белой вспышкой. Это метка синхронизации. При продолжении она не повторяется.</p>
+<p>Писк звучит один раз из динамика телефона после начала фильма. Пауза, продолжение и смена объектива не проигрывают его снова. Белая вспышка — это экран. Она не входит в сохранённый фильм. Если у камеры есть фонарик, он загорается в тот же миг, и этот свет не рисуется в фильме.</p>
+<h2 id="_3">Масштаб</h2>
+<p>Сведите или разведите два пальца, чтобы менять масштаб. Короткое нажатие Громче приближает. Короткое нажатие Тише отдаляет. Тише, нажатое дважды, ничего не делает. Два пальца, которые не расходятся, ничего не делают.</p>
+<p>Панель показывает текущий масштаб полосой. Перетаскивание этой полосы ничего не делает. -- это быстрое отдаление, - медленное отдаление, + медленное приближение, а ++ быстрое приближение.</p>
+<p>Масштаб достаёт до других задних объективов телефона. Малый круг у левого края значит более широкий объектив. Круг у правого края значит более длинный объектив. Круг гаснет через несколько секунд и возвращается, когда вы снова сведёте пальцы на этом пределе. Это не кнопка, и его нет в сохранённом фильме.</p>
+<h2 id="_4">Смена камеры</h2>
+<p>Задняя камера выбрана по умолчанию. На задней камере кнопка говорит Передняя. На передней — Задняя. Это нажатие меняет сторону. Если у телефона больше, чем основной задний объектив, эти объективы — свои короткие кнопки под ним. Настройки тоже могут выбрать переднюю камеру.</p>
+<p>Дважды нажмите тремя пальцами, почти не двигая ими, чтобы перейти к более подходящему объективу в направлении последнего жеста. Объектив можно выбрать и на панели.</p>
+<p>Цифровой масштаб текущего объектива работает, пока фильм записывается. Смена стороны или смена объектива, которая не может остаться в текущем захвате, отклоняется из Настроек, пока пишутся кадры. Переключение тремя пальцами и кнопка объектива на панели всё ещё работают: они вставляют короткий пустой беззвучный промежуток, переключают и продолжают.</p>
+<h2 id="_5">Пауза</h2>
+<p>Пауза не останавливает часы фильма. Пауза в файле пустая и без звука. Продолжение не играет звук.</p>
+<p>Предпросмотр телефона остаётся живым во время паузы, чтобы вы могли наводиться. Включите «Гасить картинку на паузе» в Настройках, чтобы погасить экран. Файл пуст на каждой паузе в любом случае.</p>
+<p>Когда настройка выключена, телефон и отдельный экран камеры остаются живыми. Когда она включена, отдельный экран камеры гаснет, а телефон остаётся живым. Когда она включена и отдельного экрана камеры нет, гаснет телефон. Телевизор, который только копия телефона, показывает этот погасший телефон.</p>
+<h2 id="_6">Настройки</h2>
+<p>Откройте Настройки с панели.</p>
+<p>Блокировка альбомной ориентации включена по умолчанию, поэтому предпросмотр остаётся альбомным. Выключите её, чтобы следовать тому, как вы держите телефон.</p>
+<p>Запись звука включена. Если вы запретите микрофон, Camera Cast всё равно запишет фильм и предупредит один раз. У фильма по-прежнему есть звуковая дорожка. Эта дорожка молчит, кроме писка.</p>
+<p>Поднять громкость метки синхронизации включено. Когда громкость музыки ниже 70 процентов, Camera Cast поднимает её до 70 процентов на писк, а затем возвращает прежнюю громкость.</p>
+<p>Размер записи начинается с наибольшего размера, который может записать активная камера. Можно выбрать меньший потолок. Фильм не подгоняется под телевизор.</p>
+<p>Гасить картинку на паузе выключено. Подогнать предпросмотр к телевизору выключено. Включите это, чтобы снизить разрешение предпросмотра, пока показана отдельная картинка камеры. Это не меняет форму картинки и не меняет сохранённый фильм. Без отдельной картинки камеры это ничего не делает с предпросмотром.</p>
+<p>Картинка совпадает с кадром, который записывается. Настройки не переключают этот кадр на 4:3.</p>
+<p>Экран не гаснет во время предпросмотра и записи.</p>
+<p>Полный экран выключен. Включите его, и картинка использует края всего экрана, всё ещё в форме записываемого кадра, и ничего не обрезается. Кнопки тогда лежат на картинке и скрыты до двойного нажатия. Картинка телефона не уменьшается, когда кнопки открываются.</p>
+<p>Скрывать кнопки включено. При полном экране они прячутся через 5 секунд. Это число секунд можно изменить. Выключите Скрывать кнопки, и на полном экране панель остаётся, пока вы не нажмёте дважды. Касание кнопки запускает время заново. Когда полный экран выключен, кнопки остаются в полосе и не прячутся.</p>
+<h2 id="_7">Справка</h2>
+<p>Справка — это список подсказок. Нажмите подсказку, чтобы прочитать одно это предложение. Одна кнопка открывает это руководство. Справка не начинает и не останавливает запись.</p>
+<h2 id="_8">На телевизоре</h2>
+<p>Camera Cast может показать камеру на другом экране. Запись не останавливается и не ставится на паузу, когда этот экран подключают или убирают. Писк по-прежнему идёт из динамика телефона. На телевизор он не отправляется.</p>
+<p>Подключите кабель. Если Android даёт этому экрану свою картинку, телевизор показывает живую камеру в форме записываемого кадра, прижатую к верху и к правому краю, и ничего не обрезается. На этой картинке нет кнопок, кругов объектива, оранжевой точки и белой вспышки. Телефон по-прежнему показывает живую камеру. Картинка телефона не уменьшается, когда кнопки открываются. Картинка телевизора не обрезается, чтобы заполнить экран.</p>
+<p>Панель говорит, что делает телевизор:</p>
+<ul>
+<li>Экран этого телефона и есть картинка. Никакой дополнительный экран не показывает камеру.</li>
+<li>Другой экран показывает камеру. У телевизора своя картинка камеры.</li>
+<li>Телевизор — копия этого телефона. Беспроводной экран зеркалит телефон, включая кнопки.</li>
+<li>Этот кабель не показывает отдельную картинку камеры. Внешний экран подключён, но Android не даёт ему отдельную картинку камеры, или эту картинку не удалось показать.</li>
+</ul>
+<p>Cast на панели открывает системные настройки беспроводного экрана или Cast. Это вход для Cast, HDMI и презентации. Он не добавляет другой способ показать картинку. Если этого экрана настроек нет на телефоне, состояние остаётся на фразе об экране телефона.</p>
+<h2 id="_9">О программе</h2>
+<p>Camera Cast записывает камеру, а не картинку кнопок. Справка — список коротких подсказок. О программе показывает имя приложения, версию, лицензии и способ открыть это руководство. Закрыть покидает это руководство.</p>
+<p>Отображаемое имя — Camera Cast. Этот экземпляр на русском.</p>
+</body>
+</html>

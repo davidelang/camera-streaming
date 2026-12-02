@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast mostra la fotocamera del telefono. L’immagine è il fotogramma che si sta registrando. Mantiene quella forma, ancorata in alto e a destra, e non viene tagliato nulla. Con lo schermo intero spento, i comandi restano nella fascia libera, a sinistra in orizzontale e in basso in verticale, in una colonna. Sono già visibili, e un doppio tocco non li nasconde. Lo schermo intero usa tutto lo schermo come bordi. Non ritaglia l’immagine. I comandi stanno in una colonna sopra di essa. Restano nascosti finché non tocchi due volte, poi si nascondono di nuovo dopo il tempo in Impostazioni. L’immagine del telefono non si rimpicciolisce quando i comandi si aprono. Una registrazione è un filmato in Movies / Camera Cast.</p>
+<h2 id="registra-e-ferma">Registra e ferma</h2>
+<p>Con lo schermo intero spento, i comandi sono già nella fascia vuota. Con lo schermo intero acceso, tocca l’anteprima due volte per mostrare o nascondere i comandi. Il cerchio pieno avvia un filmato dall’anteprima e riprende dopo una pausa. Durante una registrazione quello stesso pulsante è due barre, e mette in pausa. Il quadrato termina il filmato e resta sull’anteprima. La registrazione successiva avvia un nuovo filmato.</p>
+<p>Un piccolo punto arancione in alto a sinistra dell’immagine del telefono è acceso durante la registrazione, anche in pausa, mentre è mostrata una schermata fotocamera separata, e mentre un Cast o un cavo sta rispecchiando questo telefono e Camera Cast è in primo piano. Non è acceso se stai solo inquadrando. Non è su una schermata fotocamera separata, e non è nel filmato.</p>
+<p>Esci salva un filmato aperto, poi lascia l’app. Dall’anteprima, Esci esce e non elimina un filmato.</p>
+<p>Volume su, premuto due volte in fretta, parte dall’anteprima. Durante la registrazione, la stessa doppia pressione mette in pausa o riprende. Tieni premuto Volume su per fermare e finire il filmato. Tenere premuto Volume su non avvia una registrazione.</p>
+<p>La notifica può mettere in pausa, riprendere e fermare, e apre l’app.</p>
+<h2 id="segno-di-sincrono">Segno di sincrono</h2>
+<p>Una registrazione inizia con un bip e un lampo bianco. Questo è il segno di sincrono. Non si ripete alla ripresa.</p>
+<p>Il bip esce una volta dall’altoparlante del telefono dopo che il filmato è iniziato. Pausa, ripresa e un cambio di obiettivo non lo riproducono di nuovo. Il lampo bianco è lo schermo. Non fa parte del filmato salvato. Se la fotocamera ha una torcia, si accende nello stesso momento, e quella luce non viene disegnata nel filmato.</p>
+<h2 id="zoom">Zoom</h2>
+<p>Pizzica con due dita per lo zoom. Una pressione breve di Volume su ingrandisce. Una pressione breve di Volume giù rimpicciolisce. Volume giù premuto due volte non fa nulla. Due dita che non si allargano non fanno nulla.</p>
+<p>La barra mostra lo zoom attuale come una striscia. Trascinare quella striscia non fa nulla. -- è uno zoom indietro veloce, - uno zoom indietro lento, + uno zoom avanti lento, e ++ uno zoom avanti veloce.</p>
+<p>Lo zoom può raggiungere le altre lenti posteriori del telefono. Un piccolo cerchio sul bordo sinistro significa una lente più ampia. Un cerchio sul bordo destro significa una lente più lunga. Il cerchio svanisce dopo qualche secondo e torna la prossima volta che pizzichi a quel limite. Non è un pulsante, e non fa parte del filmato salvato.</p>
+<h2 id="cambia-fotocamera">Cambia fotocamera</h2>
+<p>La fotocamera posteriore è quella predefinita. Sulla fotocamera posteriore il pulsante dice Frontale. Sulla fotocamera frontale dice Posteriore. Quel tocco cambia il lato. Quando il telefono ha più della lente posteriore principale, quelle lenti sono i propri pulsanti corti sotto. Impostazioni può anche scegliere la fotocamera frontale.</p>
+<p>Tocca due volte con tre dita, con poco movimento, per passare verso la lente migliore nella direzione dell’ultimo pizzico. Puoi anche scegliere una lente sulla barra.</p>
+<p>Lo zoom digitale della lente attuale funziona mentre il filmato viene scritto. Un cambio di lato, o un cambio di lente che non può restare nella cattura attuale, viene rifiutato da Impostazioni mentre si scrivono i fotogrammi. Il passaggio a tre dita e il controllo lente della barra funzionano ancora: inseriscono un breve tratto vuoto e silenzioso, cambiano e continuano.</p>
+<h2 id="pausa">Pausa</h2>
+<p>La pausa fa continuare l’orologio del filmato. La parte in pausa del file è vuota e silenziosa. La ripresa non riproduce un suono.</p>
+<p>L’anteprima del telefono resta viva durante la pausa così puoi inquadrare. Attiva «Svuota l’immagine durante la pausa» in Impostazioni per svuotare uno schermo. Il file è vuoto durante ogni pausa, in entrambi i casi.</p>
+<p>Con quell’impostazione spenta, il telefono e una schermata fotocamera separata restano vivi. Accesa, una schermata fotocamera separata diventa vuota e il telefono resta vivo. Accesa e senza schermata fotocamera separata, il telefono diventa vuoto. Un televisore che è solo una copia del telefono mostra quel telefono vuoto.</p>
+<h2 id="impostazioni">Impostazioni</h2>
+<p>Apri Impostazioni dalla barra.</p>
+<p>Il blocco orizzontale è il predefinito, così l’anteprima resta orizzontale. Spegnilo per seguire come tieni il telefono.</p>
+<p>Registra audio è acceso. Se neghi il microfono, Camera Cast registra comunque il filmato e ti avvisa una volta. Il filmato ha ancora una traccia audio. Quella traccia è silenziosa tranne il bip.</p>
+<p>Alza il volume per il segno di sincrono è acceso. Quando il volume della musica è sotto il 70 percento, Camera Cast lo alza al 70 percento per il bip e poi rimette il volume precedente.</p>
+<p>La dimensione di registrazione parte dalla dimensione più alta che la fotocamera attiva può registrare. Puoi scegliere un tetto più basso. Il filmato non viene adattato a un televisore.</p>
+<p>Svuota l’immagine durante la pausa è spento. Adatta l’anteprima al televisore è spento. Attivalo per abbassare la risoluzione dell’anteprima mentre è mostrata un’immagine fotocamera separata. Non cambia la forma dell’immagine, e non cambia il filmato salvato. Senza un’immagine fotocamera separata, non fa nulla all’anteprima.</p>
+<p>L’immagine corrisponde al fotogramma che si sta registrando. Impostazioni non passa quel fotogramma a 4:3.</p>
+<p>Lo schermo resta acceso durante l’anteprima e la registrazione.</p>
+<p>Lo schermo intero è spento. Attivalo e l’immagine usa tutto lo schermo come bordi, ancora nella forma del fotogramma registrato, senza tagliare nulla. I comandi stanno allora sopra l’immagine, nascosti fino al doppio tocco. L’immagine del telefono non si rimpicciolisce quando i comandi si aprono.</p>
+<p>Nascondi i comandi è acceso. Con lo schermo intero acceso, si nascondono dopo 5 secondi. Puoi cambiare quel numero di secondi. Spegni Nascondi i comandi e, a schermo intero, il pannello resta finché non tocchi due volte. Toccare un comando fa ripartire il tempo. Con lo schermo intero spento, i comandi restano nella fascia e non si nascondono.</p>
+<h2 id="guida">Guida</h2>
+<p>La guida è un elenco di suggerimenti. Tocca un suggerimento per leggere quella sola frase. Un pulsante apre questo manuale. La guida non avvia né ferma una registrazione.</p>
+<h2 id="su-un-televisore">Su un televisore</h2>
+<p>Camera Cast può mostrare la fotocamera su un altro schermo. La registrazione non si ferma e non va in pausa quando quello schermo viene collegato o tolto. Il bip esce ancora dall’altoparlante del telefono. Non viene inviato al televisore.</p>
+<p>Collega un cavo. Se Android dà a quello schermo una propria immagine, il televisore mostra la fotocamera dal vivo nella forma del fotogramma registrato, ancorata in alto a destra, senza tagliare nulla. Quell’immagine non ha comandi, né cerchi delle lenti, né punto arancione, né lampo bianco. Il telefono mostra ancora la fotocamera dal vivo. L’immagine del telefono non si rimpicciolisce quando i comandi si aprono. L’immagine del televisore non viene ritagliata per riempire lo schermo.</p>
+<p>La barra dice che cosa sta facendo il televisore:</p>
+<ul>
+<li>Lo schermo di questo telefono è l’immagine. Nessuno schermo in più sta mostrando la fotocamera.</li>
+<li>L’altro schermo mostra la fotocamera. Il televisore ha una propria immagine della fotocamera.</li>
+<li>Il televisore è una copia di questo telefono. Uno schermo senza fili sta rispecchiando il telefono, comandi compresi.</li>
+<li>Questo cavo non sta mostrando un’immagine fotocamera separata. Uno schermo esterno è collegato, ma Android non gli sta dando un’immagine fotocamera separata, oppure quell’immagine non si è potuta mostrare.</li>
+</ul>
+<p>Cast, sulla barra, apre le impostazioni di sistema dello schermo senza fili o di Cast. È l’ingresso per Cast, HDMI e la presentazione. Non aggiunge un altro modo di mostrare l’immagine. Se quella schermata di impostazioni non c’è sul telefono, lo stato resta sulla frase dello schermo del telefono.</p>
+<h2 id="informazioni">Informazioni</h2>
+<p>Camera Cast registra la fotocamera, non un’immagine dei pulsanti. La guida è un elenco di suggerimenti brevi. Informazioni mostra il nome dell’app, la versione, le licenze e un modo per aprire questo manuale. Chiudi lascia questo manuale.</p>
+<p>Il nome visualizzato è Camera Cast. Questa copia è in italiano.</p>
+</body>
+</html>

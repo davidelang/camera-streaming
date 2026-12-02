@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast telefon kamerasini ko‘rsatadi. Rasm yozib olinayotgan kadr. U o‘sha shaklni saqlaydi, yuqori va o‘ngga mahkamlanadi, hech narsa kesilmaydi. To‘liq ekran o‘chiq bo‘lsa, boshqaruvlar qolgan tasmada turadi, gorizontalda chapda va vertikalda pastki chetda, bitta ustunda. Ular allaqachon ko‘rinadi va ikki marta bosish ularni yashirmaydi. To‘liq ekran butun ekranni chet sifatida ishlatadi. Rasmni kesmaydi. Boshqaruvlar uning ustida bitta ustunda o‘tiradi. Ikki marta bosmaguningizcha yashirin turadi, keyin Sozlamalardagi vaqtdan so‘ng yana yashirinadi. Boshqaruvlar ochilganda telefon rasmi kichraymaydi. Bitta yozuv Movies / Camera Cast ichidagi bitta film.</p>
+<h2 id="yozib-olish-va-toxtatish">Yozib olish va to‘xtatish</h2>
+<p>To‘liq ekran o‘chiq bo‘lsa, boshqaruvlar bo‘sh tasmada allaqachon bor. To‘liq ekran yoniq bo‘lsa, boshqaruvlarni ko‘rsatish yoki yashirish uchun oldindan ko‘rishni ikki marta bosing. To‘la doira oldindan ko‘rishdan filmni boshlaydi va pauzadan keyin davom etadi. Yozib olayotganda o‘sha tugma ikki chiziq bo‘ladi va pauza qiladi. Kvadrat filmni tugatadi va oldindan ko‘rishda qoladi. Keyingi yozuv yangi filmni boshlaydi.</p>
+<p>Telefon rasmining yuqori chapidagi kichik to‘q sariq nuqta yozib olayotganda, pauzani ham qo‘shib, alohida kamera ekrani ko‘rsatilayotganda va cast yoki kabel bu telefonni ko‘zgu qilayotganda hamda Camera Cast oldinda bo‘lganda yonadi. Siz faqat mo‘ljal olayotganingizda yonmaydi. U alohida kamera ekranida yo‘q va filmda ham yo‘q.</p>
+<p>Chiqish ochiq filmni saqlaydi, keyin ilovadan chiqadi. Oldindan ko‘rishdan Chiqish chiqadi va filmni o‘chirmaydi.</p>
+<p>Ovozni balandlatish, tez ikki marta bosilsa, oldindan ko‘rishdan boshlanadi. Yozib olayotganda o‘sha qo‘sh bosish pauza qiladi yoki davom etadi. Filmni to‘xtatib tugatish uchun Ovozni balandlatishni bosib turing. Ovozni balandlatishni bosib turish yozuvni boshlamaydi.</p>
+<p>Bildirishnoma pauza qila, davom ettira va to‘xtata oladi hamda ilovani ochadi.</p>
+<h2 id="sinxron-belgi">Sinxron belgi</h2>
+<p>Yozuv chirp va oq chaqnash bilan boshlanadi. Bu sinxron belgi. Davom ettirilganda takrorlanmaydi.</p>
+<p>Chirp film boshlangandan keyin telefon karnayidan bir marta chiqadi. Pauza, davom va linzani almashtirish uni yana ijro etmaydi. Oq chaqnash ekrandir. U saqlangan filmning qismi emas. Kamerada chiroq bo‘lsa, u shu lahzada yonadi va u yorug‘lik filmga chizilmaydi.</p>
+<h2 id="kattalashtirish">Kattalashtirish</h2>
+<p>Kattalashtirish uchun ikki barmoq bilan qising. Ovozni balandlatishni qisqa bosish ichkariga kattalashtiradi. Ovozni pasaytirishni qisqa bosish tashqariga kattalashtiradi. Ovozni pasaytirish ikki marta bosilsa hech narsa qilmaydi. Ochilmaydigan ikki barmoq hech narsa qilmaydi.</p>
+<p>Qoplama hozirgi kattalashtirishni chiziq sifatida ko‘rsatadi. O‘sha chiziqni sudrash hech narsa qilmaydi. -- tez tashqariga kattalashtirish, - sekin tashqariga kattalashtirish, + sekin ichkariga kattalashtirish, ++ tez ichkariga kattalashtirish.</p>
+<p>Kattalashtirish telefonning boshqa orqa linzalariga yetishi mumkin. Chap chetdagi kichik doira kengroq linzani bildiradi. O‘ng chetdagi doira uzunroq linzani bildiradi. Doira bir necha soniyadan keyin so‘nadi va keyingi safar o‘sha chegarada qisganingizda qaytadi. U tugma emas va saqlangan filmning qismi emas.</p>
+<h2 id="kamerani-almashtirish">Kamerani almashtirish</h2>
+<p>Orqa kamera odatiy. Orqa kamerada qoplama tugmasi Old deb yozadi. Old kamerada Orqa deb yozadi. O‘sha bosish tomonni almashtiradi. Telefonda asosiy orqa linzadan ko‘proq bo‘lsa, o‘sha linzalar uning ostidagi o‘z qisqa tugmalari. Sozlamalar ham old kamerani tanlay oladi.</p>
+<p>Oxirgi qisish yo‘nalishidagi yaxshiroq linzaga o‘tish uchun uch barmoq bilan, oz harakat bilan, ikki marta bosing. Qoplamadan ham linza tanlashingiz mumkin.</p>
+<p>Hozirgi linzadagi raqamli kattalashtirish film yozilayotganda ishlaydi. Tomonni almashtirish yoki hozirgi tasvir ichida qola olmaydigan linzani almashtirish kadrlar yozilayotganda Sozlamalardan rad etiladi. Uch barmoqli almashtirish va qoplamaning linza boshqaruvi baribir ishlaydi: qisqa bo‘sh jim oralik qo‘yadi, almashtiradi va davom etadi.</p>
+<h2 id="pauza">Pauza</h2>
+<p>Pauza film soatini yurishda ushlab turadi. Faylning pauza qilingan qismi bo‘sh va jimsiz. Davom ettirish ovoz chiqarmaydi.</p>
+<p>Mo‘ljal ola olishingiz uchun pauzada telefonning oldindan ko‘rishi jonli qoladi. Ekranni bo‘shatish uchun Sozlamalarda “Pauzada rasmni bo‘shat”ni yoqing. Har qanday holatda har bir pauzada fayl bo‘sh.</p>
+<p>O‘sha sozlama o‘chiq bo‘lsa, telefon ham, alohida kamera ekrani ham jonli qoladi. Yoniq bo‘lsa, alohida kamera ekrani bo‘sh bo‘ladi, telefon jonli qoladi. Yoniq bo‘lib, alohida kamera ekrani bo‘lmasa, telefon bo‘sh bo‘ladi. Faqat telefonning nusxasi bo‘lgan televizor o‘sha bo‘sh telefonni ko‘rsatadi.</p>
+<h2 id="sozlamalar">Sozlamalar</h2>
+<p>Qoplamadan Sozlamalarni oching.</p>
+<p>Gorizontal qulf odatiy, shuning uchun oldindan ko‘rish gorizontal qoladi. Telefonni ushlash uslubingizga ergashishi uchun uni o‘chiring.</p>
+<p>Ovoz yozish yoniq. Mikrofondan bosh tortsangiz ham, Camera Cast filmni yozib oladi va bir marta ogohlantiradi. Filmda hali ham ovoz yo‘li bor. O‘sha yo‘l chirpdan boshqa jimsiz.</p>
+<p>Sinxron belgi uchun ovozni balandlatish yoniq. Musiqa ovozi 70 foizdan past bo‘lsa, Camera Cast uni chirp uchun 70 foizga ko‘taradi va oldingi ovozni qaytaradi.</p>
+<p>Yozuv o‘lchami faol kamera yozib olishi mumkin bo‘lgan eng yuqori o‘lchamdan boshlanadi. Pastrog‘i chegarani tanlashingiz mumkin. Film televizorga masshtablanmaydi.</p>
+<p>Pauzada rasmni bo‘shatish o‘chiq. Oldindan ko‘rishni televizorga moslash o‘chiq. Alohida kamera rasmi ko‘rsatilayotganda oldindan ko‘rish aniqlik darajasini pasaytirish uchun uni yoqing. Rasm shaklini o‘zgartirmaydi va saqlangan filmni o‘zgartirmaydi. Alohida kamera rasmi bo‘lmasa, oldindan ko‘rishga hech narsa qilmaydi.</p>
+<p>Rasm yozib olinayotgan kadrga mos. Sozlamalar o‘sha kadrni 4:3 qilmaydi.</p>
+<p>Oldindan ko‘rish va yozib olish paytida ekran yoniq qoladi.</p>
+<p>To‘liq ekran o‘chiq. Yoqing, rasm butun ekranni o‘z chetlari sifatida ishlatadi, yozib olingan kadr shakli baribir, hech narsa kesilmasdan. Keyin boshqaruvlar rasm ustida o‘tiradi, ikki marta bosmaguningizcha yashirin. Boshqaruvlar ochilganda telefon rasmi kichraymaydi.</p>
+<p>Boshqaruvlarni yashirish yoniq. To‘liq ekran yoniq bo‘lsa, ular 5 soniyadan keyin yashirinadi. O‘sha soniya sonini o‘zgartirishingiz mumkin. Boshqaruvlarni yashirishni o‘chirsangiz, to‘liq ekranda panel ikki marta bosmaguningizcha turadi. Boshqaruvga tegish taymerni qayta boshlaydi. To‘liq ekran o‘chiq bo‘lsa, boshqaruvlar tasmada qoladi va yashirinmaydi.</p>
+<h2 id="yordam">Yordam</h2>
+<p>Yordam maslahatlar ro‘yxati. O‘sha bir gapni o‘qish uchun maslahatni bosing. Bitta tugma bu qo‘llanmani ochadi. Yordam yozuvni boshlamaydi va to‘xtatmaydi.</p>
+<h2 id="televizorda">Televizorda</h2>
+<p>Camera Cast kamerani boshqa ekranda ko‘rsata oladi. O‘sha ekran ulanganida yoki olinganida yozuv to‘xtamaydi va pauza qilmaydi. Chirp hali ham telefon karnayidan chiqadi. Televizorga yuborilmaydi.</p>
+<p>Kabelni ulang. Android o‘sha ekranga o‘z rasmini bersa, televizor jonli kamerani yozib olingan kadr shaklida, yuqori-o‘ngga mahkamlab, hech narsani kesmasdan ko‘rsatadi. O‘sha rasmda boshqaruv, linza doiralari, to‘q sariq nuqta va oq chaqnash yo‘q. Telefon hali ham jonli kamerani ko‘rsatadi. Boshqaruvlar ochilganda telefon rasmi kichraymaydi. Televizor rasmi ekranni to‘ldirish uchun kesilmaydi.</p>
+<p>Qoplama televizor nima qilayotganini aytadi:</p>
+<ul>
+<li>Bu telefonning ekrani rasm. Kamerani ko‘rsatayotgan qo‘shimcha ekran yo‘q.</li>
+<li>Boshqa ekran kamerani ko‘rsatadi. Televizorning o‘z kamera rasmi bor.</li>
+<li>Televizor bu telefonning nusxasi. Simsiz ekran telefonni, boshqaruvlarni ham qo‘shib, ko‘zgu qilmoqda.</li>
+<li>Bu kabel alohida kamera rasmini ko‘rsatmayapti. Tashqi ekran ulangan, lekin Android unga alohida kamera rasmini bermayapti yoki u rasm ko‘rsatilmadi.</li>
+</ul>
+<p>Qoplamadagi Cast tizimning simsiz ekran yoki Cast sozlamalarini ochadi. Bu Cast, HDMI va taqdimotning kirish joyi. Rasmni ko‘rsatishning boshqa yo‘lini qo‘shmaydi. O‘sha sozlama ekrani telefonda bo‘lmasa, holat telefon ekrani gapida qoladi.</p>
+<h2 id="haqida">Haqida</h2>
+<p>Camera Cast kamerani yozib oladi, tugmalar rasmini emas. Yordam qisqa maslahatlar ro‘yxati. Haqida ilova nomini, versiyasini, litsenziyalarni va bu qo‘llanmani ochish yo‘lini ko‘rsatadi. Yopish bu qo‘llanmadan chiqadi.</p>
+<p>Ko‘rsatiladigan nom Camera Cast. Bu nusxa o‘zbekcha.</p>
+</body>
+</html>

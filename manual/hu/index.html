@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>A Camera Cast a telefon kameráját mutatja. A kép a rögzített képkocka. Megtartja az alakját, felül és jobbra rögzítve, és semmi nem vágódik le. Kikapcsolt teljes képernyőnél a vezérlők a szabad sávban maradnak, fekvő helyzetben balra, álló helyzetben az alsó él mentén, egy oszlopban. Már látszanak, és a dupla koppintás nem rejti el őket. A teljes képernyő az egész képernyőt használja élként. Nem vágja meg a képet. A vezérlők egy oszlopban ülnek rajta. Rejtve maradnak, amíg kétszer nem koppintasz, aztán a Beállításokban megadott idő után újra elrejtőznek. A telefon képe nem zsugorodik, amikor a vezérlők megnyílnak. Egy felvétel egy film a Movies / Camera Cast mappában.</p>
+<h2 id="felvetel-es-leallitas">Felvétel és leállítás</h2>
+<p>Kikapcsolt teljes képernyőnél a vezérlők már az üres sávban vannak. Bekapcsolt teljes képernyőnél koppints kétszer az előnézetre a vezérlők megjelenítéséhez vagy elrejtéséhez. A teli kör filmet indít az előnézetből, és szünet után folytatja. Felvétel közben ugyanaz a gomb két vonal, és szüneteltet. A négyzet befejezi a filmet, és az előnézeten marad. A következő felvétel új filmet indít.</p>
+<p>Egy kis narancssárga pont a telefon képének bal felső sarkában világít felvétel közben, szünetben is, amíg külön kameraképernyő látszik, és amíg egy cast vagy kábel tükrözi ezt a telefont, és a Camera Cast van elöl. Nem világít, ha csak célozol. Nincs a külön kameraképernyőn, és nincs a filmben.</p>
+<p>A Kilépés elmenti a nyitott filmet, majd elhagyja az alkalmazást. Az előnézetből a Kilépés elmegy, és nem töröl filmet.</p>
+<p>A Hangerő fel, gyorsan kétszer megnyomva, az előnézetből indít. Felvétel közben ugyanaz a dupla nyomás szüneteltet vagy folytat. Tartsd lenyomva a Hangerő fel gombot a film leállításához és befejezéséhez. A Hangerő fel nyomva tartása nem indít felvételt.</p>
+<p>Az értesítés szüneteltethet, folytathat és leállíthat, és megnyitja az alkalmazást.</p>
+<h2 id="szinkronjel">Szinkronjel</h2>
+<p>A felvétel csipogással és fehér villanással kezdődik. Ez a szinkronjel. Folytatáskor nem ismétlődik.</p>
+<p>A csipogás egyszer szól a telefon hangszórójából, miután a film elindult. A szünet, a folytatás és az objektívváltás nem játssza le újra. A fehér villanás a képernyő. Nem része a mentett filmnek. Ha a kamerának van lámpája, ugyanarra a pillanatra kigyullad, és az a fény nem kerül a filmbe.</p>
+<h2 id="nagyitas">Nagyítás</h2>
+<p>Csippents két ujjal a nagyításhoz. A Hangerő fel rövid nyomása közelít. A Hangerő le rövid nyomása távolít. A Hangerő le kétszeri nyomása nem csinál semmit. Két ujj, amely nem nyílik szét, nem csinál semmit.</p>
+<p>A rátét a jelenlegi nagyítást sávként mutatja. A sáv húzása nem csinál semmit. A -- gyors távolítás, a - lassú távolítás, a + lassú közelítés, a ++ gyors közelítés.</p>
+<p>A nagyítás eléri a telefon többi hátsó objektívjét. Egy kis kör a bal szélen szélesebb objektívet jelent. Egy kör a jobb szélen hosszabb objektívet jelent. A kör néhány másodperc után elhalványul, és legközelebb visszajön, amikor azon a határon csippentesz. Nem gomb, és nem része a mentett filmnek.</p>
+<h2 id="kamera-valtasa">Kamera váltása</h2>
+<p>A hátsó kamera az alapértelmezett. A hátsó kamerán a rátét gombja azt mondja: Elöl. Az első kamerán azt mondja: Hátul. Az a koppintás váltja az irányt. Ha a telefonnak a fő hátsó objektíven kívül más is van, azok az objektívek saját rövid gombok alatta. A Beállítások az első kamerát is ki tudja választani.</p>
+<p>Koppints kétszer három ujjal, kis mozdulattal, hogy a legutóbbi csippentés irányában a jobb objektív felé válts. Objektívet a rátéten is választhatsz.</p>
+<p>A digitális nagyítás a jelenlegi objektíven működik, amíg a film íródik. Az irányváltást, vagy azt az objektívváltást, amely nem maradhat a jelenlegi felvételen belül, a Beállítások elutasítja, amíg képkockák íródnak. A háromujjas váltás és a rátét objektívvezérlője továbbra is működik: rövid üres, néma szakaszt illeszt be, vált, és folytatja.</p>
+<h2 id="szunet">Szünet</h2>
+<p>A szünet hagyja, hogy a film órája tovább menjen. A fájl szüneteltetett része üres és néma. A folytatás nem játszik hangot.</p>
+<p>A telefon előnézete szünet közben élő marad, hogy célozhass. Kapcsold be a Beállításokban a „Kép kiürítése szünet alatt” lehetőséget, ha egy képernyőt ki akarsz üríteni. A fájl minden szünet alatt így is üres.</p>
+<p>Ha a beállítás ki van kapcsolva, a telefon és a külön kameraképernyő is élő marad. Ha be van kapcsolva, a külön kameraképernyő kiürül, a telefon pedig élő marad. Ha be van kapcsolva, és nincs külön kameraképernyő, a telefon ürül ki. Az a tévé, amely csak a telefon másolata, azt az üres telefont mutatja.</p>
+<h2 id="beallitasok">Beállítások</h2>
+<p>Nyisd meg a Beállításokat a rátétről.</p>
+<p>A fekvő zár az alapértelmezett, ezért az előnézet fekvő marad. Kapcsold ki, hogy kövesse, ahogyan a telefont tartod.</p>
+<p>A hang rögzítése be van kapcsolva. Ha megtagadod a mikrofont, a Camera Cast akkor is rögzíti a filmet, és egyszer figyelmeztet. A filmnek továbbra is van hangsávja. Az a sáv néma, a csipogást kivéve.</p>
+<p>A hangerő emelése a szinkronjelhez be van kapcsolva. Ha a zene hangereje 70 százalék alatt van, a Camera Cast a csipogás idejére 70 százalékra emeli, majd visszaállítja az előző hangerőt.</p>
+<p>A felvétel mérete a legnagyobb mérettel indul, amelyet az aktív kamera rögzíteni tud. Alacsonyabb plafont választhatsz. A film nem méreteződik tévére.</p>
+<p>A kép kiürítése szünet alatt ki van kapcsolva. Az előnézet igazítása a tévéhez ki van kapcsolva. Kapcsold be, hogy csökkentse az előnézet felbontását, amíg külön kamerakép látszik. Nem változtatja a kép alakját, és nem változtatja a mentett filmet. Külön kamerakép nélkül nem csinál semmit az előnézettel.</p>
+<p>A kép a rögzített képkockának felel meg. A Beállítások nem váltja azt a képkockát 4:3-ra.</p>
+<p>A képernyő bekapcsolva marad előnézet és felvétel közben.</p>
+<p>A teljes képernyő ki van kapcsolva. Kapcsold be, és a kép az egész képernyőt használja élként, továbbra is a rögzített képkocka alakjában, és semmi nem vágódik le. A vezérlők ezután a képen ülnek, rejtve, amíg kétszer nem koppintasz. A telefon képe nem zsugorodik, amikor a vezérlők megnyílnak.</p>
+<p>A vezérlők elrejtése be van kapcsolva. Bekapcsolt teljes képernyőnél 5 másodperc után elrejtőznek. A másodpercek számát módosíthatod. Kapcsold ki a vezérlők elrejtését, és teljes képernyőn a panel marad, amíg kétszer nem koppintasz. Egy vezérlő érintése újraindítja az időzítőt. Kikapcsolt teljes képernyőnél a vezérlők a sávban maradnak, és nem rejtőznek el.</p>
+<h2 id="sugo">Súgó</h2>
+<p>A Súgó tippek listája. Koppints egy tippre, hogy elolvasd azt az egy mondatot. Egy gomb megnyitja ezt a kézikönyvet. A Súgó nem indít és nem állít le felvételt.</p>
+<h2 id="teven">Tévén</h2>
+<p>A Camera Cast másik képernyőn is meg tudja mutatni a kamerát. A felvétel nem áll le és nem szünetel, amikor az a képernyő csatlakozik vagy leválik. A csipogás továbbra is a telefon hangszórójából szól. Nem megy a tévére.</p>
+<p>Dugj be egy kábelt. Ha az Android annak a képernyőnek saját képet ad, a tévé az élő kamerát a rögzített képkocka alakjában mutatja, felül jobbra rögzítve, és semmi nem vágódik le. Azon a képen nincs vezérlő, objektívkör, narancssárga pont és fehér villanás. A telefon továbbra is az élő kamerát mutatja. A telefon képe nem zsugorodik, amikor a vezérlők megnyílnak. A tévé képe nem vágódik meg, hogy kitöltse a képernyőt.</p>
+<p>A rátét megmondja, mit csinál a tévé:</p>
+<ul>
+<li>Ennek a telefonnak a képernyője a kép. Egyetlen plusz képernyő sem mutatja a kamerát.</li>
+<li>A másik képernyő a kamerát mutatja. A tévének saját kameraképe van.</li>
+<li>A tévé ennek a telefonnak a másolata. Egy vezeték nélküli kijelző tükrözi a telefont, a vezérlőkkel együtt.</li>
+<li>Ez a kábel nem mutat külön kameraképet. Külső képernyő csatlakozik, de az Android nem ad neki külön kameraképet, vagy azt a képet nem lehetett megjeleníteni.</li>
+</ul>
+<p>A Cast a rátéten megnyitja a rendszer vezeték nélküli kijelző vagy Cast beállításait. Ez a belépés a Casthoz, a HDMI-hez és a bemutatóhoz. Nem ad másik módot a kép megjelenítésére. Ha az a beállítási képernyő nincs a telefonon, az állapot a telefon képernyőjéről szóló mondaton marad.</p>
+<h2 id="nevjegy">Névjegy</h2>
+<p>A Camera Cast a kamerát rögzíti, nem a gombok képét. A Súgó rövid tippek listája. A Névjegy mutatja az alkalmazás nevét, a verziót, a licenceket és egy módot ennek a kézikönyvnek a megnyitására. A Bezárás elhagyja ezt a kézikönyvet.</p>
+<p>A megjelenített név Camera Cast. Ez a példány magyarul van.</p>
+</body>
+</html>

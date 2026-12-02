@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="su">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast némbongkeun kaméra telepon. Gambar téh pigura anu keur dirékam. Wangunna tetep, dipasang di luhur jeung katuhu, euweuh anu dipotong. Lamun layar pinuh dipareuman, kadali aya dina pita sésa, di kénca nalika ngagoler jeung di sisi handap nalika nangtung, dina hiji kolom. Éta geus katingali, sarta ketok dua kali teu nyumputkeunana. Layar pinuh ngagunakeun sakabéh layar minangka sisina. Gambar teu dipotong. Kadali calik dina hiji kolom di luhurna. Éta tetep disumputkeun nepi ka anjeun ketok dua kali, tuluy disumputkeun deui sanggeus waktu dina Séting. Gambar telepon teu ngaleutik nalika kadali dibuka. Hiji rékaman nyaéta hiji pilem dina Movies / Camera Cast.</p>
+<h2 id="rekam-jeung-eureun">Rékam jeung eureun</h2>
+<p>Lamun layar pinuh dipareuman, kadali geus aya dina pita kosong. Lamun layar pinuh dihurungkeun, ketok pratinjau dua kali pikeun némbongkeun atawa nyumputkeun kadali. Bunderan pinuh ngamimitian pilem tina pratinjau sarta neruskeun sanggeus reureuh. Nalika ngarékam tombol éta jadi dua garis, sarta ngareureuhkeun. Pasagi ngaréngsékeun pilem sarta tetep dina pratinjau. Rékaman salajengna ngamimitian pilem anyar.</p>
+<p>Titik oranyeu leutik di luhur kénca gambar telepon hurung nalika ngarékam, kaasup nalika direureuhkeun, nalika layar kaméra misah keur dipintonkeun, jeung nalika cast atawa kabel ngagambarkeun telepon ieu sarta Camera Cast aya di hareup. Teu hurung lamun anjeun ngan ngarahkeun. Teu aya dina layar kaméra misah, jeung teu aya dina pilem.</p>
+<p>Kaluar nyimpen pilem anu kabuka, tuluy ninggalkeun aplikasi. Tina pratinjau, Kaluar ninggalkeun sarta teu mupus pilem.</p>
+<p>Volume naék, dipencét gancang dua kali, ngamimitian tina pratinjau. Nalika ngarékam, pencét dua kali éta ngareureuhkeun atawa neruskeun. Tahan Volume naék pikeun ngeureunkeun jeung ngaréngsékeun pilem. Nahan Volume naék teu ngamimitian rékaman.</p>
+<p>Bewara bisa ngareureuhkeun, neruskeun, jeung ngeureunkeun, sarta muka aplikasi.</p>
+<h2 id="tanda-singkron">Tanda singkron</h2>
+<p>Rékaman dimimitian ku sora chirp jeung kedip bodas. Ieu tanda singkron. Teu diulang nalika neruskeun.</p>
+<p>Chirp disada sakali tina spiker telepon sanggeus pilem dimimitian. Reureuh, neruskeun, jeung ganti lénsa teu maénkeun deui. Kedip bodas nyaéta layar. Éta lain bagian pilem anu disimpen. Lamun kaméra boga senter, hurung dina waktu nu sarua, sarta cahaya éta teu digambar kana pilem.</p>
+<h2 id="zum">Zum</h2>
+<p>Jiwit ku dua ramo pikeun ngazum. Pencét pondok Volume naék ngazum asup. Pencét pondok Volume turun ngazum kaluar. Volume turun anu dipencét dua kali teu ngalakukeun nanaon. Dua ramo anu teu muka teu ngalakukeun nanaon.</p>
+<p>Lapisan némbongkeun zum ayeuna salaku garis. Nyered garis éta teu ngalakukeun nanaon. -- zum kaluar gancang, - zum kaluar laun, + zum asup laun, jeung ++ zum asup gancang.</p>
+<p>Zum bisa nepi ka lénsa tukang séjén telepon. Bunderan leutik di sisi kénca hartina lénsa leuwih rubak. Bunderan di sisi katuhu hartina lénsa leuwih panjang. Bunderan éta luntur sanggeus sababaraha detik sarta datang deui nalika anjeun njewit di wates éta. Éta lain tombol, jeung lain bagian pilem anu disimpen.</p>
+<h2 id="ganti-kamera">Ganti kaméra</h2>
+<p>Kaméra tukang nyaéta baku. Dina kaméra tukang tombol lapisan nyebutkeun Hareup. Dina kaméra hareup nyebutkeun Tukang. Ketok éta ngaganti arah. Lamun telepon boga leuwih ti lénsa tukang utama, lénsa éta jadi tombol pondok sorangan di handapeunana. Séting ogé bisa milih kaméra hareup.</p>
+<p>Ketok dua kali ku tilu ramo, obahna saeutik, pikeun pindah ka lénsa anu leuwih hade dina arah jiwit panungtung. Anjeun ogé bisa milih lénsa dina lapisan.</p>
+<p>Zum digital dina lénsa ayeuna jalan nalika pilem keur ditulis. Ganti arah, atawa ganti lénsa anu teu bisa cicing dina rekaman ayeuna, ditolak tina Séting nalika pigura keur ditulis. Ganti tilu ramo jeung kadali lénsa lapisan tetep jalan: ngasupkeun rentang pondok kosong jempé, ganti, tuluy neruskeun.</p>
+<h2 id="reureuh">Reureuh</h2>
+<p>Reureuh ngajaga jam pilem tetep jalan. Bagian anu direureuhkeun dina berkas kosong jeung jempé. Neruskeun teu maénkeun sora.</p>
+<p>Pratinjau telepon tetep hirup nalika reureuh sangkan anjeun bisa ngarahkeun. Hurungkeun “Kosongkeun gambar nalika direureuhkeun” dina Séting pikeun ngosongkeun layar. Berkas kosong dina unggal reureuh, kumaha waé.</p>
+<p>Lamun séting éta dipareuman, telepon jeung layar kaméra misah duanana tetep hirup. Lamun dihurungkeun, layar kaméra misah jadi kosong sarta telepon tetep hirup. Lamun dihurungkeun sarta euweuh layar kaméra misah, telepon jadi kosong. TV anu ngan salinan telepon némbongkeun telepon kosong éta.</p>
+<h2 id="seting">Séting</h2>
+<p>Buka Séting tina lapisan.</p>
+<p>Konci ngagoler nyaéta baku, jadi pratinjau tetep ngagoler. Pareuman sangkan nuturkeun cara anjeun nyepeng telepon.</p>
+<p>Rékam audio hurung. Lamun anjeun nolak mikropon, Camera Cast tetep ngarékam pilem sarta ngingetan sakali. Pilem tetep boga jalur audio. Jalur éta jempé iwal chirp.</p>
+<p>Naékkeun volume pikeun tanda singkron hurung. Lamun volume musik di handapeun 70 persén, Camera Cast naékkeun jadi 70 persén pikeun chirp tuluy malikkeun volume saméméhna.</p>
+<p>Ukuran rékaman dimimitian tina ukuran pangluhurna anu bisa dirékam ku kaméra aktif. Anjeun bisa milih wates anu leuwih handap. Pilem teu diukur sangkan cocog jeung TV.</p>
+<p>Kosongkeun gambar nalika direureuhkeun dipareuman. Cocogkeun pratinjau jeung TV dipareuman. Hurungkeun éta pikeun nurunkeun résolusi pratinjau nalika gambar kaméra misah dipintonkeun. Éta teu ngaganti wangun gambar, jeung teu ngaganti pilem anu disimpen. Lamun euweuh gambar kaméra misah, éta teu ngalakukeun nanaon kana pratinjau.</p>
+<p>Gambar cocog jeung pigura anu keur dirékam. Séting teu ngaganti pigura éta jadi 4:3.</p>
+<p>Layar tetep hurung nalika pratinjau jeung rékaman.</p>
+<p>Layar pinuh dipareuman. Hurungkeun, gambar ngagunakeun sakabéh layar minangka sisina, tetep wangun pigura anu dirékam, euweuh anu dipotong. Kadali tuluy calik di luhur gambar, disumputkeun nepi ka anjeun ketok dua kali. Gambar telepon teu ngaleutik nalika kadali dibuka.</p>
+<p>Sumputkeun kadali hurung. Lamun layar pinuh dihurungkeun, éta disumputkeun sanggeus 5 detik. Anjeun bisa ngaganti jumlah detik éta. Pareuman sumputkeun kadali, dina layar pinuh, panel tetep nepi ka anjeun ketok dua kali. Nyabak kadali ngamimitian deui timer. Lamun layar pinuh dipareuman, kadali tetep dina pita sarta teu disumputkeun.</p>
+<h2 id="pitulung">Pitulung</h2>
+<p>Pitulung nyaéta daptar tips. Ketok hiji tip pikeun maca kalimah éta. Hiji tombol muka manual ieu. Pitulung teu ngamimitian atawa ngeureunkeun rékaman.</p>
+<h2 id="dina-tv">Dina TV</h2>
+<p>Camera Cast bisa némbongkeun kaméra dina layar séjén. Rékaman teu eureun atawa reureuh nalika layar éta disambungkeun atawa dicabut. Chirp tetep disada tina spiker telepon. Teu dikirim ka TV.</p>
+<p>Tancebkeun kabel. Lamun Android mikeun gambar sorangan ka layar éta, TV némbongkeun kaméra hirup dina wangun pigura anu dirékam, dipasang di luhur-katuhu, euweuh anu dipotong. Gambar éta teu boga kadali, teu boga bunderan lénsa, teu boga titik oranyeu, jeung teu boga kedip bodas. Telepon tetep némbongkeun kaméra hirup. Gambar telepon teu ngaleutik nalika kadali dibuka. Gambar TV teu dipotong sangkan ngeusi layar.</p>
+<p>Lapisan nyebutkeun naon anu dilakukeun TV:</p>
+<ul>
+<li>Layar telepon ieu nyaéta gambar. Euweuh layar tambahan anu némbongkeun kaméra.</li>
+<li>Layar séjén némbongkeun kaméra. TV boga gambar kaméra sorangan.</li>
+<li>TV nyaéta salinan telepon ieu. Layar nirkabel ngagambarkeun telepon, kaasup kadali.</li>
+<li>Kabel ieu teu némbongkeun gambar kaméra misah. Layar luar nyambung, tapi Android teu mikeun gambar kaméra misah, atawa gambar éta teu bisa dipintonkeun.</li>
+</ul>
+<p>Cast, dina lapisan, muka séting sistem layar nirkabel atawa Cast. Éta panto asup pikeun Cast, HDMI, jeung presentasi. Teu nambahkeun cara séjén pikeun némbongkeun gambar. Lamun layar séting éta teu aya dina telepon, status tetep dina kalimah layar telepon.</p>
+<h2 id="ngeunaan">Ngeunaan</h2>
+<p>Camera Cast ngarékam kaméra, lain gambar tombol. Pitulung nyaéta daptar tips pondok. Ngeunaan némbongkeun ngaran aplikasi, vérsi, lisénsi, jeung cara muka manual ieu. Tutup ninggalkeun manual ieu.</p>
+<p>Ngaran anu dipintonkeun nyaéta Camera Cast. Salinan ieu dina basa Sunda.</p>
+</body>
+</html>

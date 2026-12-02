@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast telefonun kamerasını göstərir. Şəkil yazılan kadrdır. O, bu formanı saxlayır, yuxarıda və sağda lövbər salınır və heç nə kəsilmir. Tam ekran söndükdə idarəetmələr boş zolaqda qalır, üfüqi vəziyyətdə solda və şaquli vəziyyətdə alt kənar boyunca, bir sütunda. Onlar artıq görünür və iki dəfə toxunmaq onları gizlətmir. Tam ekran bütün ekranı kənar kimi istifadə edir. O, şəkli kəsmir. İdarəetmələr üstündə bir sütunda durur. İki dəfə toxunana qədər gizlədilmiş qalır və Parametrlərdəki vaxtdan sonra yenidən gizlənir. İdarəetmələr açılanda telefonun şəkli kiçilmir. Bir yazı Movies / Camera Cast içində bir filmdir.</p>
+<h2 id="yaz-v-dayandr">Yaz və dayandır</h2>
+<p>Tam ekran söndükdə idarəetmələr artıq boş zolaqdadır. Tam ekran yanılı olanda idarəetmələri göstərmək və ya gizlətmək üçün önbaxışa iki dəfə toxunun. Dolu dairə önbaxışdan film başladır və fasilədən sonra davam edir. Yazı zamanı eyni düymə iki xətdir və fasilə verir. Kvadrat filmi bitirir və önbaxışda qalır. Növbəti yazı yeni film başladır.</p>
+<p>Telefon şəklının yuxarı solundakı kiçik narıncı nöqtə yazı zamanı yanır, fasilə daxil, ayrıca kamera ekranı göstərilərkən və yayım və ya kabel bu telefonu əks etdirərkən və Camera Cast öndəykən. Yalnız tuşlayanda yanmır. O, ayrıca kamera ekranında deyil və filmdə deyil.</p>
+<p>Çıxış açıq filmi saxlayır, sonra tətbiqdən çıxır. Önbaxışdan Çıxış gedir və film silmir.</p>
+<p>Səs artırma, tez iki dəfə basılanda, önbaxışdan başladır. Yazı zamanı eyni ikiqat basış fasilə verir və ya davam edir. Filmi dayandırıb bitirmək üçün Səs artırmanı basılı saxlayın. Səs artırmanı basılı saxlamaq yazı başlatmır.</p>
+<p>Bildiriş fasilə verə, davam etdirə və dayandıra bilər və tətbiqi açır.</p>
+<h2 id="sinxron-isarsi">Sinxron işarəsi</h2>
+<p>Yazı bir siqnal və ağ parıltı ilə başlayır. Bu, sinxron işarəsidir. Davam edəndə təkrarlanmır.</p>
+<p>Siqnal film başladıqdan sonra telefonun dinamikindən bir dəfə səslənir. Fasilə, davam və linza dəyişməsi onu yenidən çalmır. Ağ parıltı ekrandır. O, saxlanmış filmin hissəsi deyil. Kameranın fənəri varsa, eyni anda yanır və o işıq filmə çəkilmir.</p>
+<h2 id="yaxnlasdrma">Yaxınlaşdırma</h2>
+<p>Yaxınlaşdırmaq üçün iki barmaqla çimdikləyin. Səs artırmaya qısa basış yaxınlaşdırır. Səs azaltmaya qısa basış uzaqlaşdırır. Səs azaltma iki dəfə basılanda heç nə etmir. Açılmayan iki barmaq heç nə etmir.</p>
+<p>Örtük cari yaxınlaşdırmanı zolaq kimi göstərir. Zolağı sürümək heç nə etmir. -- sürətli uzaqlaşdırmadır, - yavaş uzaqlaşdırma, + yavaş yaxınlaşdırma və ++ sürətli yaxınlaşdırmadır.</p>
+<p>Yaxınlaşdırma telefonun digər arxa linzalarına çata bilər. Sol kənardakı kiçik dairə daha geniş linza deməkdir. Sağ kənardakı dairə daha uzun linza deməkdir. Dairə bir neçə saniyədən sonra solur və o həddə növbəti çimdikləmədə qayıdır. O, düymə deyil və saxlanmış filmin hissəsi deyil.</p>
+<h2 id="kameran-dyis">Kameranı dəyiş</h2>
+<p>Arxa kamera ilkin seçimdir. Arxa kamerada örtük düyməsi Ön deyir. Ön kamerada Arxa deyir. O toxunuş istiqaməti dəyişir. Telefonda əsas arxa linzadan çox olanda həmin linzalar onun altında öz qısa düymələridir. Parametrlər ön kameranı da seçə bilər.</p>
+<p>Son çimdikləmə istiqamətində daha yaxşı linzaya keçmək üçün üç barmaqla, az hərəkətlə, iki dəfə toxunun. Linzanı örtükdə də seçə bilərsiniz.</p>
+<p>Film yazılarkən cari linzada rəqəmsal yaxınlaşdırma işləyir. İstiqamət dəyişməsi və ya cari çəkilişin içində qala bilməyən linza dəyişməsi kadrlar yazılarkən Parametrlərdən rədd edilir. Üç barmaqlı keçid və örtükdəki linza idarəsi yenə işləyir: qısa boş səssiz aralıq əlavə edir, dəyişir və davam edir.</p>
+<h2 id="fasil">Fasilə</h2>
+<p>Fasilə filmin saatının irəliləməsinə imkan verir. Faylın fasilə verilmiş hissəsi boş və səssizdir. Davam səs çalmır.</p>
+<p>Tușlamaq üçün fasilə zamanı telefonun önbaxışı canlı qalır. Ekranı boşaltmaq üçün Parametrlərdə “Fasilə zamanı şəkli boşalt”ı açın. Fayl hər fasilədə hər halda boşdur.</p>
+<p>Bu parametr sönük olanda telefon və ayrıca kamera ekranı canlı qalır. Açıq olanda ayrıca kamera ekranı boşalır və telefon canlı qalır. Açıq olanda və ayrıca kamera ekranı olmayanda telefon boşalır. Yalnız telefonun surəti olan televizor həmin boş telefonu göstərir.</p>
+<h2 id="parametrlr">Parametrlər</h2>
+<p>Örtükdən Parametrləri açın.</p>
+<p>Üfüqi kilid ilkin seçimdir, ona görə önbaxış üfüqi qalır. Telefonu tutmağınıza uymaq üçün onu söndürün.</p>
+<p>Səs yazısı açıqdır. Mikrofonu rədd etsəniz, Camera Cast filmi yenə yazır və sizi bir dəfə xəbərdar edir. Filmin yenə səs yolu var. Həmin yol siqnaldan başqa səssizdir.</p>
+<p>Sinxron işarəsi üçün səsi qaldır açıqdır. Musiqi səsi 70 faizdən aşağı olanda Camera Cast onu siqnal üçün 70 faizə qaldırır və sonra əvvəlki səsi qaytarır.</p>
+<p>Yazı ölçüsü fəal kameranın yaza bildiyi ən yüksək ölçüdən başlayır. Daha aşağı tavan seçə bilərsiniz. Film televizora miqyaslanmır.</p>
+<p>Fasilə zamanı şəkli boşalt sönükdür. Önbaxışı televizora uyğunlaşdır sönükdür. Ayrıca kamera şəkli göstərilərkən önbaxış ayırdetməsini azaltmaq üçün onu açın. O, şəklin formasını dəyişmir və saxlanmış filmi dəyişmir. Ayrıca kamera şəkli olmayanda önbaxışa heç nə etmir.</p>
+<p>Şəkil yazılan kadra uyğun gəlir. Parametrlər həmin kadrı 4:3-ə keçirmir.</p>
+<p>Ekran önbaxış və yazı zamanı yanılı qalır.</p>
+<p>Tam ekran sönükdür. Onu açın və şəkil bütün ekranı öz kənarları kimi istifadə edir, yenə yazılmış kadrın formasında, və heç nə kəsilmir. İdarəetmələr sonra şəklin üstündə durur, iki dəfə toxunana qədər gizlidir. İdarəetmələr açılanda telefonun şəkli kiçilmir.</p>
+<p>İdarəetmələri gizlət açıqdır. Tam ekran yanılı olanda onlar 5 saniyədən sonra gizlənir. O saniyə sayını dəyişə bilərsiniz. İdarəetmələri gizlətməyi söndürün və tam ekranda panel iki dəfə toxunana qədər qalır. Bir idarəetməyə toxunmaq taymeri yenidən başladır. Tam ekran sönük olanda idarəetmələr zolaqda qalır və gizlənmir.</p>
+<h2 id="komk">Kömək</h2>
+<p>Kömək məsləhətlər siyahısıdır. O bir cümləni oxumaq üçün məsləhətə toxunun. Bir düymə bu təlimatı açır. Kömək yazını başlatmır və dayandırmır.</p>
+<h2 id="televizorda">Televizorda</h2>
+<p>Camera Cast kameranı başqa ekranda göstərə bilər. O ekran qoşulanda və ya çıxarılanda yazı dayanmır və fasilə vermir. Siqnal yenə telefonun dinamikindən səslənir. Televizora göndərilmir.</p>
+<p>Kabel taxın. Android o ekrana öz şəklini verirsə, televizor canlı kameranı yazılmış kadrın formasında göstərir, yuxarı sağda lövbər salınmış, və heç nə kəsilmir. O şəkildə idarəetmə, linza dairələri, narıncı nöqtə və ağ parıltı yoxdur. Telefon yenə canlı kameranı göstərir. İdarəetmələr açılanda telefonun şəkli kiçilmir. Televizor şəkli ekranı doldurmaq üçün kəsilmir.</p>
+<p>Örtük televizorun nə etdiyini deyir:</p>
+<ul>
+<li>Bu telefonun ekranı şəkildir. Heç bir əlavə ekran kameranı göstərmir.</li>
+<li>O biri ekran kameranı göstərir. Televizorun öz kamera şəkli var.</li>
+<li>Televizor bu telefonun surətidir. Simsiz ekran telefonu, idarəetmələr daxil, əks etdirir.</li>
+<li>Bu kabel ayrıca kamera şəkli göstərmir. Xarici ekran qoşulub, amma Android ona ayrıca kamera şəkli vermir və ya o şəkil göstərilə bilmədi.</li>
+</ul>
+<p>Örtükdəki Cast sistemin simsiz ekran və ya Cast parametrlərini açır. Bu, Cast, HDMI və təqdimat üçün girişdir. Şəkli göstərməyin başqa yolunu əlavə etmir. O parametr ekranı telefonda yoxdursa, vəziyyət telefon ekranı cümləsində qalır.</p>
+<h2 id="haqqnda">Haqqında</h2>
+<p>Camera Cast kameranı yazır, düymələrin şəklini yox. Kömək qısa məsləhətlər siyahısıdır. Haqqında tətbiqin adını, versiyanı, lisenziyaları və bu təlimatı açmağın yolunu göstərir. Bağla bu təlimatı tərk edir.</p>
+<p>Göstərilən ad Camera Cast-dır. Bu nüsxə Azərbaycan dilindədir.</p>
+</body>
+</html>

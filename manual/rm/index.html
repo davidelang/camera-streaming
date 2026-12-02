@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="rm">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast mussa la camera dal telefon. La maletg è il frame che vegn registrà. El tegna quella furma, fermà sisum ed a dretga, e nagut vegn taglià. Cun il maletg entir or, restan ils controlls en la banda che resta, a sanestra en il format horizontal ed al bass en il format vertical, en ina colonna. Els èn gia visibels, ed in dubel tipp na ls zuppenta betg. Il maletg entir dovra l’entir visur sco urs. El na taglia betg la maletg. Ils controlls sesan en ina colonna sur ella. Els restan zuppads fin che ti fas in dubel tipp, lura sa zuppan puspè suenter il temp en ils Parameters. La maletg dal telefon na daventa betg pli pitschna cura che ils controlls s’avran. Ina registraziun è in film en Movies / Camera Cast.</p>
+<h2 id="registrar-e-fermar">Registrar e fermar</h2>
+<p>Cun il maletg entir or èn ils controlls gia en la banda vida. Cun il maletg entir en, tippa duas giadas la prevista per mussar u zuppentar ils controlls. Il rudè emplenà cumenza in film da la prevista e cuntinuescha suenter ina pausa. Durant ina registraziun è quel medem buttun duas travs, ed el fa pausa. Il quadrat finischa il film e resta sin la prevista. La proxima registraziun cumenza in nov film.</p>
+<p>In pitschen punct oransch sisum a sanestra da la maletg dal telefon è illuminà durant la registraziun, era durant la pausa, durant ch’in visur da camera separà vegn mussà, e durant ch’in cast u in cabel reflectescha quest telefon e Camera Cast è davant. El n’è betg illuminà sche ti vises be. El n’è betg sin in visur da camera separà, e betg en il film.</p>
+<p>Sortida memorisescha in film avert e banduna lura l’app. Da la prevista banduna Sortida e na stizza betg in film.</p>
+<p>Volumen si, smatgà duas giadas svelt, cumenza da la prevista. Durant la registraziun fa la medema dubla smatgada pausa u cuntinuescha. Tegna Volumen si per fermar e finir il film. Tegnair Volumen si na cumenza betg ina registraziun.</p>
+<p>La communicaziun po far pausa, cuntinuar e fermar, ed ella avra l’app.</p>
+<h2 id="segn-da-sincronisaziun">Segn da sincronisaziun</h2>
+<p>Ina registraziun cumenza cun in chirp ed in sbrinzlan alv. Quai è il segn da sincronisaziun. El na repeta betg cura che ti cuntinueschas.</p>
+<p>Il chirp tuna ina giada dal parlader dal telefon suenter che il film ha cumenzà. Pausa, cuntinuar ed in midament da lent na al tunan betg puspè. Il sbrinzlan alv è il visur. El n’è betg part dal film memorisà. Sche la camera ha ina lampetgna, illuminescha ella per il medem mument, e quella glisch na vegn betg disegnada en il film.</p>
+<h2 id="zoom">Zoom</h2>
+<p>Pitga cun dus dets per far zoom. Ina curta smatgada da Volumen si fa zoom en. Ina curta smatgada da Volumen giu fa zoom ora. Volumen giu smatgà duas giadas na fa nagut. Dus dets che na s’avran betg na fan nagut.</p>
+<p>La surposiziun mussa il zoom actual sco trav. Trair quella trav na fa nagut. -- è in zoom ora svelt, - è in zoom ora plaun, + è in zoom en plaun, e ++ è in zoom en svelt.</p>
+<p>Il zoom po cuntanscher ils auters lents davos dal telefon. In pitschen rudè al pè da sanestra munta in lent pli lad. In rudè al pè da dretga munta in lent pli lung. Il rudè svanescha suenter intgins secunds e returna la proxima giada che ti pitgas a quel limit. El n’è betg in buttun, e betg part dal film memorisà.</p>
+<h2 id="midar-camera">Midar camera</h2>
+<p>La camera davos è la standard. Sin la camera davos di il buttun da surposiziun Davant. Sin la camera davant di el Davos. Quel tipp mida la vart. Cura che il telefon ha dapli ch’il lent principal davos, èn quels lents agens buttuns curts sut el. Ils Parameters pon era tscherner la camera davant.</p>
+<p>Tippa duas giadas cun trais dets, cun pauc moviment, per midar vers il meglier lent en la direcziun da l’ultima pitgada. Ti pos era tscherner in lent sin la surposiziun.</p>
+<p>Il zoom digital sin il lent actual funcziuna durant che il film vegn scrit. In midament da vart, u in midament da lent che na po betg restar en la registraziun actuala, vegn refusà dals Parameters durant che frames vegnan scrits. Il midament cun trais dets ed il control dal lent da la surposiziun funcziunan tuttina: els mettan en in curt spazi vid e mut, midan e cuntinueschan.</p>
+<h2 id="pausa">Pausa</h2>
+<p>La pausa lascha ir l’ura dal film. La part pausada dal datoteca è vida e muta. Cuntinuar na tuna betg.</p>
+<p>La prevista dal telefon resta viva durant la pausa per che ti possias visar. Activescha «Svidar la maletg durant la pausa» en ils Parameters per svidar in visur. Il datoteca è vid durant mintga pausa, da l’ina u l’autra maniera.</p>
+<p>Cun quella configuraziun or restan il telefon ed in visur da camera separà omadus vivs. Cun ella en daventa in visur da camera separà vid ed il telefon resta viv. Cun ella en e senza visur da camera separà daventa il telefon vid. In TV che è be ina copia dal telefon mussa quel telefon vid.</p>
+<h2 id="parameters">Parameters</h2>
+<p>Avra ils Parameters da la surposiziun.</p>
+<p>Il bloccadi horizontal è la standard, uschia che la prevista resta orizontala. Deactivescha el per suandar la moda co che ti tegnas il telefon.</p>
+<p>Registrar audio è activ. Sche ti refuseschas il microfon, registrescha Camera Cast tuttina il film e t’avertischa ina giada. Il film ha tuttina ina pista d’audio. Quella pista è muta, auter ch’il chirp.</p>
+<p>Auzar il volumen per il segn da sincronisaziun è activ. Cura che il volumen da musica è sut 70 pertschient, alza Camera Cast el sin 70 pertschient per il chirp e metta lura enavos il volumen dad avant.</p>
+<p>La grondezza da registraziun cumenza cun la grondezza la pli auta che la camera activa po registrar. Ti pos tscherner in chap pli bass. Il film na vegn betg scalà sin in TV.</p>
+<p>Svidar la maletg durant la pausa è deactivà. Egualisar la prevista al TV è deactivà. Activescha quai per sbassar la resoluziun da la prevista durant che ina maletg da camera separada vegn mussada. Quai na mida betg la furma da la maletg, e na mida betg il film memorisà. Senza maletg da camera separada na fa quai nagut a la prevista.</p>
+<p>La maletg correspunda al frame che vegn registrà. Ils Parameters na midan betg quel frame sin 4:3.</p>
+<p>Il visur resta en durant la prevista e la registraziun.</p>
+<p>Il maletg entir è deactivà. Activescha el e la maletg dovra l’entir visur sco ses urs, adina la furma dal frame registrà, senza ch’insatge vegnia taglià. Ils controlls sesan lura sin la maletg, zuppads fin che ti fas in dubel tipp. La maletg dal telefon na daventa betg pli pitschna cura che ils controlls s’avran.</p>
+<p>Zuppentar ils controlls è activ. Cun il maletg entir en sa zuppan els suenter 5 secunds. Ti pos midar quel dumber da secunds. Deactivescha zuppentar ils controlls e, en il maletg entir, resta il pannè fin che ti fas in dubel tipp. Tutgar in control cumenza danovamain il temp. Cun il maletg entir or restan ils controlls en la banda e na sa zuppan betg.</p>
+<h2 id="agid">Agid</h2>
+<p>Agid è ina glista da tips. Tippa in tip per leger quella ina frasa. In buttun avra quest manual. Agid na cumenza betg e na ferma betg ina registraziun.</p>
+<h2 id="sin-in-tv">Sin in TV</h2>
+<p>Camera Cast po mussar la camera sin in auter visur. La registraziun na ferma betg e na fa betg pausa cura che quel visur vegn collià u allontanà. Il chirp tuna tuttina dal parlader dal telefon. El na vegn betg tramess al TV.</p>
+<p>Collia in cabel. Sche Android dat a quel visur ina atgna maletg, mussa il TV la camera viva en la furma dal frame registrà, fermada sisum a dretga, senza ch’insatge vegnia taglià. Quella maletg n’ha nagins controlls, nagins rudès da lent, nagin punct oransch e nagin sbrinzlan alv. Il telefon mussa tuttina la camera viva. La maletg dal telefon na daventa betg pli pitschna cura che ils controlls s’avran. La maletg dal TV na vegn betg tagliada per emplenir il visur.</p>
+<p>La surposiziun di tge che il TV fa:</p>
+<ul>
+<li>Il visur da quest telefon è la maletg. Nagin visur supplementar mussa la camera.</li>
+<li>L’auter visur mussa la camera. Il TV ha ina atgna maletg da camera.</li>
+<li>Il TV è ina copia da quest telefon. In visur senza fil reflectescha il telefon, inclus ils controlls.</li>
+<li>Quest cabel na mussa betg ina maletg da camera separada. In visur extern è collià, ma Android na dat betg ad el ina maletg da camera separada, u quella maletg n’ha betg pudì vegnir mussada.</li>
+</ul>
+<p>Cast, sin la surposiziun, avra ils parameters dal sistem per il visur senza fil u Cast. Quai è l’entrada per Cast, HDMI e la preschentaziun. Quai n’agiunta betg in’autra moda da mussar la maletg. Sche quel visur da parameters n’è betg sin il telefon, resta il status sin la frasa dal visur dal telefon.</p>
+<h2 id="davart">Davart</h2>
+<p>Camera Cast registrescha la camera, betg ina maletg dals buttuns. Agid è ina glista da tips curts. Davart mussa il num da l’app, la versiun, las licenzas ed ina moda d’avrir quest manual. Serrar banduna quest manual.</p>
+<p>Il num mussà è Camera Cast. Questa copia è en rumantsch.</p>
+</body>
+</html>

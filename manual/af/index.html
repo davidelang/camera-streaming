@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast wys die foon se kamera. Die prent is die raam wat opgeneem word. Dit hou daardie vorm, geanker bo en regs, en niks word geknip nie. Met volskerm af bly die kontroles in die oop strook, links in landskap en langs die onderste rand in portret, in een kolom. Hulle is reeds sigbaar, en ’n dubbeltik versteek hulle nie. Volskerm gebruik die hele skerm as rande. Dit knip nie die prent nie. Die kontroles sit in een kolom bo-op. Hulle bly versteek totdat jy twee keer tik, en versteek weer ná die tyd in Instellings. Die foon se prent krimp nie wanneer die kontroles oopmaak nie. Een opname is een fliek in Movies / Camera Cast.</p>
+<h2 id="neem-op-en-stop">Neem op en stop</h2>
+<p>Met volskerm af is die kontroles reeds in die leë strook. Met volskerm aan tik die voorskou twee keer om die kontroles te wys of te versteek. Die gevulde sirkel begin ’n fliek van die voorskou af en gaan voort ná ’n pouse. Tydens ’n opname is dieselfde knoppie twee stawe, en dit onderbreek. Die vierkant voltooi die fliek en bly op die voorskou. Die volgende opname begin ’n nuwe fliek.</p>
+<p>’n Klein oranje kol links bo op die foon se prent brand tydens opname, ook terwyl onderbreek, terwyl ’n aparte kameraskerm wys, en terwyl ’n uitsending of kabel hierdie foon weerspieël en Camera Cast voor is. Dit brand nie wanneer jy net mik nie. Dit is nie op ’n aparte kameraskerm nie, en dit is nie in die fliek nie.</p>
+<p>Verlaat stoor ’n oop fliek en verlaat dan die toepassing. Van die voorskou af gaan Verlaat weg en vee nie ’n fliek uit nie.</p>
+<p>Volume op, twee keer vinnig gedruk, begin van die voorskou af. Tydens opname onderbreek of hervat dieselfde dubbeldruk. Hou Volume op in om die fliek te stop en te voltooi. Om Volume op in te hou, begin nie ’n opname nie.</p>
+<p>Die kennisgewing kan onderbreek, hervat en stop, en dit maak die toepassing oop.</p>
+<h2 id="sinkronisasiemerk">Sinkronisasiemerk</h2>
+<p>’n Opname begin met ’n piep en ’n wit flits. Dit is die sinkronisasiemerk. Dit herhaal nie by hervatting nie.</p>
+<p>Die piep speel een keer van die foon se luidspreker af nadat die fliek begin het. Pouse, hervatting en ’n lenswisseling speel dit nie weer nie. Die wit flits is die skerm. Dit is nie deel van die gestoorde fliek nie. As die kamera ’n flitslig het, brand dit op dieselfde oomblik, en daardie lig word nie in die fliek geteken nie.</p>
+<h2 id="zoem">Zoem</h2>
+<p>Knyp met twee vingers om te zoem. ’n Kort druk op Volume op zoem in. ’n Kort druk op Volume af zoem uit. Volume af twee keer gedruk doen niks. Twee vingers wat nie oopsprei nie, doen niks.</p>
+<p>Die oorleg wys die huidige zoem as ’n balk. Om die balk te sleep, doen niks. -- is ’n vinnige uitzoem, - is ’n stadige uitzoem, + is ’n stadige inzoem, en ++ is ’n vinnige inzoem.</p>
+<p>Zoem kan die foon se ander agterlense bereik. ’n Klein sirkel aan die linkerrand beteken ’n wyer lens. ’n Sirkel aan die regterrand beteken ’n langer lens. Die sirkel vervaag ná ’n paar sekondes en kom terug die volgende keer wat jy by daardie grens knyp. Dit is nie ’n knoppie nie, en dit is nie deel van die gestoorde fliek nie.</p>
+<h2 id="verander-kamera">Verander kamera</h2>
+<p>Die agterkamera is die verstek. Op die agterkamera sê die oorlegknoppie Voor. Op die voorkamera sê dit Agter. Daardie tik verander rigting. Wanneer die foon meer as die hoofragterlens het, is daardie lense hul eie kort knoppies daaronder. Instellings kan ook die voorkamera kies.</p>
+<p>Tik twee keer met drie vingers, met min beweging, om na die beter lens te skuif in die rigting van die laaste knyp. Jy kan ook ’n lens op die oorleg kies.</p>
+<p>Digitale zoem op die huidige lens werk terwyl die fliek geskryf word. ’n Rigtingverandering, of ’n lensverandering wat nie binne die huidige opname kan bly nie, word van Instellings af geweier terwyl rame geskryf word. Die drievingerwisseling en die lensbeheer op die oorleg werk steeds: hulle voeg ’n kort leë stil stuk in, wissel, en gaan voort.</p>
+<h2 id="pouse">Pouse</h2>
+<p>Pouse laat die fliek se horlosie aanhou. Die onderbroke deel van die lêer is leeg en stil. Hervatting speel nie ’n klank nie.</p>
+<p>Die foon se voorskou bly lewendig tydens pouse sodat jy kan mik. Skakel “Maak die prent leeg tydens pouse” in Instellings aan om ’n skerm leeg te maak. Die lêer is in elk geval leeg tydens elke pouse.</p>
+<p>Met daardie instelling af bly die foon en ’n aparte kameraskerm lewendig. Met dit aan word ’n aparte kameraskerm leeg en bly die foon lewendig. Met dit aan en geen aparte kameraskerm nie, word die foon leeg. ’n TV wat net ’n kopie van die foon is, wys daardie leë foon.</p>
+<h2 id="instellings">Instellings</h2>
+<p>Maak Instellings van die oorleg af oop.</p>
+<p>Landskapslot is die verstek, so die voorskou bly landskap. Skakel dit af om te volg hoe jy die foon vashou.</p>
+<p>Neem klank op is aan. As jy die mikrofoon weier, neem Camera Cast steeds die fliek op en waarsku jou een keer. Die fliek het steeds ’n klankbaan. Daardie baan is stil behalwe die piep.</p>
+<p>Verhoog die volume vir die sinkronisasiemerk is aan. Wanneer die musiekvolume onder 70 persent is, verhoog Camera Cast dit na 70 persent vir die piep en sit dan die vorige volume terug.</p>
+<p>Opnamegrootte begin by die hoogste grootte wat die aktiewe kamera kan opneem. Jy kan ’n laer plafon kies. Die fliek word nie na ’n TV geskaal nie.</p>
+<p>Maak die prent leeg tydens pouse is af. Pas die voorskou by die TV is af. Skakel dit aan om die voorskou se resolusie te verlaag terwyl ’n aparte kameraprent wys. Dit verander nie die prent se vorm nie, en dit verander nie die gestoorde fliek nie. Sonder ’n aparte kameraprent doen dit niks aan die voorskou nie.</p>
+<p>Die prent pas by die raam wat opgeneem word. Instellings verander nie daardie raam na 4:3 nie.</p>
+<p>Die skerm bly aan tydens voorskou en opname.</p>
+<p>Volskerm is af. Skakel dit aan en die prent gebruik die hele skerm as sy rande, steeds die opgeneemde raam se vorm, en niks word geknip nie. Die kontroles sit dan bo-op die prent, versteek totdat jy twee keer tik. Die foon se prent krimp nie wanneer die kontroles oopmaak nie.</p>
+<p>Versteek die kontroles is aan. Met volskerm aan versteek hulle ná 5 sekondes. Jy kan daardie aantal sekondes verander. Skakel versteek die kontroles af en, in volskerm, bly die paneel totdat jy twee keer tik. Om ’n kontrole te raak, begin die tydhouer weer. Met volskerm af bly die kontroles in die strook en versteek nie.</p>
+<h2 id="hulp">Hulp</h2>
+<p>Hulp is ’n lys wenke. Tik ’n wenk om daardie een sin te lees. Een knoppie maak hierdie handleiding oop. Hulp begin of stop nie ’n opname nie.</p>
+<h2 id="op-n-tv">Op ’n TV</h2>
+<p>Camera Cast kan die kamera op ’n ander skerm wys. Die opname stop of onderbreek nie wanneer daardie skerm gekoppel of verwyder word nie. Die piep speel steeds van die foon se luidspreker af. Dit word nie na die TV gestuur nie.</p>
+<p>Prop ’n kabel in. As Android daardie skerm sy eie prent gee, wys die TV die lewendige kamera in die opgeneemde raam se vorm, geanker regs bo, en niks word geknip nie. Daardie prent het geen kontroles, geen lenssirkels, geen oranje kol en geen wit flits nie. Die foon wys steeds die lewendige kamera. Die foon se prent krimp nie wanneer die kontroles oopmaak nie. Die TV-prent word nie geknip om die skerm te vul nie.</p>
+<p>Die oorleg sê wat die TV doen:</p>
+<ul>
+<li>Hierdie foon se skerm is die prent. Geen ekstra skerm wys die kamera nie.</li>
+<li>Die ander skerm wys die kamera. Die TV het sy eie kameraprent.</li>
+<li>Die TV is ’n kopie van hierdie foon. ’n Draadlose skerm weerspieël die foon, insluitend die kontroles.</li>
+<li>Hierdie kabel wys nie ’n aparte kameraprent nie. ’n Eksterne skerm is gekoppel, maar Android gee dit nie ’n aparte kameraprent nie, of daardie prent kon nie gewys word nie.</li>
+</ul>
+<p>Cast, op die oorleg, maak die stelsel se draadlose skerm- of Cast-instellings oop. Dit is die ingang vir Cast, HDMI en aanbieding. Dit voeg nie ’n ander manier by om die prent te wys nie. As daardie instellingskerm nie op die foon is nie, bly die status op die sin oor die foon se skerm.</p>
+<h2 id="meer-oor">Meer oor</h2>
+<p>Camera Cast neem die kamera op, nie ’n prent van die knoppies nie. Hulp is ’n lys kort wenke. Meer oor wys die toepassing se naam, die weergawe, die lisensies en ’n manier om hierdie handleiding oop te maak. Maak toe verlaat hierdie handleiding.</p>
+<p>Die vertoonnaam is Camera Cast. Hierdie kopie is in Afrikaans.</p>
+</body>
+</html>

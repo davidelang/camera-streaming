@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast ukazuje kameru telefónu. Obraz je snímka, ktorá sa nahráva. Drží si ten tvar, ukotvený hore a vpravo, a nič sa neoreže. Pri vypnutej celej obrazovke ostanú ovládacie prvky vo voľnom pruhu, vľavo na šírku a pozdĺž spodného okraja na výšku, v jednom stĺpci. Už sú viditeľné a dvojité ťuknutie ich neschová. Celá obrazovka používa celú obrazovku ako okraje. Obraz neoreže. Ovládacie prvky ležia v jednom stĺpci navrchu. Ostanú skryté, kým neťuknete dvakrát, a znova sa skryjú po čase v Nastaveniach. Obraz telefónu sa nezmenší, keď sa ovládacie prvky otvoria. Jedno nahrávanie je jeden film v Movies / Camera Cast.</p>
+<h2 id="nahrat-a-zastavit">Nahrať a zastaviť</h2>
+<p>Pri vypnutej celej obrazovke sú ovládacie prvky už v prázdnom pruhu. Pri zapnutej celej obrazovke ťuknite dvakrát na náhľad, aby ste ovládacie prvky ukázali alebo skryli. Vyplnený kruh spustí film z náhľadu a pokračuje po pauze. Počas nahrávania je to isté tlačidlo dve čiarky a pozastaví. Štvorec film dokončí a ostane na náhľade. Ďalšie nahrávanie začne nový film.</p>
+<p>Malá oranžová bodka vľavo hore na obraze telefónu svieti pri nahrávaní, aj počas pauzy, keď sa ukazuje samostatná obrazovka kamery a keď cast alebo kábel zrkadlí tento telefón a Camera Cast je vpredu. Nesvieti, keď len mierite. Nie je na samostatnej obrazovke kamery a nie je vo filme.</p>
+<p>Ukončiť uloží otvorený film a potom opustí aplikáciu. Z náhľadu Ukončiť odíde a film nezmaže.</p>
+<p>Hlasitosť hore, stlačená dvakrát rýchlo, spustí z náhľadu. Pri nahrávaní to isté dvojité stlačenie pozastaví alebo pokračuje. Podržte Hlasitosť hore, aby ste zastavili a film dokončili. Držanie Hlasitosti hore nahrávanie nespustí.</p>
+<p>Oznámenie vie pozastaviť, pokračovať a zastaviť a otvorí aplikáciu.</p>
+<h2 id="synchronizacna-znacka">Synchronizačná značka</h2>
+<p>Nahrávanie začína pípnutím a bielym zábleskom. To je synchronizačná značka. Pri pokračovaní sa neopakuje.</p>
+<p>Pípnutie zaznie raz z reproduktora telefónu po tom, čo film začal. Pauza, pokračovanie a výmena objektívu ho nezahrajú znova. Biely záblesk je obrazovka. Nie je súčasťou uloženého filmu. Ak má kamera svietidlo, rozsvieti sa na rovnaký okamih a to svetlo sa do filmu nekreslí.</p>
+<h2 id="priblizenie">Priblíženie</h2>
+<p>Priblížte dvoma prstami. Krátke stlačenie Hlasitosti hore priblíži. Krátke stlačenie Hlasitosti dolu oddiali. Hlasitosť dolu stlačená dvakrát neurobí nič. Dva prsty, ktoré sa neroztiahnu, neurobia nič.</p>
+<p>Prekrytie ukazuje aktuálne priblíženie ako pruh. Ťahanie pruhu nič neurobí. -- je rýchle oddialenie, - je pomalé oddialenie, + je pomalé priblíženie a ++ je rýchle priblíženie.</p>
+<p>Priblíženie dosiahne na ďalšie zadné objektívy telefónu. Malý kruh pri ľavom okraji znamená širší objektív. Kruh pri pravom okraji znamená dlhší objektív. Kruh po niekoľkých sekundách vybledne a vráti sa, keď nabudúce pri tej hranici priblížite. Nie je to tlačidlo a nie je súčasťou uloženého filmu.</p>
+<h2 id="prepnut-kameru">Prepnúť kameru</h2>
+<p>Zadná kamera je predvolená. Na zadnej kamere hovorí tlačidlo prekrytia Predná. Na prednej kamere hovorí Zadná. To ťuknutie prepne smer. Keď má telefón viac než hlavný zadný objektív, sú tie objektívy vlastné krátke tlačidlá pod ním. Nastavenia vedia vybrať aj prednú kameru.</p>
+<p>Ťuknite dvakrát troma prstami, s malým pohybom, aby ste prešli k lepšiemu objektívu v smere posledného priblíženia. Objektív môžete vybrať aj na prekrytí.</p>
+<p>Digitálne priblíženie na aktuálnom objektíve funguje, kým sa film zapisuje. Zmena smeru alebo výmena objektívu, ktorá nemôže ostať v aktuálnom zábere, sa z Nastavení odmietne, kým sa snímky zapisujú. Prepnutie troma prstami a ovládanie objektívu na prekrytí stále fungujú: vložia krátky prázdny tichý úsek, prepnú a pokračujú.</p>
+<h2 id="pauza">Pauza</h2>
+<p>Pauza necháva hodiny filmu bežať. Pozastavená časť súboru je prázdna a tichá. Pokračovanie nezahrá zvuk.</p>
+<p>Náhľad telefónu ostáva počas pauzy živý, aby ste mohli mieriť. Zapnite v Nastaveniach „Vyprázdniť obraz počas pauzy“, ak chcete obrazovku vyprázdniť. Súbor je počas každej pauzy prázdny tak či tak.</p>
+<p>Keď je toto nastavenie vypnuté, telefón aj samostatná obrazovka kamery ostanú živé. Keď je zapnuté, samostatná obrazovka kamery sa vyprázdni a telefón ostane živý. Keď je zapnuté a žiadna samostatná obrazovka kamery nie je, vyprázdni sa telefón. Televízor, ktorý je len kópiou telefónu, ukáže ten prázdny telefón.</p>
+<h2 id="nastavenia">Nastavenia</h2>
+<p>Otvorte Nastavenia z prekrytia.</p>
+<p>Zámok na šírku je predvolený, takže náhľad ostane na šírku. Vypnite ho, aby sa riadil tým, ako telefón držíte.</p>
+<p>Nahrávať zvuk je zapnuté. Keď mikrofón odmietnete, Camera Cast film aj tak nahrá a raz vás upozorní. Film má stále zvukovú stopu. Tá stopa je tichá okrem pípnutia.</p>
+<p>Zvýšiť hlasitosť pre synchronizačnú značku je zapnuté. Keď je hlasitosť hudby pod 70 percent, Camera Cast ju na pípnutie zdvihne na 70 percent a potom vráti predchádzajúcu hlasitosť.</p>
+<p>Veľkosť nahrávania začína na najvyššej veľkosti, ktorú aktívna kamera vie nahrať. Môžete zvoliť nižší strop. Film sa neškáluje na televízor.</p>
+<p>Vyprázdniť obraz počas pauzy je vypnuté. Prispôsobiť náhľad televízoru je vypnuté. Zapnite to, aby ste znížili rozlíšenie náhľadu, kým sa ukazuje samostatný obraz kamery. Nemení tvar obrazu a nemení uložený film. Bez samostatného obrazu kamery s náhľadom nič neurobí.</p>
+<p>Obraz zodpovedá snímke, ktorá sa nahráva. Nastavenia tú snímku neprepnú na 4:3.</p>
+<p>Obrazovka ostane zapnutá počas náhľadu aj nahrávania.</p>
+<p>Celá obrazovka je vypnutá. Zapnite ju a obraz použije celú obrazovku ako svoje okraje, stále v tvare nahrávanej snímky, a nič sa neoreže. Ovládacie prvky potom ležia na obraze, skryté, kým neťuknete dvakrát. Obraz telefónu sa nezmenší, keď sa ovládacie prvky otvoria.</p>
+<p>Skryť ovládacie prvky je zapnuté. Pri zapnutej celej obrazovke sa skryjú po 5 sekundách. Ten počet sekúnd môžete zmeniť. Vypnite skrývanie ovládacích prvkov a na celej obrazovke panel ostane, kým neťuknete dvakrát. Dotyk ovládacieho prvku spustí časovač znova. Pri vypnutej celej obrazovke ostanú ovládacie prvky v pruhu a neschovajú sa.</p>
+<h2 id="pomocnik">Pomocník</h2>
+<p>Pomocník je zoznam tipov. Ťuknite na tip a prečítate tú jednu vetu. Jedno tlačidlo otvorí túto príručku. Pomocník nahrávanie nespustí ani nezastaví.</p>
+<h2 id="na-televizore">Na televízore</h2>
+<p>Camera Cast vie ukázať kameru na inej obrazovke. Nahrávanie sa nezastaví ani nepozastaví, keď sa tá obrazovka pripojí alebo odpojí. Pípnutie stále zaznie z reproduktora telefónu. Do televízora sa neposiela.</p>
+<p>Zapojte kábel. Keď Android tej obrazovke dá vlastný obraz, televízor ukáže živú kameru v tvare nahrávanej snímky, ukotvenú hore vpravo, a nič sa neoreže. Ten obraz nemá ovládacie prvky, kruhy objektívov, oranžovú bodku ani biely záblesk. Telefón stále ukazuje živú kameru. Obraz telefónu sa nezmenší, keď sa ovládacie prvky otvoria. Obraz televízora sa neoreže, aby vyplnil obrazovku.</p>
+<p>Prekrytie hovorí, čo televízor robí:</p>
+<ul>
+<li>Obrazovka tohto telefónu je ten obraz. Žiadna ďalšia obrazovka kameru neukazuje.</li>
+<li>Druhá obrazovka ukazuje kameru. Televízor má vlastný obraz kamery.</li>
+<li>Televízor je kópia tohto telefónu. Bezdrôtový displej zrkadlí telefón vrátane ovládacích prvkov.</li>
+<li>Tento kábel neukazuje samostatný obraz kamery. Externá obrazovka je pripojená, ale Android jej nedáva samostatný obraz kamery, alebo ten obraz nešlo ukázať.</li>
+</ul>
+<p>Cast na prekrytí otvorí systémové nastavenia bezdrôtového displeja alebo Cast. Je to vstup pre Cast, HDMI a prezentáciu. Nepridáva iný spôsob, ako obraz ukázať. Keď tá obrazovka nastavení na telefóne nie je, stav ostane na vete o obrazovke telefónu.</p>
+<h2 id="o-aplikacii">O aplikácii</h2>
+<p>Camera Cast nahráva kameru, nie obrázok tlačidiel. Pomocník je zoznam krátkych tipov. O aplikácii ukáže názov aplikácie, verziu, licencie a spôsob, ako otvoriť túto príručku. Zavrieť opustí túto príručku.</p>
+<p>Zobrazovaný názov je Camera Cast. Táto kópia je v slovenčine.</p>
+</body>
+</html>

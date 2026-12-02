@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast აჩვენებს ტელეფონის კამერას. სურათი არის კადრი, რომელიც იწერება. ის ინარჩუნებს ამ ფორმას, ზემოთ და მარჯვნივ მიმაგრებული, და არაფერი იჭრება. სრული ეკრანის გამორთვისას სამართავები რჩება თავისუფალ ზოლში, მარცხნივ ლანდშაფტში და ქვედა კიდის გასწვრივ პორტრეტში, ერთ სვეტში. ისინი უკვე ჩანს და ორმაგი შეხება არ მალავს მათ. სრული ეკრანი მთელ ეკრანს იყენებს კიდეებად. ის არ ჭრის სურათს. სამართავები ზის ერთ სვეტად ზემოდან. ისინი დამალული რჩება, სანამ ორჯერ არ შეეხებით, შემდეგ ისევ იმალება პარამეტრებში მითითებული დროის შემდეგ. ტელეფონის სურათი არ პატარავდება, როცა სამართავები იხსნება. ერთი ჩანაწერი ერთი ფილმია Movies / Camera Cast-ში.</p>
+<h2 id="_1">ჩაწერა და გაჩერება</h2>
+<p>სრული ეკრანის გამორთვისას სამართავები უკვე ცარიელ ზოლშია. სრული ეკრანის ჩართვისას ორჯერ შეეხეთ გადახედვას, რომ აჩვენოთ ან დამალოთ სამართავები. შევსებული წრე იწყებს ფილმს გადახედვიდან და განაგრძობს პაუზის შემდეგ. ჩაწერისას იგივე ღილაკი ორი ხაზია და აჩერებს პაუზაზე. კვადრატი ასრულებს ფილმს და რჩება გადახედვაზე. შემდეგი ჩანაწერი იწყებს ახალ ფილმს.</p>
+<p>პატარა ნარინჯისფერი წერტილი ტელეფონის სურათის ზედა მარცხენა კუთხეში ანთებულია ჩაწერისას, პაუზის ჩათვლით, სანამ ცალკე კამერის ეკრანი ჩანს და სანამ გადაცემა ან კაბელი სარკისებურად აჩვენებს ამ ტელეფონს და Camera Cast წინაა. ის არ ანთებულია, როცა მხოლოდ მიზანს იღებთ. ის არ არის ცალკე კამერის ეკრანზე და არ არის ფილმში.</p>
+<p>გასვლა ინახავს ღია ფილმს და შემდეგ ტოვებს აპს. გადახედვიდან გასვლა გადის და არ შლის ფილმს.</p>
+<p>ხმის აწევა, სწრაფად ორჯერ დაჭერილი, იწყებს გადახედვიდან. ჩაწერისას იგივე ორმაგი დაჭერა აჩერებს პაუზაზე ან განაგრძობს. დააჭირეთ ხმის აწევას, რომ გააჩეროთ და დაასრულოთ ფილმი. ხმის აწევის დაჭერა არ იწყებს ჩანაწერს.</p>
+<p>შეტყობინებას შეუძლია პაუზა, გაგრძელება და გაჩერება, და ის ხსნის აპს.</p>
+<h2 id="_2">სინქრონის ნიშანი</h2>
+<p>ჩანაწერი იწყება პიპით და თეთრი აფეთქებით. ეს არის სინქრონის ნიშანი. გაგრძელებისას ის არ მეორდება.</p>
+<p>პიპი ერთხელ ჟღერს ტელეფონის დინამიკიდან მას შემდეგ, რაც ფილმი დაიწყო. პაუზა, გაგრძელება და ლინზის შეცვლა აღარ უკრავს მას. თეთრი აფეთქება ეკრანია. ის არ არის შენახული ფილმის ნაწილი. თუ კამერას აქვს ფარანი, ის ანთდება იმავე წამს და ეს სინათლე არ იხატება ფილმში.</p>
+<h2 id="_3">მასშტაბი</h2>
+<p>მასშტაბისთვის ორი თითით მოჭერით. ხმის აწევის მოკლე დაჭერა აახლოებს. ხმის დაწევის მოკლე დაჭერა აშორებს. ხმის დაწევა ორჯერ დაჭერილი არაფერს აკეთებს. ორი თითი, რომელიც არ იშლება, არაფერს აკეთებს.</p>
+<p>გადაფარვა აჩვენებს მიმდინარე მასშტაბს ზოლად. ზოლის გაწევა არაფერს აკეთებს. -- სწრაფი დაშორებაა, - ნელი დაშორება, + ნელი მიახლოება და ++ სწრაფი მიახლოება.</p>
+<p>მასშტაბს შეუძლია მიაღწიოს ტელეფონის სხვა უკანა ლინზებს. პატარა წრე მარცხენა კიდეზე ნიშნავს უფრო ფართო ლინზას. წრე მარჯვენა კიდეზე ნიშნავს უფრო გრძელ ლინზას. წრე ქრება რამდენიმე წამში და ბრუნდება შემდეგ ჯერზე, როცა იმ ზღვარზე მოჭერით. ის არ არის ღილაკი და არ არის შენახული ფილმის ნაწილი.</p>
+<h2 id="_4">კამერის შეცვლა</h2>
+<p>უკანა კამერა ნაგულისხმევია. უკანა კამერაზე გადაფარვის ღილაკი ამბობს წინა. წინა კამერაზე ის ამბობს უკანა. ეს შეხება ცვლის მიმართულებას. როცა ტელეფონს აქვს მთავარ უკანა ლინზაზე მეტი, ეს ლინზები საკუთარი მოკლე ღილაკებია მის ქვემოთ. პარამეტრებს შეუძლია წინა კამერის არჩევაც.</p>
+<p>ორჯერ შეეხეთ სამი თითით, მცირე მოძრაობით, რომ გადახვიდეთ უკეთეს ლინზისკენ ბოლო მოჭერის მიმართულებით. ლინზის არჩევა გადაფარვაზეც შეგიძლიათ.</p>
+<p>ციფრული მასშტაბი მიმდინარე ლინზაზე მუშაობს, სანამ ფილმი იწერება. მიმართულების შეცვლა ან ლინზის შეცვლა, რომელიც ვერ რჩება მიმდინარე გადაღებაში, უარყოფილია პარამეტრებიდან, სანამ კადრები იწერება. სამი თითის გადართვა და გადაფარვის ლინზის სამართავი მაინც მუშაობს: ისინი ჩასვამენ მოკლე ცარიელ ჩუმ მონაკვეთს, გადართავენ და განაგრძობენ.</p>
+<h2 id="_5">პაუზა</h2>
+<p>პაუზა ტოვებს ფილმის საათს, რომ წავიდეს წინ. ფაილის პაუზაზე მყოფი ნაწილი ცარიელი და ჩუმია. გაგრძელება ხმას არ უკრავს.</p>
+<p>ტელეფონის გადახედვა პაუზისას ცოცხალი რჩება, რომ მიზანი აიღოთ. ჩართეთ „სურათის დაცარიელება პაუზისას“ პარამეტრებში, რომ ეკრანი დაცარიელდეს. ფაილი ყოველ პაუზაზე მაინც ცარიელია.</p>
+<p>როცა ეს პარამეტრი გამორთულია, ტელეფონი და ცალკე კამერის ეკრანი ცოცხალი რჩება. როცა ჩართულია, ცალკე კამერის ეკრანი ცარიელდება და ტელეფონი ცოცხალი რჩება. როცა ჩართულია და ცალკე კამერის ეკრანი არ არის, ტელეფონი ცარიელდება. ტელევიზორი, რომელიც მხოლოდ ტელეფონის ასლია, აჩვენებს ამ ცარიელ ტელეფონს.</p>
+<h2 id="_6">პარამეტრები</h2>
+<p>გახსენით პარამეტრები გადაფარვიდან.</p>
+<p>ლანდშაფტის საკეტი ნაგულისხმევია, ამიტომ გადახედვა ლანდშაფტად რჩება. გამორთეთ, რომ მიჰყვეს იმას, როგორ გიჭირავთ ტელეფონი.</p>
+<p>ხმის ჩაწერა ჩართულია. თუ მიკროფონს უარყოფთ, Camera Cast მაინც წერს ფილმს და ერთხელ გაფრთხილებთ. ფილმს კვლავ აქვს ხმის ბილიკი. ეს ბილიკი ჩუმია, პიპის გარდა.</p>
+<p>ხმის აწევა სინქრონის ნიშნისთვის ჩართულია. როცა მუსიკის ხმა 70 პროცენტზე დაბალია, Camera Cast პიპისთვის აწევს მას 70 პროცენტამდე და შემდეგ აბრუნებს წინა ხმას.</p>
+<p>ჩანაწერის ზომა იწყება უდიდესი ზომით, რომლის ჩაწერაც აქტიურ კამერას შეუძლია. შეგიძლიათ აირჩიოთ დაბალი ჭერი. ფილმი არ მასშტაბდება ტელევიზორზე.</p>
+<p>სურათის დაცარიელება პაუზისას გამორთულია. გადახედვის მორგება ტელევიზორზე გამორთულია. ჩართეთ, რომ დაწიოთ გადახედვის გარჩევადობა, სანამ ცალკე კამერის სურათი ჩანს. ეს არ ცვლის სურათის ფორმას და არ ცვლის შენახულ ფილმს. ცალკე კამერის სურათის გარეშე ის არაფერს უკეთებს გადახედვას.</p>
+<p>სურათი ემთხვევა კადრს, რომელიც იწერება. პარამეტრები ამ კადრს არ გადართავს 4:3-ზე.</p>
+<p>ეკრანი ჩართული რჩება გადახედვისა და ჩაწერისას.</p>
+<p>სრული ეკრანი გამორთულია. ჩართეთ და სურათი მთელ ეკრანს იყენებს თავის კიდეებად, კვლავ ჩაწერილი კადრის ფორმით, და არაფერი იჭრება. სამართავები შემდეგ ზის სურათზე, დამალული, სანამ ორჯერ არ შეეხებით. ტელეფონის სურათი არ პატარავდება, როცა სამართავები იხსნება.</p>
+<p>სამართავების დამალვა ჩართულია. სრული ეკრანის ჩართვისას ისინი იმალება 5 წამის შემდეგ. შეგიძლიათ შეცვალოთ წამების ეს რაოდენობა. გამორთეთ სამართავების დამალვა და სრულ ეკრანზე პანელი რჩება, სანამ ორჯერ არ შეეხებით. სამართავზე შეხება ხელახლა იწყებს ტაიმერს. სრული ეკრანის გამორთვისას სამართავები რჩება ზოლში და არ იმალება.</p>
+<h2 id="_7">დახმარება</h2>
+<p>დახმარება რჩევების სიაა. შეეხეთ რჩევას, რომ წაიკითხოთ ის ერთი წინადადება. ერთი ღილაკი ხსნის ამ სახელმძღვანელოს. დახმარება არ იწყებს და არ აჩერებს ჩანაწერს.</p>
+<h2 id="_8">ტელევიზორზე</h2>
+<p>Camera Cast-ს შეუძლია კამერის ჩვენება სხვა ეკრანზე. ჩანაწერი არ ჩერდება და არ დგება პაუზაზე, როცა ეს ეკრანი უერთდება ან იხსნება. პიპი კვლავ ჟღერს ტელეფონის დინამიკიდან. ის არ იგზავნება ტელევიზორზე.</p>
+<p>შეაერთეთ კაბელი. თუ Android ამ ეკრანს თავის სურათს აძლევს, ტელევიზორი აჩვენებს ცოცხალ კამერას ჩაწერილი კადრის ფორმით, ზედა მარჯვნივ მიმაგრებულს, და არაფერი იჭრება. ამ სურათს არ აქვს სამართავები, ლინზის წრეები, ნარინჯისფერი წერტილი და თეთრი აფეთქება. ტელეფონი კვლავ აჩვენებს ცოცხალ კამერას. ტელეფონის სურათი არ პატარავდება, როცა სამართავები იხსნება. ტელევიზორის სურათი არ იჭრება ეკრანის შესავსებად.</p>
+<p>გადაფარვა ამბობს, რას აკეთებს ტელევიზორი:</p>
+<ul>
+<li>ამ ტელეფონის ეკრანი სურათია. არც ერთი დამატებითი ეკრანი არ აჩვენებს კამერას.</li>
+<li>მეორე ეკრანი აჩვენებს კამერას. ტელევიზორს აქვს საკუთარი კამერის სურათი.</li>
+<li>ტელევიზორი ამ ტელეფონის ასლია. უსადენო ეკრანი სარკისებურად აჩვენებს ტელეფონს, სამართავების ჩათვლით.</li>
+<li>ეს კაბელი არ აჩვენებს ცალკე კამერის სურათს. გარე ეკრანი შეერთებულია, მაგრამ Android არ აძლევს მას ცალკე კამერის სურათს, ან ეს სურათი ვერ გამოჩნდა.</li>
+</ul>
+<p>Cast გადაფარვაზე ხსნის სისტემის უსადენო ეკრანის ან Cast-ის პარამეტრებს. ეს არის შესასვლელი Cast-ისთვის, HDMI-სთვის და პრეზენტაციისთვის. ის არ ამატებს სურათის ჩვენების სხვა გზას. თუ ეს პარამეტრების ეკრანი ტელეფონზე არ არის, მდგომარეობა რჩება ტელეფონის ეკრანის წინადადებაზე.</p>
+<h2 id="_9">შესახებ</h2>
+<p>Camera Cast წერს კამერას, არა ღილაკების სურათს. დახმარება მოკლე რჩევების სიაა. შესახებ აჩვენებს აპის სახელს, ვერსიას, ლიცენზიებს და ამ სახელმძღვანელოს გახსნის გზას. დახურვა ტოვებს ამ სახელმძღვანელოს.</p>
+<p>ნაჩვენები სახელია Camera Cast. ეს ასლი ქართულადაა.</p>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast දුරකථන කැමරාව පෙන්වයි. පින්තූරය වාර්තා වන රාමුවයි. එය එම හැඩය තබා ගනී, ඉහළට සහ දකුණට සවි වේ, කිසිවක් කපා නොදමයි. පූර්ණ තිරය නිවී ඇති විට පාලක ඉතිරි පටියේ පවතී, තිරස්ව වමේ සහ සිරස්ව පහළ දාරයේ, එක් තීරුවක. ඒවා දැනටමත් පෙනේ, දෙවරක් තට්ටු කිරීමෙන් ඒවා සඟවන්නේ නැත. පූර්ණ තිරය මුළු තිරයම දාර ලෙස යොදයි. එය පින්තූරය කපන්නේ නැත. පාලක එහි උඩ එක් තීරුවක වාඩි වේ. ඔබ දෙවරක් තට්ටු කරන තුරු ඒවා සැඟවී පවතී, පසුව සැකසුම්වල කාලයෙන් පසු නැවත සඟවයි. පාලක විවෘත වූ විට දුරකථන පින්තූරය කුඩා නොවේ. එක් පටිගත කිරීමක් Movies / Camera Cast තුළ එක් චිත්‍රපටයකි.</p>
+<h2 id="_1">පටිගත කර නවත්වන්න</h2>
+<p>පූර්ණ තිරය නිවී ඇති විට පාලක දැනටමත් හිස් පටියේ ඇත. පූර්ණ තිරය දැල්වී ඇති විට පාලක පෙන්වීමට හෝ සැඟවීමට පෙරදසුන දෙවරක් තට්ටු කරන්න. පිරුණු රවුම පෙරදසුනෙන් චිත්‍රපටය අරඹයි, විරාමයෙන් පසු නැවත අරඹයි. පටිගත කරන අතරතුර එම බොත්තම ඉරි දෙකක් වන අතර එය විරාම කරයි. හතරැස චිත්‍රපටය අවසන් කර පෙරදසුනේ පවතී. ඊළඟ පටිගත කිරීම නව චිත්‍රපටයක් අරඹයි.</p>
+<p>දුරකථන පින්තූරයේ ඉහළ වමේ කුඩා තැඹිලි තිත පටිගත කරන අතරතුර දැල්වේ, විරාමයේදීත්, වෙනම කැමරා තිරයක් පෙන්වන විටත්, cast හෝ කේබලයක් මෙම දුරකථනය දර්පණය කරන අතර Camera Cast ඉදිරියේ ඇති විටත්. ඔබ ඉලක්ක කරනවා පමණක් නම් එය දැල්වෙන්නේ නැත. එය වෙනම කැමරා තිරයක නැත, චිත්‍රපටයේත් නැත.</p>
+<p>පිටවීම විවෘත චිත්‍රපටය සුරකින අතර යෙදුමෙන් පිටවේ. පෙරදසුනෙන් පිටවීම පිටවන අතර චිත්‍රපටයක් මකන්නේ නැත.</p>
+<p>ශබ්දය ඉහළට, ඉක්මනින් දෙවරක් ඔබන විට, පෙරදසුනෙන් අරඹයි. පටිගත කරන අතරතුර එම දෙවර ඔබීම විරාම කරයි හෝ නැවත අරඹයි. චිත්‍රපටය නවත්වා අවසන් කිරීමට ශබ්දය ඉහළට අල්ලාගෙන සිටින්න. ශබ්දය ඉහළට අල්ලාගෙන සිටීම පටිගත කිරීමක් ආරම්භ නොකරයි.</p>
+<p>දැනුම්දීමට විරාම කළ, නැවත අරඹන්න, නවත්වන්න පුළුවන, එය යෙදුම විවෘත කරයි.</p>
+<h2 id="_2">සමමුහුර්ත ලකුණ</h2>
+<p>පටිගත කිරීම චර්ප් ශබ්දයකින් සහ සුදු දැල්වීමකින් අරඹයි. මෙය සමමුහුර්ත ලකුණයි. නැවත අරඹන විට එය නැවත නොඑයි.</p>
+<p>චිත්‍රපටය ආරම්භ වූ පසු චර්ප් ශබ්දය දුරකථන ස්පීකරයෙන් එක් වරක් වාදනය වේ. විරාමය, නැවත අරඹීම සහ කාචය මාරු කිරීම එය නැවත වාදනය නොකරයි. සුදු දැල්වීම තිරයයි. එය සුරකින ලද චිත්‍රපටයේ කොටසක් නොවේ. කැමරාවට පන්දමක් ඇත්නම් එය එම මොහොතේම දැල්වෙන අතර එම ආලෝකය චිත්‍රපටයට ඇඳෙන්නේ නැත.</p>
+<h2 id="_3">විශාලනය</h2>
+<p>විශාලනයට ඇඟිලි දෙකකින් හකුළන්න. ශබ්දය ඉහළට කෙටියෙන් ඔබීම ඇතුළට විශාලනය කරයි. ශබ්දය පහළට කෙටියෙන් ඔබීම පිටතට විශාලනය කරයි. ශබ්දය පහළට දෙවරක් ඔබීමෙන් කිසිවක් නොවේ. නොවිහිදෙන ඇඟිලි දෙකකින් කිසිවක් නොවේ.</p>
+<p>ආවරණය වත්මන් විශාලනය තීරුවක් ලෙස පෙන්වයි. එම තීරුව ඇදීමෙන් කිසිවක් නොවේ. -- ඉක්මන් පිටත විශාලනය, - මන්දගාමී පිටත විශාලනය, + මන්දගාමී ඇතුළු විශාලනය, ++ ඉක්මන් ඇතුළු විශාලනය.</p>
+<p>විශාලනය දුරකථනයේ අනෙකුත් පසුපස කාච වෙත ළඟා විය හැක. වම් දාරයේ කුඩා රවුම පුළුල් කාචයක් යන්නයි. දකුණු දාරයේ රවුම දිගු කාචයක් යන්නයි. රවුම තත්පර කිහිපයකින් මැකෙන අතර ඊළඟ වතාවේ ඔබ එම සීමාවේ හකුළන විට නැවත එයි. එය බොත්තමක් නොවේ, සුරකින ලද චිත්‍රපටයේ කොටසක්ද නොවේ.</p>
+<h2 id="_4">කැමරාව මාරු කරන්න</h2>
+<p>පසුපස කැමරාව පෙරනිමිය. පසුපස කැමරාවේ ආවරණ බොත්තම ඉදිරිපස යැයි කියයි. ඉදිරිපස කැමරාවේ එය පසුපස යැයි කියයි. එම තට්ටුව මුහුණත මාරු කරයි. දුරකථනයේ ප්‍රධාන පසුපස කාචයට වඩා තිබේ නම් ඒ කාච එයට යටින් තමන්ගේ කෙටි බොත්තම් වේ. සැකසුම්වලින්ද ඉදිරිපස කැමරාව තෝරා ගත හැක.</p>
+<p>අවසන් හැකිළීමේ දිශාවේ වඩා හොඳ කාචයට මාරු වීමට ඇඟිලි තුනකින්, අඩු චලනයකින්, දෙවරක් තට්ටු කරන්න. ආවරණයේද කාචයක් තෝරා ගත හැක.</p>
+<p>වත්මන් කාචයේ ඩිජිටල් විශාලනය චිත්‍රපටය ලියන අතරතුර ක්‍රියා කරයි. මුහුණත වෙනස් කිරීම, හෝ වත්මන් ග්‍රහණය තුළ රැඳී සිටිය නොහැකි කාච වෙනස් කිරීම, රාමු ලියන අතරතුර සැකසුම්වලින් ප්‍රතික්ෂේප වේ. ඇඟිලි තුනේ මාරුව සහ ආවරණ කාච පාලනය තවම ක්‍රියා කරයි: කෙටි හිස් නිහඬ කාලයක් ඇතුළත් කර, මාරු කර, ඉදිරියට යයි.</p>
+<h2 id="_5">විරාමය</h2>
+<p>විරාමය චිත්‍රපට ඔරලෝසුව දිගටම ගමන් කරවයි. ගොනුවේ විරාම කළ කොටස හිස් සහ නිහඬය. නැවත අරඹීම ශබ්දයක් නොවාදනය කරයි.</p>
+<p>ඔබට ඉලක්ක කළ හැකි වන පිණිස විරාමයේදී දුරකථන පෙරදසුන සජීවීව පවතී. තිරයක් හිස් කිරීමට සැකසුම්වල “විරාමයේදී පින්තූරය හිස් කරන්න” ක්‍රියාත්මක කරන්න. කුමන ආකාරයකින් වුවද සෑම විරාමයකදීම ගොනුව හිස්ය.</p>
+<p>එම සැකසුම නිවී ඇති විට දුරකථනය සහ වෙනම කැමරා තිරය දෙකම සජීවීව පවතී. එය දැල්වී ඇති විට වෙනම කැමරා තිරය හිස් වන අතර දුරකථනය සජීවීව පවතී. එය දැල්වී ඇති අතර වෙනම කැමරා තිරයක් නැති විට දුරකථනය හිස් වේ. දුරකථනයේ පිටපතක් පමණක් වන රූපවාහිනිය එම හිස් දුරකථනය පෙන්වයි.</p>
+<h2 id="_6">සැකසුම්</h2>
+<p>ආවරණයෙන් සැකසුම් විවෘත කරන්න.</p>
+<p>තිරස් අගුල පෙරනිමිය, එබැවින් පෙරදසුන තිරස්ව පවතී. දුරකථනය අල්ලන ආකාරය අනුගමනය කිරීමට එය නිවන්න.</p>
+<p>ශ්‍රව්‍ය පටිගත කිරීම ක්‍රියාත්මකයි. ඔබ මයික්‍රෆෝනය ප්‍රතික්ෂේප කළත් Camera Cast චිත්‍රපටය පටිගත කර එක් වරක් අනතුරු අඟවයි. චිත්‍රපටයට තවම ශ්‍රව්‍ය පථයක් ඇත. චර්ප් ශබ්දය හැර එම පථය නිහඬය.</p>
+<p>සමමුහුර්ත ලකුණ සඳහා ශබ්දය ඉහළ නංවන්න ක්‍රියාත්මකයි. සංගීත ශබ්දය සියයට 70ට අඩු නම් Camera Cast එය චර්ප් සඳහා සියයට 70 දක්වා ඉහළ නංවා පෙර ශබ්දය ආපසු තබයි.</p>
+<p>පටිගත ප්‍රමාණය ක්‍රියාකාරී කැමරාවට පටිගත කළ හැකි ඉහළම ප්‍රමාණයෙන් අරඹයි. ඔබට පහළ සීමාවක් තෝරා ගත හැක. චිත්‍රපටය රූපවාහිනියට ගැළපෙන පරිදි පරිමාණ නොකෙරේ.</p>
+<p>විරාමයේදී පින්තූරය හිස් කරන්න නිවී ඇත. පෙරදසුන රූපවාහිනියට ගැළපෙන පරිදි සකසන්න නිවී ඇත. වෙනම කැමරා පින්තූරයක් පෙන්වන විට පෙරදසුනේ විභේදනය අඩු කිරීමට එය ක්‍රියාත්මක කරන්න. එය පින්තූරයේ හැඩය වෙනස් නොකරයි, සුරකින ලද චිත්‍රපටයද වෙනස් නොකරයි. වෙනම කැමරා පින්තූරයක් නැති විට එය පෙරදසුනට කිසිවක් නොකරයි.</p>
+<p>පින්තූරය වාර්තා වන රාමුවට ගැළපේ. සැකසුම් එම රාමුව 4:3 බවට මාරු නොකරයි.</p>
+<p>පෙරදසුන සහ පටිගත කිරීම අතරතුර තිරය දැල්වී පවතී.</p>
+<p>පූර්ණ තිරය නිවී ඇත. එය ක්‍රියාත්මක කළ විට පින්තූරය මුළු තිරයම තම දාර ලෙස යොදයි, තවම වාර්තා වූ රාමුවේ හැඩය, කිසිවක් නොකපා. පසුව පාලක පින්තූරය මත වාඩි වන අතර ඔබ දෙවරක් තට්ටු කරන තුරු සැඟවී ඇත. පාලක විවෘත වූ විට දුරකථන පින්තූරය කුඩා නොවේ.</p>
+<p>පාලක සඟවන්න ක්‍රියාත්මකයි. පූර්ණ තිරය ක්‍රියාත්මක විට ඒවා තත්පර 5කින් පසු සඟවයි. ඔබට එම තත්පර ගණන වෙනස් කළ හැක. පාලක සඟවන්න නිවූ විට, පූර්ණ තිරයේ, පැනලය ඔබ දෙවරක් තට්ටු කරන තුරු පවතී. පාලකයක් ස්පර්ශ කිරීමෙන් කාල ගණකය නැවත අරඹයි. පූර්ණ තිරය නිවී ඇති විට පාලක පටියේ පවතින අතර සඟවන්නේ නැත.</p>
+<h2 id="_7">උදව්</h2>
+<p>උදව් යනු ඉඟි ලැයිස්තුවකි. එම එක් වාක්‍යය කියවීමට ඉඟියක් තට්ටු කරන්න. එක් බොත්තමක් මෙම අත්පොත විවෘත කරයි. උදව් පටිගත කිරීමක් ආරම්භ හෝ නවත්වන්නේ නැත.</p>
+<h2 id="_8">රූපවාහිනියක</h2>
+<p>Camera Cast වෙනත් තිරයක කැමරාව පෙන්විය හැක. එම තිරය සම්බන්ධ කළ විට හෝ ඉවත් කළ විට පටිගත කිරීම නවතින්නේ හෝ විරාම නොවේ. චර්ප් ශබ්දය තවම දුරකථන ස්පීකරයෙන් වාදනය වේ. එය රූපවාහිනියට යවන්නේ නැත.</p>
+<p>කේබලයක් සවි කරන්න. Android එම තිරයට තමන්ගේ පින්තූරයක් දෙන්නේ නම් රූපවාහිනිය සජීවී කැමරාව වාර්තා වූ රාමුවේ හැඩයෙන්, ඉහළ දකුණට සවිව, කිසිවක් නොකපා පෙන්වයි. එම පින්තූරයේ පාලක, කාච රවුම්, තැඹිලි තිත, සුදු දැල්වීම නැත. දුරකථනය තවම සජීවී කැමරාව පෙන්වයි. පාලක විවෘත වූ විට දුරකථන පින්තූරය කුඩා නොවේ. රූපවාහිනී පින්තූරය තිරය පිරවීමට කපා නොදමයි.</p>
+<p>ආවරණය රූපවාහිනිය කරන්නේ කුමක්දැයි කියයි:</p>
+<ul>
+<li>මෙම දුරකථනයේ තිරය පින්තූරයයි. කැමරාව පෙන්වන අමතර තිරයක් නැත.</li>
+<li>අනෙක් තිරය කැමරාව පෙන්වයි. රූපවාහිනියට තමන්ගේ කැමරා පින්තූරයක් ඇත.</li>
+<li>රූපවාහිනිය මෙම දුරකථනයේ පිටපතකි. රැහැන් රහිත සංදර්ශකයක් දුරකථනය දර්පණය කරයි, පාලක ඇතුළුව.</li>
+<li>මෙම කේබලය වෙනම කැමරා පින්තූරයක් පෙන්වන්නේ නැත. බාහිර තිරයක් සම්බන්ධයි, නමුත් Android එයට වෙනම කැමරා පින්තූරයක් නොදෙයි, නැතහොත් එම පින්තූරය පෙන්විය නොහැකි විය.</li>
+</ul>
+<p>ආවරණයේ Cast පද්ධතියේ රැහැන් රහිත සංදර්ශක හෝ Cast සැකසුම් විවෘත කරයි. එය Cast, HDMI සහ ඉදිරිපත් කිරීමේ ඇතුළුවීමයි. එය පින්තූරය පෙන්වීමට වෙනත් ක්‍රමයක් එක් නොකරයි. එම සැකසුම් තිරය දුරකථනයේ නැත්නම් තත්ත්වය දුරකථන තිර වාක්‍යයේ පවතී.</p>
+<h2 id="_9">පිළිබඳව</h2>
+<p>Camera Cast කැමරාව පටිගත කරයි, බොත්තම්වල පින්තූරයක් නොවේ. උදව් කෙටි ඉඟි ලැයිස්තුවකි. පිළිබඳව යෙදුමේ නම, අනුවාදය, බලපත්‍ර සහ මෙම අත්පොත විවෘත කරන ක්‍රමය පෙන්වයි. වසන්න මෙම අත්පොතෙන් පිටවේ.</p>
+<p>පෙන්වන නම Camera Cast ය. මෙම පිටපත සිංහලෙනි.</p>
+</body>
+</html>

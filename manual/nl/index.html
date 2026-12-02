@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast toont de camera van de telefoon. Het beeld is het frame dat wordt opgenomen. Het houdt die vorm, verankerd bovenaan en rechts, en er wordt niets afgesneden. Met volledig scherm uit blijven de knoppen in de vrije strook, links in liggend beeld en onderaan in staand beeld, in één kolom. Ze zijn al zichtbaar, en een dubbele tik verbergt ze niet. Volledig scherm gebruikt het hele scherm als randen. Het snijdt het beeld niet bij. De knoppen staan in één kolom erop. Ze blijven verborgen tot u twee keer tikt en verbergen zich daarna weer na de tijd in Instellingen. Het beeld van de telefoon krimpt niet als de knoppen opengaan. Eén opname is één film in Movies / Camera Cast.</p>
+<h2 id="opnemen-en-stoppen">Opnemen en stoppen</h2>
+<p>Met volledig scherm uit staan de knoppen al in de lege strook. Met volledig scherm aan tikt u twee keer op het voorbeeld om de knoppen te tonen of te verbergen. De gevulde cirkel start een film vanuit het voorbeeld en gaat verder na een pauze. Tijdens een opname is diezelfde knop twee balken, en die pauzeert. Het vierkant maakt de film af en blijft op het voorbeeld. De volgende opname start een nieuwe film.</p>
+<p>Een kleine oranje stip linksboven op het beeld van de telefoon brandt tijdens het opnemen, ook gepauzeerd, terwijl een apart camerascherm wordt getoond, en terwijl een Cast of een kabel deze telefoon spiegelt en Camera Cast vooraan staat. Hij brandt niet als u alleen richt. Hij staat niet op een apart camerascherm, en hij zit niet in de film.</p>
+<p>Afsluiten bewaart een open film en verlaat daarna de app. Vanuit het voorbeeld verlaat Afsluiten de app en wist geen film.</p>
+<p>Volume omhoog, twee keer snel ingedrukt, start vanuit het voorbeeld. Tijdens het opnemen pauzeert of hervat dezelfde dubbele druk. Houd Volume omhoog vast om te stoppen en de film af te maken. Volume omhoog vasthouden start geen opname.</p>
+<p>De melding kan pauzeren, hervatten en stoppen, en opent de app.</p>
+<h2 id="sync-markering">Sync-markering</h2>
+<p>Een opname begint met een piep en een witte flits. Dat is de sync-markering. Die herhaalt niet bij hervatten.</p>
+<p>De piep komt één keer uit de luidspreker van de telefoon nadat de film is begonnen. Pauze, hervatten en een lenswissel spelen hem niet opnieuw. De witte flits is het scherm. Hij hoort niet bij de opgeslagen film. Als de camera een lamp heeft, brandt die op hetzelfde moment, en dat licht wordt niet in de film getekend.</p>
+<h2 id="zoom">Zoom</h2>
+<p>Knijp met twee vingers om te zoomen. Een korte druk op Volume omhoog zoomt in. Een korte druk op Volume omlaag zoomt uit. Volume omlaag twee keer ingedrukt doet niets. Twee vingers die niet spreiden doen niets.</p>
+<p>De balk toont de huidige zoom als een strook. Die strook slepen doet niets. -- is snel uitzoomen, - is langzaam uitzoomen, + is langzaam inzoomen, en ++ is snel inzoomen.</p>
+<p>Zoom kan de andere achterlenzen van de telefoon bereiken. Een kleine cirkel aan de linkerrand betekent een bredere lens. Een cirkel aan de rechterrand betekent een langere lens. De cirkel vervaagt na een paar seconden en komt terug de volgende keer dat u op die grens knijpt. Het is geen knop, en het hoort niet bij de opgeslagen film.</p>
+<h2 id="camera-wisselen">Camera wisselen</h2>
+<p>De achtercamera is de standaard. Op de achtercamera zegt de knop Voor. Op de voorcamera zegt hij Achter. Die tik wisselt de kant. Als de telefoon meer heeft dan de hoofd-achterlens, zijn die lenzen hun eigen korte knoppen eronder. Instellingen kan ook de voorcamera kiezen.</p>
+<p>Tik twee keer met drie vingers, met weinig beweging, om naar de betere lens in de richting van de laatste knijp te gaan. U kunt ook een lens op de balk kiezen.</p>
+<p>Digitale zoom op de huidige lens werkt terwijl de film wordt geschreven. Een kantwissel, of een lenswissel die niet in de huidige opname kan blijven, wordt vanuit Instellingen geweigerd zolang frames worden geschreven. De wissel met drie vingers en de lensknop op de balk werken nog: ze voegen een korte lege stille spanwijdte in, wisselen en gaan door.</p>
+<h2 id="pauze">Pauze</h2>
+<p>Pauze laat de filmklok doorlopen. Het gepauzeerde deel van het bestand is leeg en stil. Hervatten speelt geen geluid.</p>
+<p>Het voorbeeld van de telefoon blijft live tijdens de pauze zodat u kunt richten. Zet „Beeld tijdens pauze leegmaken” aan in Instellingen om een scherm leeg te maken. Het bestand is bij elke pauze leeg, hoe dan ook.</p>
+<p>Met die instelling uit blijven de telefoon en een apart camerascherm live. Met hem aan wordt een apart camerascherm leeg en blijft de telefoon live. Met hem aan en zonder apart camerascherm wordt de telefoon leeg. Een tv die alleen een kopie van de telefoon is, toont die lege telefoon.</p>
+<h2 id="instellingen">Instellingen</h2>
+<p>Open Instellingen vanaf de balk.</p>
+<p>Liggend vergrendelen is de standaard, dus het voorbeeld blijft liggend. Zet het uit om te volgen hoe u de telefoon vasthoudt.</p>
+<p>Geluid opnemen staat aan. Als u de microfoon weigert, neemt Camera Cast de film toch op en waarschuwt u één keer. De film heeft nog een geluidsspoor. Dat spoor is stil, behalve de piep.</p>
+<p>Volume voor de sync-markering verhogen staat aan. Als het mediavolume onder 70 procent is, zet Camera Cast het voor de piep op 70 procent en zet daarna het vorige volume terug.</p>
+<p>De opnamegrootte begint bij de hoogste grootte die de actieve camera kan opnemen. U kunt een lagere grens kiezen. De film wordt niet geschaald naar een tv.</p>
+<p>Beeld tijdens pauze leegmaken staat uit. Voorbeeld aan de tv aanpassen staat uit. Zet dat aan om de resolutie van het voorbeeld te verlagen terwijl een apart camerabeeld wordt getoond. Het verandert de vorm van het beeld niet, en het verandert de opgeslagen film niet. Zonder apart camerabeeld doet het niets met het voorbeeld.</p>
+<p>Het beeld is het frame dat wordt opgenomen. Instellingen zet dat frame niet op 4:3.</p>
+<p>Het scherm blijft aan tijdens voorbeeld en opname.</p>
+<p>Volledig scherm staat uit. Zet het aan en het beeld gebruikt het hele scherm als randen, nog steeds in de vorm van het opgenomen frame, en er wordt niets afgesneden. De knoppen staan dan op het beeld, verborgen tot de dubbele tik. Het beeld van de telefoon krimpt niet als de knoppen opengaan.</p>
+<p>Knoppen verbergen staat aan. Met volledig scherm aan verbergen ze zich na 5 seconden. U kunt dat aantal seconden wijzigen. Zet Knoppen verbergen uit en, bij volledig scherm, blijft het paneel tot u twee keer tikt. Een knop aanraken start de tijd opnieuw. Met volledig scherm uit blijven de knoppen in de strook en verbergen ze zich niet.</p>
+<h2 id="help">Help</h2>
+<p>Help is een lijst met tips. Tik een tip om die ene zin te lezen. Eén knop opent deze handleiding. Help start of stopt geen opname.</p>
+<h2 id="op-een-tv">Op een tv</h2>
+<p>Camera Cast kan de camera op een ander scherm tonen. De opname stopt of pauzeert niet als dat scherm wordt aangesloten of weggehaald. De piep komt nog uit de luidspreker van de telefoon. Hij gaat niet naar de tv.</p>
+<p>Sluit een kabel aan. Als Android dat scherm een eigen beeld geeft, toont de tv de live camera in de vorm van het opgenomen frame, verankerd rechtsboven, en wordt er niets afgesneden. Dat beeld heeft geen knoppen, geen lenscirkels, geen oranje stip en geen witte flits. De telefoon toont nog de live camera. Het beeld van de telefoon krimpt niet als de knoppen opengaan. Het tv-beeld wordt niet bijgesneden om het scherm te vullen.</p>
+<p>De balk zegt wat de tv doet:</p>
+<ul>
+<li>Het scherm van deze telefoon is het beeld. Geen extra scherm toont de camera.</li>
+<li>Het andere scherm toont de camera. De tv heeft een eigen camerabeeld.</li>
+<li>De tv is een kopie van deze telefoon. Een draadloos scherm spiegelt de telefoon, inclusief de knoppen.</li>
+<li>Deze kabel toont geen apart camerabeeld. Er is een extern scherm aangesloten, maar Android geeft het geen apart camerabeeld, of dat beeld kon niet worden getoond.</li>
+</ul>
+<p>Cast, op de balk, opent de systeeminstellingen voor draadloos scherm of Cast. Het is de ingang voor Cast, HDMI en presentatie. Het voegt geen andere manier toe om het beeld te tonen. Als dat instellingenscherm niet op de telefoon staat, blijft de status op de zin over het telefoonscherm.</p>
+<h2 id="info">Info</h2>
+<p>Camera Cast neemt de camera op, niet een beeld van de knoppen. Help is een lijst met korte tips. Info toont de app-naam, de versie, de licenties en een manier om deze handleiding te openen. Sluiten verlaat deze handleiding.</p>
+<p>De weergavenaam is Camera Cast. Dit exemplaar is in het Nederlands.</p>
+</body>
+</html>

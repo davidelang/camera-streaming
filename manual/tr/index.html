@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast telefonun kamerasını gösterir. Görüntü, kaydedilen karedir. Bu biçimi korur, üste ve sağa sabitlenir ve hiçbir şey kırpılmaz. Tam ekran kapalıyken denetimler boş şeritte kalır, yatayda solda ve dikeyde alt kenar boyunca, tek sütunda. Zaten görünürler ve çift dokunuş onları gizlemez. Tam ekran, kenar olarak tüm ekranı kullanır. Görüntüyü kırpmaz. Denetimler üstte tek sütunda durur. İki kez dokunana kadar gizli kalır ve Ayarlar’daki süreden sonra yeniden gizlenir. Denetimler açıldığında telefonun görüntüsü küçülmez. Bir kayıt, Movies / Camera Cast içinde bir filmdir.</p>
+<h2 id="kaydet-ve-durdur">Kaydet ve durdur</h2>
+<p>Tam ekran kapalıyken denetimler zaten boş şerittedir. Tam ekran açıkken denetimleri göstermek veya gizlemek için önizlemeye iki kez dokunun. Dolu daire önizlemeden bir film başlatır ve aradan sonra sürdürür. Kayıt sırasında aynı düğme iki çubuktur ve duraklatır. Kare filmi bitirir ve önizlemede kalır. Sonraki kayıt yeni bir film başlatır.</p>
+<p>Telefon görüntüsünün sol üstündeki küçük turuncu nokta kayıt sırasında, duraklatma dahil, ayrı bir kamera ekranı gösterilirken ve bir yayın ya da kablo bu telefonu yansıtırken ve Camera Cast öndeyken yanar. Yalnızca kadrajlarken yanmaz. Ayrı bir kamera ekranında yoktur ve filmde yoktur.</p>
+<p>Çıkış açık bir filmi kaydeder, sonra uygulamadan ayrılır. Önizlemeden Çıkış ayrılır ve bir filmi silmez.</p>
+<p>Ses açma, hızlıca iki kez basıldığında, önizlemeden başlatır. Kayıt sırasında aynı çift basış duraklatır veya sürdürür. Filmi durdurup bitirmek için Ses açmayı basılı tutun. Ses açmayı basılı tutmak kayıt başlatmaz.</p>
+<p>Bildirim duraklatabilir, sürdürebilir ve durdurabilir ve uygulamayı açar.</p>
+<h2 id="esitleme-isareti">Eşitleme işareti</h2>
+<p>Bir kayıt bir biple ve beyaz bir flaşla başlar. Bu eşitleme işaretidir. Sürdürmede yinelenmez.</p>
+<p>Bip, film başladıktan sonra telefon hoparlöründen bir kez çalar. Duraklatma, sürdürme ve bir mercek değişimi onu yeniden çalmaz. Beyaz flaş ekrandır. Kayıtlı filmin parçası değildir. Kameranın bir feneri varsa aynı anda yanar ve o ışık filme çizilmez.</p>
+<h2 id="yaknlastrma">Yakınlaştırma</h2>
+<p>Yakınlaştırmak için iki parmakla çimdikleyin. Ses açmaya kısa basış yakınlaştırır. Ses kısaya kısa basış uzaklaştırır. Ses kısaya iki kez basmak bir şey yapmaz. Açılmayan iki parmak bir şey yapmaz.</p>
+<p>Kaplama, geçerli yakınlaştırmayı bir çubuk olarak gösterir. Çubuğu sürüklemek bir şey yapmaz. -- hızlı uzaklaştırma, - yavaş uzaklaştırma, + yavaş yakınlaştırma ve ++ hızlı yakınlaştırmadır.</p>
+<p>Yakınlaştırma telefonun diğer arka merceklerine ulaşabilir. Sol kenardaki küçük bir daire daha geniş bir mercek demektir. Sağ kenardaki bir daire daha uzun bir mercek demektir. Daire birkaç saniye sonra solar ve o sınırda bir sonraki çimdiklemenizde geri gelir. Bir düğme değildir ve kayıtlı filmin parçası değildir.</p>
+<h2 id="kameray-degistir">Kamerayı değiştir</h2>
+<p>Arka kamera varsayılandır. Arka kamerada kaplama düğmesi Ön der. Ön kamerada Arka der. Bu dokunuş yönü değiştirir. Telefonda ana arka mercekten fazlası varsa o mercekler onun altında kendi kısa düğmeleridir. Ayarlar ön kamerayı da seçebilir.</p>
+<p>Son çimdikleme yönünde daha iyi merceğe geçmek için üç parmakla, az hareketle iki kez dokunun. Bir merceği kaplamadan da seçebilirsiniz.</p>
+<p>Film yazılırken geçerli mercekte sayısal yakınlaştırma çalışır. Bir yön değişimi ya da geçerli çekimin içinde kalamayan bir mercek değişimi, kareler yazılırken Ayarlar’dan reddedilir. Üç parmaklı geçiş ve kaplamadaki mercek denetimi yine çalışır: kısa, boş ve sessiz bir aralık ekler, değiştirir ve sürdürür.</p>
+<h2 id="duraklatma">Duraklatma</h2>
+<p>Duraklatma filmin saatinin ilerlemesine izin verir. Dosyanın duraklatılan bölümü boş ve sessizdir. Sürdürme bir ses çalmaz.</p>
+<p>Duraklatma sırasında telefon önizlemesi canlı kalır, böylece kadrajlayabilirsiniz. Bir ekranı boşaltmak için Ayarlar’da “Duraklatırken görüntüyü boşalt” seçeneğini açın. Dosya her duraklatmada her durumda boştur.</p>
+<p>Bu ayar kapalıyken telefon ve ayrı bir kamera ekranı canlı kalır. Açıkken ayrı bir kamera ekranı boşalır ve telefon canlı kalır. Açıkken ve ayrı bir kamera ekranı yokken telefon boşalır. Yalnızca telefonun kopyası olan bir televizyon o boş telefonu gösterir.</p>
+<h2 id="ayarlar">Ayarlar</h2>
+<p>Kaplamadan Ayarlar’ı açın.</p>
+<p>Yatay kilit varsayılandır, bu yüzden önizleme yatay kalır. Telefonu tutuşunuzu izlemesi için kapatın.</p>
+<p>Ses kaydı açıktır. Mikrofonu reddederseniz Camera Cast filmi yine kaydeder ve sizi bir kez uyarır. Filmin yine bir ses izi vardır. Bu iz, bip dışında sessizdir.</p>
+<p>Eşitleme işareti için sesi yükselt açıktır. Müzik sesi yüzde 70’in altındayken Camera Cast onu bip için yüzde 70’e yükseltir ve sonra önceki sesi geri koyar.</p>
+<p>Kayıt boyutu, etkin kameranın kaydedebildiği en yüksek boyutta başlar. Daha düşük bir tavan seçebilirsiniz. Film bir televizyona ölçeklenmez.</p>
+<p>Duraklatırken görüntüyü boşalt kapalıdır. Önizlemeyi televizyona uydur kapalıdır. Ayrı bir kamera görüntüsü gösterilirken önizleme çözünürlüğünü düşürmek için bunu açın. Görüntünün biçimini değiştirmez ve kayıtlı filmi değiştirmez. Ayrı bir kamera görüntüsü yokken önizlemeye bir şey yapmaz.</p>
+<p>Görüntü, kaydedilen kareyle eşleşir. Ayarlar o kareyi 4:3’e geçirmez.</p>
+<p>Ekran, önizleme ve kayıt sırasında açık kalır.</p>
+<p>Tam ekran kapalıdır. Açın; görüntü kenar olarak tüm ekranı kullanır, yine kaydedilen karenin biçiminde kalır ve hiçbir şey kırpılmaz. Denetimler o zaman görüntünün üstünde durur, iki kez dokunana kadar gizlidir. Denetimler açıldığında telefonun görüntüsü küçülmez.</p>
+<p>Denetimleri gizle açıktır. Tam ekran açıkken 5 saniye sonra gizlenirler. Bu saniye sayısını değiştirebilirsiniz. Denetimleri gizlemeyi kapatın; tam ekranda pano, iki kez dokunana kadar kalır. Bir denetime dokunmak zamanlayıcıyı yeniden başlatır. Tam ekran kapalıyken denetimler şeritte kalır ve gizlenmez.</p>
+<h2 id="yardm">Yardım</h2>
+<p>Yardım, ipuçlarının listesidir. O tek cümleyi okumak için bir ipucuna dokunun. Bir düğme bu kılavuzu açar. Yardım bir kaydı başlatmaz veya durdurmaz.</p>
+<h2 id="televizyonda">Televizyonda</h2>
+<p>Camera Cast kamerayı başka bir ekranda gösterebilir. O ekran bağlandığında veya çıkarıldığında kayıt durmaz ve duraklamaz. Bip yine telefon hoparlöründen çalar. Televizyona gönderilmez.</p>
+<p>Bir kablo takın. Android o ekrana kendi görüntüsünü verirse televizyon canlı kamerayı, kaydedilen karenin biçiminde, sağ üste sabitlenmiş ve hiçbir şey kırpılmadan gösterir. Bu görüntüde denetim, mercek daireleri, turuncu nokta ve beyaz flaş yoktur. Telefon yine canlı kamerayı gösterir. Denetimler açıldığında telefonun görüntüsü küçülmez. Televizyon görüntüsü ekranı doldurmak için kırpılmaz.</p>
+<p>Kaplama televizyonun ne yaptığını söyler:</p>
+<ul>
+<li>Bu telefonun ekranı görüntüdür. Ek bir ekran kamerayı göstermez.</li>
+<li>Diğer ekran kamerayı gösterir. Televizyonun kendi kamera görüntüsü vardır.</li>
+<li>Televizyon bu telefonun bir kopyasıdır. Kablosuz bir ekran telefonu, denetimler dahil, yansıtır.</li>
+<li>Bu kablo ayrı bir kamera görüntüsü göstermez. Dış bir ekran bağlıdır, ancak Android ona ayrı bir kamera görüntüsü vermez ya da o görüntü gösterilemedi.</li>
+</ul>
+<p>Kaplamadaki Cast, sistemin kablosuz ekran veya Cast ayarlarını açar. Cast, HDMI ve sunum için giriştir. Görüntüyü göstermenin başka bir yolunu eklemez. O ayar ekranı telefonda yoksa durum, telefon ekranı cümlesinde kalır.</p>
+<h2 id="hakknda">Hakkında</h2>
+<p>Camera Cast kamerayı kaydeder, düğmelerin resmini değil. Yardım kısa ipuçlarının listesidir. Hakkında uygulama adını, sürümü, lisansları ve bu kılavuzu açmanın bir yolunu gösterir. Kapat bu kılavuzdan ayrılır.</p>
+<p>Görünen ad Camera Cast’tir. Bu kopya Türkçedir.</p>
+</body>
+</html>

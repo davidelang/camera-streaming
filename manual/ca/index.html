@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast mostra la càmera del telèfon. La imatge és el fotograma que s’està gravant. En conserva la forma, ancorada a dalt i a la dreta, i no es retalla res. Amb la pantalla completa desactivada, els controls queden a la franja lliure, a l’esquerra en horitzontal i al llarg de la vora inferior en vertical, en una columna. Ja són visibles i un toc doble no els amaga. La pantalla completa fa servir tota la pantalla com a vores. No retalla la imatge. Els controls queden en una columna a sobre. Romanen amagats fins que toqueu dues vegades i es tornen a amagar després del temps de Configuració. La imatge del telèfon no es redueix quan s’obren els controls. Una gravació és una pel·lícula a Movies / Camera Cast.</p>
+<h2 id="grava-i-atura">Grava i atura</h2>
+<p>Amb la pantalla completa desactivada, els controls ja són a la franja buida. Amb la pantalla completa activada, toqueu la previsualització dues vegades per mostrar o amagar els controls. El cercle ple comença una pel·lícula des de la previsualització i reprèn després d’una pausa. Durant una gravació el mateix botó són dues barres i posa en pausa. El quadrat acaba la pel·lícula i es queda a la previsualització. La gravació següent comença una pel·lícula nova.</p>
+<p>Un punt taronja petit a dalt a l’esquerra de la imatge del telèfon està encès mentre es grava, també en pausa, mentre es mostra una pantalla de càmera separada i mentre una emissió o un cable reflecteix aquest telèfon i Camera Cast és al davant. No està encès quan només enquadreu. No és en una pantalla de càmera separada i no és a la pel·lícula.</p>
+<p>Surt desa una pel·lícula oberta i després deixa l’aplicació. Des de la previsualització, Surt surt i no esborra cap pel·lícula.</p>
+<p>Volum amunt, premut dues vegades de pressa, comença des de la previsualització. Durant la gravació la mateixa doble premuda posa en pausa o reprèn. Mantingueu Volum amunt per aturar i acabar la pel·lícula. Mantenir Volum amunt no comença una gravació.</p>
+<p>La notificació pot posar en pausa, reprendre i aturar, i obre l’aplicació.</p>
+<h2 id="marca-de-sincronitzacio">Marca de sincronització</h2>
+<p>Una gravació comença amb un xiulet i un flaix blanc. Aquesta és la marca de sincronització. No es repeteix en reprendre.</p>
+<p>El xiulet sona una vegada des de l’altaveu del telèfon després que la pel·lícula hagi començat. La pausa, la represa i un canvi de lent no el tornen a reproduir. El flaix blanc és la pantalla. No forma part de la pel·lícula desada. Si la càmera té una llanterna, s’encén en el mateix instant i aquesta llum no es dibuixa a la pel·lícula.</p>
+<h2 id="zoom">Zoom</h2>
+<p>Pessigueu amb dos dits per fer zoom. Una premuda curta de Volum amunt acosta. Una premuda curta de Volum avall allunya. Volum avall premut dues vegades no fa res. Dos dits que no s’obren no fan res.</p>
+<p>La superposició mostra el zoom actual com una barra. Arrossegar la barra no fa res. -- és un allunyament ràpid, - és un allunyament lent, + és un apropament lent i ++ és un apropament ràpid.</p>
+<p>El zoom pot arribar a les altres lents posteriors del telèfon. Un cercle petit a la vora esquerra vol dir una lent més ampla. Un cercle a la vora dreta vol dir una lent més llarga. El cercle s’esvaeix al cap d’uns segons i torna la pròxima vegada que pessigueu en aquest límit. No és un botó i no forma part de la pel·lícula desada.</p>
+<h2 id="canvia-la-camera">Canvia la càmera</h2>
+<p>La càmera del darrere és la predeterminada. A la càmera del darrere el botó de la superposició diu Davant. A la càmera del davant diu Darrere. Aquest toc canvia l’orientació. Quan el telèfon té més que la lent posterior principal, aquestes lents són els seus propis botons curts a sota. Configuració també pot triar la càmera del davant.</p>
+<p>Toqueu dues vegades amb tres dits, amb poc moviment, per passar cap a la millor lent en la direcció de l’últim pessic. També podeu triar una lent a la superposició.</p>
+<p>El zoom digital de la lent actual funciona mentre s’escriu la pel·lícula. Un canvi d’orientació, o un canvi de lent que no pot quedar dins de la captura actual, es rebutja des de Configuració mentre s’escriuen fotogrames. El canvi amb tres dits i el control de lent de la superposició encara funcionen: insereixen un tram curt, buit i silenciós, canvien i continuen.</p>
+<h2 id="pausa">Pausa</h2>
+<p>La pausa deixa que el rellotge de la pel·lícula continuï. La part en pausa del fitxer és buida i silenciosa. La represa no reprodueix cap so.</p>
+<p>La previsualització del telèfon es manté en directe durant la pausa perquè pugueu enquadrar. Activeu “Buida la imatge durant la pausa” a Configuració per buidar una pantalla. El fitxer és buit durant cada pausa de totes maneres.</p>
+<p>Amb aquest paràmetre desactivat, el telèfon i una pantalla de càmera separada es mantenen en directe. Amb ell activat, una pantalla de càmera separada es buida i el telèfon es manté en directe. Amb ell activat i sense pantalla de càmera separada, el telèfon es buida. Un televisor que només és una còpia del telèfon mostra aquest telèfon buit.</p>
+<h2 id="configuracio">Configuració</h2>
+<p>Obriu Configuració des de la superposició.</p>
+<p>El bloqueig horitzontal és el predeterminat, de manera que la previsualització es manté horitzontal. Desactiveu-lo perquè segueixi la manera com sosteniu el telèfon.</p>
+<p>Grava l’àudio està activat. Si denegueu el micròfon, Camera Cast grava igualment la pel·lícula i us avisa una vegada. La pel·lícula encara té una pista d’àudio. Aquesta pista és silenciosa tret del xiulet.</p>
+<p>Puja el volum per a la marca de sincronització està activat. Quan el volum de la música és per sota del 70 per cent, Camera Cast el puja al 70 per cent per al xiulet i després torna a posar el volum anterior.</p>
+<p>La mida de gravació comença a la mida més alta que la càmera activa pot gravar. Podeu triar un sostre més baix. La pel·lícula no s’escala a un televisor.</p>
+<p>Buida la imatge durant la pausa està desactivat. Ajusta la previsualització al televisor està desactivat. Activeu-lo per abaixar la resolució de la previsualització mentre es mostra una imatge de càmera separada. No canvia la forma de la imatge i no canvia la pel·lícula desada. Sense una imatge de càmera separada, no fa res a la previsualització.</p>
+<p>La imatge coincideix amb el fotograma que s’està gravant. Configuració no canvia aquest fotograma a 4:3.</p>
+<p>La pantalla es manté encesa durant la previsualització i la gravació.</p>
+<p>La pantalla completa està desactivada. Activeu-la i la imatge fa servir tota la pantalla com a vores, encara amb la forma del fotograma gravat, i no es retalla res. Els controls queden llavors sobre la imatge, amagats fins que toqueu dues vegades. La imatge del telèfon no es redueix quan s’obren els controls.</p>
+<p>Amaga els controls està activat. Amb la pantalla completa activada, s’amaguen al cap de 5 segons. Podeu canviar aquest nombre de segons. Desactiveu amagar els controls i, en pantalla completa, el tauler es queda fins que toqueu dues vegades. Tocar un control torna a engegar el temporitzador. Amb la pantalla completa desactivada, els controls es queden a la franja i no s’amaguen.</p>
+<h2 id="ajuda">Ajuda</h2>
+<p>Ajuda és una llista de consells. Toqueu un consell per llegir aquella frase. Un botó obre aquest manual. Ajuda no comença ni atura una gravació.</p>
+<h2 id="en-un-televisor">En un televisor</h2>
+<p>Camera Cast pot mostrar la càmera en una altra pantalla. La gravació no s’atura ni es posa en pausa quan aquesta pantalla es connecta o es treu. El xiulet continua sonant des de l’altaveu del telèfon. No s’envia al televisor.</p>
+<p>Connecteu un cable. Si Android dona a aquesta pantalla la seva pròpia imatge, el televisor mostra la càmera en directe amb la forma del fotograma gravat, ancorada a dalt a la dreta, i no es retalla res. Aquesta imatge no té controls, cercles de lent, punt taronja ni flaix blanc. El telèfon continua mostrant la càmera en directe. La imatge del telèfon no es redueix quan s’obren els controls. La imatge del televisor no es retalla per omplir la pantalla.</p>
+<p>La superposició diu què fa el televisor:</p>
+<ul>
+<li>La pantalla d’aquest telèfon és la imatge. Cap pantalla extra no mostra la càmera.</li>
+<li>L’altra pantalla mostra la càmera. El televisor té la seva pròpia imatge de càmera.</li>
+<li>El televisor és una còpia d’aquest telèfon. Una pantalla sense fil reflecteix el telèfon, inclosos els controls.</li>
+<li>Aquest cable no mostra una imatge de càmera separada. Hi ha una pantalla externa connectada, però Android no li dona una imatge de càmera separada, o aquesta imatge no s’ha pogut mostrar.</li>
+</ul>
+<p>Cast, a la superposició, obre la configuració del sistema de pantalla sense fil o de Cast. És l’entrada per a Cast, HDMI i presentació. No afegeix una altra manera de mostrar la imatge. Si aquesta pantalla de configuració no és al telèfon, l’estat es queda a la frase de la pantalla del telèfon.</p>
+<h2 id="quant-a">Quant a</h2>
+<p>Camera Cast grava la càmera, no una imatge dels botons. Ajuda és una llista de consells curts. Quant a mostra el nom de l’aplicació, la versió, les llicències i una manera d’obrir aquest manual. Tanca deixa aquest manual.</p>
+<p>El nom que es mostra és Camera Cast. Aquesta còpia és en català.</p>
+</body>
+</html>

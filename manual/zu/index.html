@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zu">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>I-Camera Cast ibonisa ikhamera yocingo. Isithombe siwuhlaka olurekhodwayo. Ligcina lelo mo, liboshelwe phezulu nakwesokudla, futhi akukho okusikiwe. Uma isikrini esigcwele sicishiwe, izilawuli zihlala embandeni osele, kwesokunxele uma ilele nasemngceleni ongezansi uma imi, kukholamu eyodwa. Sezivele zibonakala, nokuthepha kabili akuzifihli. Isikrini esigcwele sisebenzisa sonke isikrini njengemingcele. Asisiki isithombe. Izilawuli zihlala kukholamu eyodwa ngaphezu kwaso. Zihlala zifihliwe uze uthephe kabili, bese ziyafihla futhi ngemva kwesikhathi kokuthi Izilungiselelo. Isithombe socingo asinciphi uma izilawuli zivulwa. Ukuqopha okukodwa yifilimu eyodwa ku-Movies / Camera Cast.</p>
+<h2 id="qopha-bese-uyamisa">Qopha bese uyamisa</h2>
+<p>Uma isikrini esigcwele sicishiwe, izilawuli sezikubanda ongenalutho. Uma isikrini esigcwele sivuliwe, thepha kabili ukubuka kuqala ukuze ubonise noma ufihle izilawuli. Indingilizi egcwele iqala ifilimu ukusuka ekubukeni kuqala futhi iyaqhubeka ngemva kokumisa. Ngesikhathi sokuqopha leyo nkinobho imigqa emibili, futhi iyamisa. Isikwele siqeda ifilimu futhi sihlala ekubukeni kuqala. Ukuqopha okulandelayo kuqala ifilimu entsha.</p>
+<p>Ichashazi elincane eliwolintshi phezulu kwesokunxele sesithombe socingo liyakhanya ngenkathi kuqoshwa, kuhlanganise ngenkathi kumisiwe, ngenkathi isikrini sekhamera elihlukile liboniswa, nanxa i-cast noma ikhebuli ibonisa leli cingo futhi i-Camera Cast iphambili. Alikhanyi uma uqondisa kuphela. Alikho esikrinini sekhamera elihlukile, futhi alikho efilimini.</p>
+<p>Ukuphuma kulondoloza ifilimu evuliwe, bese kushiya uhlelo. Ukusuka ekubukeni kuqala, Ukuphuma kuyashiya futhi akususi filimu.</p>
+<p>Umsindo phezulu, ucindezelwe kabili ngokushesha, uqala ukusuka ekubukeni kuqala. Ngesikhathi sokuqopha lokho kucindezela kabili kuyamisa noma kuyaqhubeka. Bamba uMsindo phezulu ukuze umise uqede ifilimu. Ukubamba uMsindo phezulu akuqalisi ukuqopha.</p>
+<p>Isaziso singamisa, siqhubeke, futhi simise, futhi sivula uhlelo.</p>
+<h2 id="uphawu-lokuvumelanisa">Uphawu lokuvumelanisa</h2>
+<p>Ukuqopha kuqala nge-chirp nokukhanya okumhlophe. Lolu uphawu lokuvumelanisa. Aluphindi uma uqhubeka.</p>
+<p>I-chirp idlala kanye esipikhi socingo ngemva kokuba ifilimu iqalile. Ukumisa, ukuqhubeka, nokushintsha ilensi akuyidlali futhi. Ukukhanya okumhlophe yisikrini. Akuyona ingxenye yefilimu elondoloziwe. Uma ikhamera inethoshi, iyakhanya ngaso leso sikhathi, futhi lelo khanya alidwetshwa efilimini.</p>
+<h2 id="khulisa">Khulisa</h2>
+<p>Cindezela ngeminwe emibili ukuze ukhulise. Ukucindezela okufushane koMsindo phezulu kukhulisa ngaphakathi. Ukucindezela okufushane koMsindo phansi kukhulisa ngaphandle. UMsindo phansi ocindezelwe kabili awenzi lutho. Iminwe emibili engavuleki ayenzi lutho.</p>
+<p>Isembozo sibonisa ukukhuliswa kwamanje njengomugqa. Ukudonsa lowo mugqa akwenzi lutho. I-- ukukhulisa ngaphandle ngokushesha, i- ukukhulisa ngaphandle kancane, i+ ukukhulisa ngaphakathi kancane, kanti i++ ukukhulisa ngaphakathi ngokushesha.</p>
+<p>Ukukhulisa kungafinyelela ezinye izilensi zangemuva zocingo. Indingilizi encane emngceleni wesokunxele isho ilensi ebanzi kakhulu. Indingilizi emngceleni wesokudla isho ilensi ende kakhulu. Indingilizi iyaphela ngemva kwemizuzwana embalwa futhi ibuya ngesikhathi esilandelayo uma ucindezela kulowo mkhawulo. Ayiyona nkinobho, futhi ayiyona ingxenye yefilimu elondoloziwe.</p>
+<h2 id="shintsha-ikhamera">Shintsha ikhamera</h2>
+<p>Ikhamera yangemuva iyisisekelo. Ekhamereni yangemuva inkinobho yesembozo ithi Phambili. Ekhamereni yangaphambili ithi Emuva. Lokho kuthepha kushintsha ubuso. Uma ucingo lunamazilensi angaphezu kwelensi enkulu yangemuva, lezo zilensi ziyizinkinobho zazo ezimfushane ngaphansi kwayo. Izilungiselelo nazo zingakhetha ikhamera yangaphambili.</p>
+<p>Thepha kabili ngeminwe emithathu, ngokunyakaza okuncane, ukuze ushintshele kwilensi engcono kwicala lokugcina lokucindezela. Ungakhetha nelensi esembozweni.</p>
+<p>Ukukhulisa kwedijithali kwilensi yamanje kusebenza ngenkathi ifilimu ibhalwa. Ukushintsha ubuso, noma ukushintsha ilensi engakwazi ukuhlala ekuthwebuleni kwamanje, kwenqatshelwa kuzo Izilungiselelo ngenkathi izinhlaka zibhalwa. Ukushintsha kweminwe emithathu nokulawula ilensi kwesembozo kusasebenza: kufaka isikhathi esifushane esingenalutho nokuthule, kushintshe, kuqhubeke.</p>
+<h2 id="ukumisa">Ukumisa</h2>
+<p>Ukumisa kugcina iwashi lefilimu lihamba. Ingxenye emisiwe yefayela ayinalutho futhi ithule. Ukuqhubeka akudlali umsindo.</p>
+<p>Ukubuka kuqala kocingo kuhlala kuphila ngesikhathi sokumisa ukuze ukwazi ukuqondisa. Vula “Yenza isithombe singabi nalutho ngenkathi simisiwe” kuzo Izilungiselelo ukuze wenze isikrini singabi nalutho. Ifayela ayinalutho kukho konke ukumisa, noma ngayiphi indlela.</p>
+<p>Uma lelo lungiselelo licishiwe, ucingo nesikrini sekhamera elihlukile kokubili kuhlala kuphila. Uma livuliwe, isikrini sekhamera elihlukile alinalutho kanti ucingo luhlala luphila. Uma livuliwe futhi lingekho isikrini sekhamera elihlukile, ucingo alinalutho. I-TV okungukuphela kokuba yikhophi yocingo ibonisa lolo cingo olungenalutho.</p>
+<h2 id="izilungiselelo">Izilungiselelo</h2>
+<p>Vula Izilungiselelo esembozweni.</p>
+<p>Ukukhiya kokulala kuyisisekelo, ngakho ukubuka kuqala kuhlala kulele. Cisha ukuze kulandele indlela obamba ngayo ucingo.</p>
+<p>Ukuqopha umsindo kuvuliwe. Uma wenqaba imakrofoni, i-Camera Cast isaqopha ifilimu futhi ikuxwayise kanye. Ifilimu isenomzila womsindo. Lowo mzila uthule ngaphandle kwe-chirp.</p>
+<p>Ukuphakamisa umsindo wophawu lokuvumelanisa kuvuliwe. Uma umsindo womculo ungaphansi kwamaphesenti angama-70, i-Camera Cast iwuphakamisela kumaphesenti angama-70 ngenxa ye-chirp bese ibuyisela umsindo wangaphambili.</p>
+<p>Usayizi wokuqopha uqala kusayizi ophezulu kakhulu ikhamera esebenzayo engawuqopha. Ungakhetha umkhawulo ophansi. Ifilimu ayilinganiswa ku-TV.</p>
+<p>Ukwenza isithombe singabi nalutho ngenkathi simisiwe kucishiwe. Ukufanisa ukubuka kuqala ne-TV kucishiwe. Vula lokho ukuze wehlise ukucaca kokubuka kuqala ngenkathi isithombe sekhamera elihlukile siboniswa. Akushintshi imo yesithombe, futhi akushintshi ifilimu elondoloziwe. Uma kungekho sithombe sekhamera elihlukile, akwenzi lutho ekubukeni kuqala.</p>
+<p>Isithombe sihambisana nohlaka olurekhodwayo. Izilungiselelo azishintshi lolo hlaka libe ngu-4:3.</p>
+<p>Isikrini sihlala sivuliwe ngesikhathi sokubuka kuqala nokuqopha.</p>
+<p>Isikrini esigcwele sicishiwe. Sivule, isithombe sisebenzisa sonke isikrini njengemingcele yaso, isimo sohlaka olurekhodiwe sisekhona, kungasikwa lutho. Izilawuli bese zihlala ngaphezu kwesithombe, zifihliwe uze uthephe kabili. Isithombe socingo asinciphi uma izilawuli zivulwa.</p>
+<p>Ukufihla izilawuli kuvuliwe. Uma isikrini esigcwele sivuliwe, ziyafihla ngemva kwemizuzwana emi-5. Ungashintsha lelo nani lemizuzwana. Cisha ukufihla izilawuli, futhi esikrinini esigcwele, iphaneli ihlala uze uthephe kabili. Ukuthinta isilawuli kuqala kabusha isibali sikhathi. Uma isikrini esigcwele sicishiwe, izilawuli zihlala embandeni futhi azifihli.</p>
+<h2 id="usizo">Usizo</h2>
+<p>Usizo uhlu lwezeluleko. Thepha iseluleko ukuze ufunde leso sivakalisi esisodwa. Inkinobho eyodwa ivula le ncwadi. Usizo aluqalisi futhi alumisi ukuqopha.</p>
+<h2 id="ku-tv">Ku-TV</h2>
+<p>I-Camera Cast ingabonisa ikhamera kwesinye isikrini. Ukuqopha akuyeki futhi akumisi uma leso sikrini sixhunywa noma suswa. I-chirp isadlala esipikhi socingo. Ayithunyelwa ku-TV.</p>
+<p>Xhuma ikhebuli. Uma i-Android inikeza leso sikrini isithombe saso, i-TV ibonisa ikhamera ephilayo ngendlela yohlaka olurekhodiwe, iboshelwe phezulu-kwesokudla, kungasikwa lutho. Leso sithombe asinazilawuli, asinazingilizi zelensi, asinachashazi eliwolintshi, futhi asinakukhanya okumhlophe. Ucingo lusabonisa ikhamera ephilayo. Isithombe socingo asinciphi uma izilawuli zivulwa. Isithombe se-TV asisikwa ukuze sigcwalise isikrini.</p>
+<p>Isembozo sisho okwenziwa yi-TV:</p>
+<ul>
+<li>Isikrini saleli cingo yisithombe. Asikho isikrini esengeziwe esibonisa ikhamera.</li>
+<li>Esinye isikrini sibonisa ikhamera. I-TV inesithombe sayo sekhamera.</li>
+<li>I-TV iyikhophi yaleli cingo. Isibonisi esingenantambo sibonisa ucingo, kuhlanganise izilawuli.</li>
+<li>Le khebuli ayibonisi isithombe sekhamera elihlukile. Isikrini sangaphandle sixhunyiwe, kodwa i-Android ayisiniki isithombe sekhamera elihlukile, noma leso sithombe asiboniswanga.</li>
+</ul>
+<p>I-Cast, esembozweni, ivula izilungiselelo zohlelo zesibonisi esingenantambo noma i-Cast. Kungukungena kwe-Cast, HDMI, kanye nokwethula. Ayengezi enye indlela yokubonisa isithombe. Uma leso sikrini sezilungiselelo singekho ocingweni, isimo sihlala esivakalisini sesikrini socingo.</p>
+<h2 id="mayelana">Mayelana</h2>
+<p>I-Camera Cast iqopha ikhamera, hhayi isithombe sezinkinobho. Usizo uhlu lwezeluleko ezimfushane. Mayelana ubonisa igama lohlelo, inguqulo, amalayisense, nendlela yokuvula le ncwadi. Vala ushiya le ncwadi.</p>
+<p>Igama eliboniswayo ngu-Camera Cast. Le khophi isesiZulu.</p>
+</body>
+</html>

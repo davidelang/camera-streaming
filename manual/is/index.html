@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast sýnir myndavél símans. Myndin er ramminn sem er tekinn upp. Hún heldur þeirri lögun, fest efst og til hægri, og ekkert er skorið af. Þegar allan skjáinn er slökkt sitja stjórntækin í auða borðanum, til vinstri í langsniði og meðfram neðri brún í skammsniði, í einum dálki. Þau eru þegar sýnileg og tvípota felur þau ekki. Allur skjárinn notar allan skjáinn sem brúnir. Hann sker ekki myndina. Stjórntækin sitja í einum dálki ofan á. Þau eru falin þar til þú potar tvisvar og hverfa aftur eftir tímann í Stillingum. Mynd símans minnkar ekki þegar stjórntækin opnast. Ein upptaka er ein kvikmynd í Movies / Camera Cast.</p>
+<h2 id="taka-upp-og-stova">Taka upp og stöðva</h2>
+<p>Þegar allan skjáinn er slökkt eru stjórntækin þegar í tóma borðanum. Þegar allan skjáinn er kveikt potarðu tvisvar á forskoðunina til að sýna eða fela stjórntækin. Fyllti hringurinn byrjar kvikmynd úr forskoðuninni og heldur áfram eftir hlé. Meðan upptaka stendur er sami hnappur tvær stikur og hann gerir hlé. Ferningurinn lýkur kvikmyndinni og verður á forskoðuninni. Næsta upptaka byrjar nýja kvikmynd.</p>
+<p>Lítill appelsínugulur depill efst til vinstri á mynd símans logar meðan tekið er upp, líka í hléi, meðan sérstakur myndavélaskjár er sýndur og meðan útsending eða kapall speglar þennan síma og Camera Cast er fremst. Hann logar ekki þegar þú miðar aðeins. Hann er ekki á sérstökum myndavélaskjá og ekki í kvikmyndinni.</p>
+<p>Hætta vistar opna kvikmynd og yfirgefur svo forritið. Úr forskoðuninni yfirgefur Hætta forritið og eyðir ekki kvikmynd.</p>
+<p>Hljóðstyrkur upp, ýtt tvisvar hratt, byrjar úr forskoðuninni. Meðan tekið er upp gerir sami tvíýtingur hlé eða heldur áfram. Haltu Hljóðstyrk upp inni til að stöðva og ljúka kvikmyndinni. Að halda Hljóðstyrk upp inni byrjar ekki upptöku.</p>
+<p>Tilkynningin getur gert hlé, haldið áfram og stöðvað, og hún opnar forritið.</p>
+<h2 id="samstillingarmerki">Samstillingarmerki</h2>
+<p>Upptaka hefst með pípi og hvítu blikki. Þetta er samstillingarmerkið. Það endurtekst ekki við framhald.</p>
+<p>Pípið spilast einu sinni úr hátalara símans eftir að kvikmyndin er hafin. Hlé, framhald og linsuskipti spila það ekki aftur. Hvíta blikkið er skjárinn. Það er ekki hluti af vistaðri kvikmynd. Ef myndavélin hefur lampa kviknar hann á sömu stundu og það ljós er ekki teiknað inn í kvikmyndina.</p>
+<h2 id="adrattur">Aðdráttur</h2>
+<p>Klíptu með tveimur fingrum til að aðdraga. Stutt ýting á Hljóðstyrk upp dregur að. Stutt ýting á Hljóðstyrk niður dregur frá. Hljóðstyrkur niður ýtt tvisvar gerir ekkert. Tveir fingur sem fara ekki í sundur gera ekkert.</p>
+<p>Yfirlagið sýnir núverandi aðdrátt sem stiku. Að draga stikuna gerir ekkert. -- er hraður aðdráttur frá, - er hægur aðdráttur frá, + er hægur aðdráttur að og ++ er hraður aðdráttur að.</p>
+<p>Aðdráttur nær til annarra afturlinsa símans. Lítill hringur við vinstri brún þýðir víðari linsu. Hringur við hægri brún þýðir lengri linsu. Hringurinn dofnar eftir nokkrar sekúndur og kemur aftur næst þegar þú klípur við það mark. Hann er ekki hnappur og ekki hluti af vistaðri kvikmynd.</p>
+<h2 id="skipta-um-myndavel">Skipta um myndavél</h2>
+<p>Afturmyndavélin er sjálfgefin. Á afturmyndavélinni segir yfirlagshnappurinn Fram. Á frammyndavélinni segir hann Aftur. Það pott skiptir um stefnu. Þegar síminn hefur fleiri en aðalafturlinsuna eru þær linsur eigin stuttir hnappar undir henni. Stillingar geta einnig valið frammyndavélina.</p>
+<p>Tvípotaðu með þremur fingrum, með lítilli hreyfingu, til að skipta í átt að betri linsunni í síðustu klípustefnu. Þú getur líka valið linsu á yfirlaginu.</p>
+<p>Stafrænn aðdráttur á núverandi linsu virkar meðan kvikmyndin er skrifuð. Stefna breytist, eða linsuskipti sem getur ekki verið innan núverandi upptöku, er hafnað úr Stillingum meðan rammar eru skrifaðir. Þriggja fingra skiptið og linsustjórnin á yfirlaginu virka enn: þau setja inn stutt autt hljóðlaust bil, skipta og halda áfram.</p>
+<h2 id="hle">Hlé</h2>
+<p>Hlé lætur klukku kvikmyndarinnar ganga áfram. Hléhluti skráarinnar er tómur og hljóðlaus. Framhald spilar ekkert hljóð.</p>
+<p>Forskoðun símans helst lifandi í hléi svo þú getir miðað. Kveiktu á “Tæma myndina í hléi” í Stillingum til að tæma skjá. Skráin er tóm í hverju hléi hvort sem er.</p>
+<p>Þegar sú stilling er af haldast síminn og sérstakur myndavélaskjár lifandi. Þegar hún er á tæmist sérstakur myndavélaskjár og síminn helst lifandi. Þegar hún er á og enginn sérstakur myndavélaskjár er til tæmist síminn. Sjónvarp sem er aðeins afrit af símanum sýnir þann tóma síma.</p>
+<h2 id="stillingar">Stillingar</h2>
+<p>Opnaðu Stillingar af yfirlaginu.</p>
+<p>Langlæsing er sjálfgefin, svo forskoðunin helst í langsniði. Slökktu á henni til að fylgja því hvernig þú heldur á símanum.</p>
+<p>Taka upp hljóð er á. Ef þú hafnar hljóðnemanum tekur Camera Cast samt upp kvikmyndina og varar þig einu sinni. Kvikmyndin hefur enn hljóðrás. Sú rás er hljóðlaus nema pípið.</p>
+<p>Hækka hljóðstyrk fyrir samstillingarmerkið er á. Þegar tónlistarhljóðstyrkur er undir 70 prósentum hækkar Camera Cast hann í 70 prósent fyrir pípið og setur svo fyrri hljóðstyrk aftur.</p>
+<p>Upptökustærð byrjar við stærstu stærð sem virka myndavélin getur tekið upp. Þú getur valið lægra þak. Kvikmyndin er ekki kvarðuð að sjónvarpi.</p>
+<p>Tæma myndina í hléi er af. Samræma forskoðun við sjónvarpið er af. Kveiktu á því til að lækka upplausn forskoðunar meðan sérstök myndavélarmynd er sýnd. Það breytir ekki lögun myndarinnar og ekki vistaðri kvikmynd. Án sérstakrar myndavélarmyndar gerir það ekkert við forskoðunina.</p>
+<p>Myndin samsvarar rammanum sem er tekinn upp. Stillingar skipta þeim ramma ekki í 4:3.</p>
+<p>Skjárinn helst kveiktur í forskoðun og upptöku.</p>
+<p>Allur skjárinn er af. Kveiktu á honum og myndin notar allan skjáinn sem brúnir sínar, enn lögun upptekna rammans, og ekkert er skorið af. Stjórntækin sitja þá ofan á myndinni, falin þar til þú potar tvisvar. Mynd símans minnkar ekki þegar stjórntækin opnast.</p>
+<p>Fela stjórntækin er á. Þegar allur skjárinn er á hverfa þau eftir 5 sekúndur. Þú getur breytt þeim fjölda sekúndna. Slökktu á fela stjórntækin og í öllum skjánum helst spjaldið þar til þú potar tvisvar. Snerting á stjórntæki ræsir teljarann aftur. Þegar allur skjárinn er af sitja stjórntækin í borðanum og hverfa ekki.</p>
+<h2 id="hjalp">Hjálp</h2>
+<p>Hjálp er listi yfir ábendingar. Potaðu á ábendingu til að lesa þá eina setningu. Einn hnappur opnar þessa handbók. Hjálp byrjar ekki eða stöðvar upptöku.</p>
+<h2 id="i-sjonvarpi">Í sjónvarpi</h2>
+<p>Camera Cast getur sýnt myndavélina á öðrum skjá. Upptakan stöðvast ekki eða gerir hlé þegar sá skjár er tengdur eða fjarlægður. Pípið spilast enn úr hátalara símans. Það er ekki sent í sjónvarpið.</p>
+<p>Tengdu kapal. Ef Android gefur þeim skjá sína eigin mynd sýnir sjónvarpið lifandi myndavél í lögun upptekna rammans, festa efst til hægri, og ekkert er skorið af. Sú mynd hefur engin stjórntæki, enga linsuhringi, engan appelsínugulan depil og ekkert hvítt blikk. Síminn sýnir enn lifandi myndavélina. Mynd símans minnkar ekki þegar stjórntækin opnast. Sjónvarpsmyndin er ekki skorin til að fylla skjáinn.</p>
+<p>Yfirlagið segir hvað sjónvarpið gerir:</p>
+<ul>
+<li>Skjár þessa síma er myndin. Enginn aukaskjár sýnir myndavélina.</li>
+<li>Hinn skjárinn sýnir myndavélina. Sjónvarpið hefur sína eigin myndavélarmynd.</li>
+<li>Sjónvarpið er afrit af þessum síma. Þráðlaus skjár speglar símann, þar með talin stjórntækin.</li>
+<li>Þessi kapall sýnir ekki sérstaka myndavélarmynd. Ytri skjár er tengdur en Android gefur honum ekki sérstaka myndavélarmynd, eða ekki var hægt að sýna þá mynd.</li>
+</ul>
+<p>Cast á yfirlaginu opnar kerfisstillingar fyrir þráðlausan skjá eða Cast. Það er inngangurinn að Cast, HDMI og kynningu. Það bætir ekki við annarri leið til að sýna myndina. Ef sá stillingaskjár er ekki á símanum helst staðan á setningunni um skjá símans.</p>
+<h2 id="um">Um</h2>
+<p>Camera Cast tekur upp myndavélina, ekki mynd af hnöppunum. Hjálp er listi yfir stuttar ábendingar. Um sýnir nafn forritsins, útgáfuna, leyfin og leið til að opna þessa handbók. Loka yfirgefur þessa handbók.</p>
+<p>Birtingarnafnið er Camera Cast. Þetta eintak er á íslensku.</p>
+</body>
+</html>

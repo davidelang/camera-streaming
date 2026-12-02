@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast ફોનનો કૅમેરા બતાવે છે. ચિત્ર એ ફ્રેમ છે જે રેકોર્ડ થઈ રહી છે. તે તે આકાર રાખે છે, ઉપર અને જમણી બાજુએ લંગરાયેલું, અને કશું કપાતું નથી. પૂર્ણ સ્ક્રીન બંધ હોય ત્યારે નિયંત્રણો બાકીની પટ્ટીમાં રહે છે, લેન્ડસ્કેપમાં ડાબી બાજુએ અને પોર્ટ્રેટમાં નીચેની કિનારીએ, એક સ્તંભમાં. તે પહેલેથી દેખાય છે, અને બેવડી ટૅપ તેમને છુપાવતી નથી. પૂર્ણ સ્ક્રીન આખી સ્ક્રીનને કિનારીઓ તરીકે વાપરે છે. તે ચિત્ર કાપતી નથી. નિયંત્રણો તેની ઉપર એક સ્તંભમાં બેસે છે. તમે બે વાર ટૅપ ન કરો ત્યાં સુધી તે છુપાયેલા રહે છે, પછી સેટિંગ્સના સમય પછી ફરી છુપાય છે. નિયંત્રણો ખુલે ત્યારે ફોનનું ચિત્ર નાનું થતું નથી. એક રેકોર્ડિંગ Movies / Camera Castમાં એક ફિલ્મ છે.</p>
+<h2 id="_1">રેકોર્ડ કરો અને રોકો</h2>
+<p>પૂર્ણ સ્ક્રીન બંધ હોય ત્યારે નિયંત્રણો પહેલેથી ખાલી પટ્ટીમાં છે. પૂર્ણ સ્ક્રીન ચાલુ હોય ત્યારે નિયંત્રણો બતાવવા કે છુપાવવા પૂર્વાવલોકન પર બે વાર ટૅપ કરો. ભરેલું વર્તુળ પૂર્વાવલોકનમાંથી ફિલ્મ શરૂ કરે છે અને વિરામ પછી ચાલુ રાખે છે. રેકોર્ડિંગ દરમિયાન એ જ બટન બે લીટીઓ છે, અને તે વિરામ આપે છે. ચોરસ ફિલ્મ પૂરી કરે છે અને પૂર્વાવલોકન પર રહે છે. આગળનું રેકોર્ડિંગ નવી ફિલ્મ શરૂ કરે છે.</p>
+<p>ફોનના ચિત્રની ઉપર ડાબી બાજુએ એક નાનું નારંગી બિંદુ રેકોર્ડિંગ દરમિયાન ચમકે છે, વિરામ સહિત, જ્યારે અલગ કૅમેરા સ્ક્રીન દેખાતી હોય, અને જ્યારે કાસ્ટ કે કેબલ આ ફોનને મિરર કરતું હોય અને Camera Cast આગળ હોય. ફક્ત નિશાન લેતી વખતે તે ચમકતું નથી. તે અલગ કૅમેરા સ્ક્રીન પર નથી, અને ફિલ્મમાં નથી.</p>
+<p>બહાર નીકળો ખુલ્લી ફિલ્મ સાચવે છે, પછી ઍપ છોડે છે. પૂર્વાવલોકનમાંથી બહાર નીકળો જાય છે અને ફિલ્મ કાઢતું નથી.</p>
+<p>વૉલ્યૂમ ઉપર, ઝડપથી બે વાર દબાવતાં, પૂર્વાવલોકનમાંથી શરૂ કરે છે. રેકોર્ડિંગ દરમિયાન એ જ બેવડું દબાણ વિરામ આપે છે કે ચાલુ રાખે છે. ફિલ્મ રોકીને પૂરી કરવા વૉલ્યૂમ ઉપર દબાવી રાખો. વૉલ્યૂમ ઉપર દબાવી રાખવાથી રેકોર્ડિંગ શરૂ થતું નથી.</p>
+<p>સૂચના વિરામ આપી શકે, ચાલુ રાખી શકે અને રોકી શકે, અને તે ઍપ ખોલે છે.</p>
+<h2 id="_2">સિંક ચિહ્ન</h2>
+<p>રેકોર્ડિંગ એક બીપ અને સફેદ ચમકથી શરૂ થાય છે. આ સિંક ચિહ્ન છે. ચાલુ રાખતાં તે ફરી થતું નથી.</p>
+<p>ફિલ્મ શરૂ થયા પછી બીપ ફોનના સ્પીકરમાંથી એક વાર વાગે છે. વિરામ, ચાલુ રાખવું અને લેન્સ બદલવું તેને ફરી વગાડતાં નથી. સફેદ ચમક સ્ક્રીન છે. તે સાચવેલી ફિલ્મનો ભાગ નથી. કૅમેરામાં ટોર્ચ હોય તો તે એ જ ક્ષણે ચમકે છે, અને તે પ્રકાશ ફિલ્મમાં દોરાતો નથી.</p>
+<h2 id="_3">ઝૂમ</h2>
+<p>ઝૂમ કરવા બે આંગળીઓથી ચપટી લો. વૉલ્યૂમ ઉપરનું ટૂંકું દબાણ અંદર ઝૂમ કરે છે. વૉલ્યૂમ નીચેનું ટૂંકું દબાણ બહાર ઝૂમ કરે છે. વૉલ્યૂમ નીચે બે વાર દબાવવાથી કશું થતું નથી. ન ફેલાતી બે આંગળીઓ કશું કરતી નથી.</p>
+<p>ઓવરલે વર્તમાન ઝૂમને પટ્ટી તરીકે બતાવે છે. પટ્ટી ખેંચવાથી કશું થતું નથી. -- ઝડપી ઝૂમ આઉટ છે, - ધીમું ઝૂમ આઉટ છે, + ધીમું ઝૂમ ઇન છે, અને ++ ઝડપી ઝૂમ ઇન છે.</p>
+<p>ઝૂમ ફોનના અન્ય પાછળના લેન્સ સુધી પહોંચી શકે છે. ડાબી કિનારીએ નાનું વર્તુળ પહોળા લેન્સનો અર્થ છે. જમણી કિનારીએ વર્તુળ લાંબા લેન્સનો અર્થ છે. વર્તુળ થોડી સેકંડ પછી ઝાંખું પડે છે અને તે મર્યાદા પર આગલી વાર ચપટી લેતાં પાછું આવે છે. તે બટન નથી, અને સાચવેલી ફિલ્મનો ભાગ નથી.</p>
+<h2 id="_4">કૅમેરો બદલો</h2>
+<p>પાછળનો કૅમેરો મૂળભૂત છે. પાછળના કૅમેરા પર ઓવરલે બટન આગળ કહે છે. આગળના કૅમેરા પર તે પાછળ કહે છે. તે ટૅપ દિશા બદલે છે. ફોનમાં મુખ્ય પાછળના લેન્સ કરતાં વધુ હોય ત્યારે તે લેન્સ તેની નીચે પોતાના ટૂંકા બટન હોય છે. સેટિંગ્સ આગળનો કૅમેરો પણ પસંદ કરી શકે છે.</p>
+<p>છેલ્લી ચપટીની દિશામાં સારા લેન્સ તરફ જવા ત્રણ આંગળીઓથી, ઓછી હલનચલન સાથે, બે વાર ટૅપ કરો. ઓવરલે પર પણ લેન્સ પસંદ કરી શકો છો.</p>
+<p>ફિલ્મ લખાતી હોય ત્યારે વર્તમાન લેન્સ પર ડિજિટલ ઝૂમ કામ કરે છે. દિશાનો ફેરફાર, અથવા વર્તમાન કૅપ્ચરમાં રહી ન શકતો લેન્સ ફેરફાર, ફ્રેમ લખાતી હોય ત્યારે સેટિંગ્સમાંથી નકારાય છે. ત્રણ આંગળીનો ફેરફાર અને ઓવરલેનું લેન્સ નિયંત્રણ તો કામ કરે છે: તે ટૂંકો ખાલી શાંત ગાળો મૂકે છે, બદલે છે અને ચાલુ રાખે છે.</p>
+<h2 id="_5">વિરામ</h2>
+<p>વિરામ ફિલ્મની ઘડિયાળને ચાલુ રાખે છે. ફાઇલનો વિરામ આપેલો ભાગ ખાલી અને શાંત હોય છે. ચાલુ રાખવાથી અવાજ વાગતો નથી.</p>
+<p>નિશાન લેવા વિરામ દરમિયાન ફોનનું પૂર્વાવલોકન જીવંત રહે છે. એક સ્ક્રીન ખાલી કરવા સેટિંગ્સમાં “વિરામ દરમિયાન ચિત્ર ખાલી કરો” ચાલુ કરો. ફાઇલ દરેક વિરામમાં કોઈ પણ રીતે ખાલી હોય છે.</p>
+<p>તે સેટિંગ બંધ હોય ત્યારે ફોન અને અલગ કૅમેરા સ્ક્રીન જીવંત રહે છે. ચાલુ હોય ત્યારે અલગ કૅમેરા સ્ક્રીન ખાલી થાય છે અને ફોન જીવંત રહે છે. ચાલુ હોય અને અલગ કૅમેરા સ્ક્રીન ન હોય ત્યારે ફોન ખાલી થાય છે. ફક્ત ફોનની નકલ હોય તેવું ટીવી તે ખાલી ફોન બતાવે છે.</p>
+<h2 id="_6">સેટિંગ્સ</h2>
+<p>ઓવરલેમાંથી સેટિંગ્સ ખોલો.</p>
+<p>લેન્ડસ્કેપ લૉક મૂળભૂત છે, તેથી પૂર્વાવલોકન લેન્ડસ્કેપ રહે છે. ફોન પકડવાની રીત અનુસરવા તે બંધ કરો.</p>
+<p>ઑડિયો રેકોર્ડ ચાલુ છે. તમે માઇક્રોફોન નકારો તો Camera Cast તો પણ ફિલ્મ રેકોર્ડ કરે છે અને એક વાર ચેતવે છે. ફિલ્મમાં હજી ઑડિયો ટ્રૅક છે. તે ટ્રૅક બીપ સિવાય શાંત છે.</p>
+<p>સિંક ચિહ્ન માટે અવાજ વધારો ચાલુ છે. સંગીતનો અવાજ 70 ટકાથી ઓછો હોય ત્યારે Camera Cast બીપ માટે તેને 70 ટકા સુધી વધારે છે અને પછી પહેલાંનો અવાજ પાછો મૂકે છે.</p>
+<p>રેકોર્ડિંગનું કદ સક્રિય કૅમેરો રેકોર્ડ કરી શકે તેવા સૌથી મોટા કદથી શરૂ થાય છે. તમે નીચી ટોચમર્યાદા પસંદ કરી શકો છો. ફિલ્મ ટીવી માટે સ્કેલ થતી નથી.</p>
+<p>વિરામ દરમિયાન ચિત્ર ખાલી કરો બંધ છે. પૂર્વાવલોકનને ટીવી સાથે મેળવો બંધ છે. અલગ કૅમેરા ચિત્ર દેખાતું હોય ત્યારે પૂર્વાવલોકનનું રિઝોલ્યુશન ઘટાડવા તે ચાલુ કરો. તે ચિત્રનો આકાર બદલતું નથી, અને સાચવેલી ફિલ્મ બદલતું નથી. અલગ કૅમેરા ચિત્ર વગર તે પૂર્વાવલોકનને કશું કરતું નથી.</p>
+<p>ચિત્ર રેકોર્ડ થતી ફ્રેમ સાથે મેળ ખાય છે. સેટિંગ્સ તે ફ્રેમને 4:3 પર બદલતી નથી.</p>
+<p>પૂર્વાવલોકન અને રેકોર્ડિંગ દરમિયાન સ્ક્રીન ચાલુ રહે છે.</p>
+<p>પૂર્ણ સ્ક્રીન બંધ છે. તે ચાલુ કરો અને ચિત્ર આખી સ્ક્રીનને પોતાની કિનારીઓ તરીકે વાપરે છે, હજી રેકોર્ડ થયેલી ફ્રેમના આકારમાં, અને કશું કપાતું નથી. નિયંત્રણો પછી ચિત્ર પર બેસે છે, તમે બે વાર ટૅપ ન કરો ત્યાં સુધી છુપાયેલા રહે છે. નિયંત્રણો ખુલે ત્યારે ફોનનું ચિત્ર નાનું થતું નથી.</p>
+<p>નિયંત્રણો છુપાવો ચાલુ છે. પૂર્ણ સ્ક્રીન ચાલુ હોય ત્યારે તે 5 સેકંડ પછી છુપાય છે. તમે સેકંડની તે સંખ્યા બદલી શકો છો. નિયંત્રણો છુપાવવાનું બંધ કરો અને પૂર્ણ સ્ક્રીન પર પૅનલ તમે બે વાર ટૅપ ન કરો ત્યાં સુધી રહે છે. નિયંત્રણને સ્પર્શ કરવાથી ટાઇમર ફરી શરૂ થાય છે. પૂર્ણ સ્ક્રીન બંધ હોય ત્યારે નિયંત્રણો પટ્ટીમાં રહે છે અને છુપાતા નથી.</p>
+<h2 id="_7">મદદ</h2>
+<p>મદદ ટિપ્સની યાદી છે. તે એક વાક્ય વાંચવા ટિપ પર ટૅપ કરો. એક બટન આ મૅન્યુઅલ ખોલે છે. મદદ રેકોર્ડિંગ શરૂ કે રોકતી નથી.</p>
+<h2 id="_8">ટીવી પર</h2>
+<p>Camera Cast બીજી સ્ક્રીન પર કૅમેરો બતાવી શકે છે. તે સ્ક્રીન જોડાય કે કાઢાય ત્યારે રેકોર્ડિંગ અટકતું નથી કે વિરામ લેતું નથી. બીપ હજી ફોનના સ્પીકરમાંથી વાગે છે. તે ટીવી પર જતું નથી.</p>
+<p>કેબલ લગાવો. Android તે સ્ક્રીનને પોતાનું ચિત્ર આપે તો ટીવી જીવંત કૅમેરો રેકોર્ડ થયેલી ફ્રેમના આકારમાં બતાવે છે, ઉપર જમણી બાજુએ લંગરાયેલો, અને કશું કપાતું નથી. તે ચિત્રમાં નિયંત્રણો, લેન્સના વર્તુળો, નારંગી બિંદુ કે સફેદ ચમક નથી. ફોન હજી જીવંત કૅમેરો બતાવે છે. નિયંત્રણો ખુલે ત્યારે ફોનનું ચિત્ર નાનું થતું નથી. સ્ક્રીન ભરવા ટીવીનું ચિત્ર કપાતું નથી.</p>
+<p>ઓવરલે કહે છે ટીવી શું કરે છે:</p>
+<ul>
+<li>આ ફોનની સ્ક્રીન ચિત્ર છે. કોઈ વધારાની સ્ક્રીન કૅમેરો બતાવતી નથી.</li>
+<li>બીજી સ્ક્રીન કૅમેરો બતાવે છે. ટીવી પાસે પોતાનું કૅમેરા ચિત્ર છે.</li>
+<li>ટીવી આ ફોનની નકલ છે. વાયરલેસ ડિસ્પ્લે ફોનને મિરર કરે છે, નિયંત્રણો સહિત.</li>
+<li>આ કેબલ અલગ કૅમેરા ચિત્ર બતાવતી નથી. બાહ્ય સ્ક્રીન જોડાયેલી છે, પણ Android તેને અલગ કૅમેરા ચિત્ર આપતું નથી, અથવા તે ચિત્ર બતાવી શકાયું નહીં.</li>
+</ul>
+<p>ઓવરલે પર Cast સિસ્ટમની વાયરલેસ ડિસ્પ્લે કે Cast સેટિંગ્સ ખોલે છે. આ Cast, HDMI અને રજૂઆતનું પ્રવેશદ્વાર છે. તે ચિત્ર બતાવવાનો બીજો રસ્તો ઉમેરતું નથી. તે સેટિંગ્સ સ્ક્રીન ફોન પર ન હોય તો સ્થિતિ ફોનની સ્ક્રીનના વાક્ય પર રહે છે.</p>
+<h2 id="_9">વિશે</h2>
+<p>Camera Cast કૅમેરો રેકોર્ડ કરે છે, બટનોનું ચિત્ર નહીં. મદદ ટૂંકી ટિપ્સની યાદી છે. વિશે ઍપનું નામ, આવૃત્તિ, પરવાના અને આ મૅન્યુઅલ ખોલવાનો રસ્તો બતાવે છે. બંધ કરો આ મૅન્યુઅલ છોડે છે.</p>
+<p>બતાવાતું નામ Camera Cast છે. આ નકલ ગુજરાતીમાં છે.</p>
+</body>
+</html>

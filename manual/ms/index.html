@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast menunjukkan kamera telefon. Gambar ialah bingkai yang sedang dirakam. Ia mengekalkan bentuk itu, berlabuh di atas dan di kanan, dan tiada apa yang dipotong. Dengan skrin penuh dimatikan, kawalan berada di jalur yang tinggal, di kiri pada landskap dan di sepanjang tepi bawah pada potret, dalam satu lajur. Kawalan sudah kelihatan, dan ketikan dua kali tidak menyembunyikannya. Skrin penuh menggunakan seluruh skrin sebagai tepi. Ia tidak memotong gambar. Kawalan duduk dalam satu lajur di atasnya. Ia kekal tersembunyi sehingga anda mengetik dua kali, kemudian tersembunyi semula selepas masa dalam Tetapan. Gambar telefon tidak mengecil apabila kawalan dibuka. Satu rakaman ialah satu filem dalam Movies / Camera Cast.</p>
+<h2 id="rakam-dan-henti">Rakam dan henti</h2>
+<p>Dengan skrin penuh dimatikan, kawalan sudah ada di jalur kosong. Dengan skrin penuh dihidupkan, ketik pratonton dua kali untuk menunjukkan atau menyembunyikan kawalan. Bulatan penuh memulakan filem dari pratonton dan menyambung selepas jeda. Semasa rakaman butang yang sama ialah dua bar, dan ia menjeda. Petak menamatkan filem dan kekal pada pratonton. Rakaman seterusnya memulakan filem baharu.</p>
+<p>Titik oren kecil di kiri atas gambar telefon menyala semasa merakam, termasuk semasa dijeda, semasa skrin kamera berasingan dipaparkan, dan semasa siaran atau kabel mencerminkan telefon ini dan Camera Cast berada di hadapan. Ia tidak menyala semasa anda hanya membidik. Ia tidak ada pada skrin kamera berasingan, dan tidak ada dalam filem.</p>
+<p>Keluar menyimpan filem yang terbuka, kemudian meninggalkan aplikasi. Dari pratonton, Keluar pergi dan tidak memadam filem.</p>
+<p>Kelantangan naik, ditekan dua kali dengan cepat, bermula dari pratonton. Semasa rakaman tekanan dua kali yang sama menjeda atau menyambung. Tahan Kelantangan naik untuk berhenti dan menamatkan filem. Menahan Kelantangan naik tidak memulakan rakaman.</p>
+<p>Pemberitahuan boleh menjeda, menyambung, dan berhenti, dan ia membuka aplikasi.</p>
+<h2 id="tanda-segerak">Tanda segerak</h2>
+<p>Rakaman bermula dengan bunyi bip dan kilat putih. Ini tanda segerak. Ia tidak berulang semasa sambungan.</p>
+<p>Bip dimainkan sekali dari pembesar suara telefon selepas filem bermula. Jeda, sambungan, dan pertukaran kanta tidak memainkannya lagi. Kilat putih ialah skrin. Ia bukan sebahagian daripada filem yang disimpan. Jika kamera ada lampu suluh, lampu itu menyala pada saat yang sama, dan cahaya itu tidak dilukis ke dalam filem.</p>
+<h2 id="zum">Zum</h2>
+<p>Cubit dengan dua jari untuk zum. Tekanan singkat Kelantangan naik mengezum masuk. Tekanan singkat Kelantangan turun mengezum keluar. Kelantangan turun ditekan dua kali tidak melakukan apa-apa. Dua jari yang tidak merenggang tidak melakukan apa-apa.</p>
+<p>Tindanan menunjukkan zum semasa sebagai bar. Menyeret bar itu tidak melakukan apa-apa. -- ialah zum keluar pantas, - ialah zum keluar perlahan, + ialah zum masuk perlahan, dan ++ ialah zum masuk pantas.</p>
+<p>Zum boleh mencapai kanta belakang lain telefon. Bulatan kecil di tepi kiri bermaksud kanta yang lebih lebar. Bulatan di tepi kanan bermaksud kanta yang lebih panjang. Bulatan pudar selepas beberapa saat dan kembali kali berikutnya anda mencubit pada had itu. Ia bukan butang, dan bukan sebahagian daripada filem yang disimpan.</p>
+<h2 id="tukar-kamera">Tukar kamera</h2>
+<p>Kamera belakang ialah lalai. Pada kamera belakang butang tindanan berkata Depan. Pada kamera depan ia berkata Belakang. Ketikan itu menukar arah. Apabila telefon mempunyai lebih daripada kanta belakang utama, kanta itu ialah butang pendeknya sendiri di bawahnya. Tetapan juga boleh memilih kamera depan.</p>
+<p>Ketik dua kali dengan tiga jari, dengan sedikit pergerakan, untuk bertukar ke arah kanta yang lebih baik pada arah cubitan terakhir. Anda juga boleh memilih kanta pada tindanan.</p>
+<p>Zum digital pada kanta semasa berfungsi semasa filem ditulis. Perubahan arah, atau perubahan kanta yang tidak dapat kekal dalam tangkapan semasa, ditolak dari Tetapan semasa bingkai ditulis. Pertukaran tiga jari dan kawalan kanta pada tindanan masih berfungsi: ia memasukkan rentang pendek yang kosong dan senyap, bertukar, dan meneruskan.</p>
+<h2 id="jeda">Jeda</h2>
+<p>Jeda membiarkan jam filem terus berjalan. Bahagian fail yang dijeda kosong dan senyap. Sambungan tidak memainkan bunyi.</p>
+<p>Pratonton telefon kekal langsung semasa jeda supaya anda boleh membidik. Hidupkan “Kosongkan gambar semasa jeda” dalam Tetapan untuk mengosongkan skrin. Fail kosong semasa setiap jeda bagaimanapun.</p>
+<p>Dengan tetapan itu dimatikan, telefon dan skrin kamera berasingan kekal langsung. Dengan ia dihidupkan, skrin kamera berasingan menjadi kosong dan telefon kekal langsung. Dengan ia dihidupkan dan tiada skrin kamera berasingan, telefon menjadi kosong. TV yang hanya salinan telefon menunjukkan telefon kosong itu.</p>
+<h2 id="tetapan">Tetapan</h2>
+<p>Buka Tetapan dari tindanan.</p>
+<p>Kunci landskap ialah lalai, jadi pratonton kekal landskap. Matikannya untuk mengikut cara anda memegang telefon.</p>
+<p>Rakam audio dihidupkan. Jika anda menolak mikrofon, Camera Cast tetap merakam filem dan memberi amaran sekali. Filem masih mempunyai trek audio. Trek itu senyap kecuali bunyi bip.</p>
+<p>Naikkan kelantangan untuk tanda segerak dihidupkan. Apabila kelantangan muzik di bawah 70 peratus, Camera Cast menaikkannya ke 70 peratus untuk bunyi bip dan kemudian mengembalikan kelantangan sebelumnya.</p>
+<p>Saiz rakaman bermula pada saiz tertinggi yang boleh dirakam oleh kamera aktif. Anda boleh memilih siling yang lebih rendah. Filem tidak diskalakan kepada TV.</p>
+<p>Kosongkan gambar semasa jeda dimatikan. Padankan pratonton dengan TV dimatikan. Hidupkannya untuk menurunkan peleraian pratonton semasa gambar kamera berasingan dipaparkan. Ia tidak mengubah bentuk gambar, dan tidak mengubah filem yang disimpan. Tanpa gambar kamera berasingan, ia tidak melakukan apa-apa pada pratonton.</p>
+<p>Gambar sepadan dengan bingkai yang sedang dirakam. Tetapan tidak menukar bingkai itu kepada 4:3.</p>
+<p>Skrin kekal hidup semasa pratonton dan rakaman.</p>
+<p>Skrin penuh dimatikan. Hidupkannya dan gambar menggunakan seluruh skrin sebagai tepinya, masih dalam bentuk bingkai yang dirakam, dan tiada apa yang dipotong. Kawalan kemudian duduk di atas gambar, tersembunyi sehingga anda mengetik dua kali. Gambar telefon tidak mengecil apabila kawalan dibuka.</p>
+<p>Sembunyikan kawalan dihidupkan. Dengan skrin penuh dihidupkan, ia tersembunyi selepas 5 saat. Anda boleh mengubah bilangan saat itu. Matikan sembunyikan kawalan dan, pada skrin penuh, panel kekal sehingga anda mengetik dua kali. Menyentuh kawalan memulakan pemasa semula. Dengan skrin penuh dimatikan, kawalan kekal di jalur dan tidak tersembunyi.</p>
+<h2 id="bantuan">Bantuan</h2>
+<p>Bantuan ialah senarai petua. Ketik petua untuk membaca ayat itu. Satu butang membuka manual ini. Bantuan tidak memulakan atau menghentikan rakaman.</p>
+<h2 id="pada-tv">Pada TV</h2>
+<p>Camera Cast boleh menunjukkan kamera pada skrin lain. Rakaman tidak berhenti atau dijeda apabila skrin itu disambungkan atau ditanggalkan. Bunyi bip masih dimainkan dari pembesar suara telefon. Ia tidak dihantar ke TV.</p>
+<p>Palamkan kabel. Jika Android memberi skrin itu gambarnya sendiri, TV menunjukkan kamera langsung dalam bentuk bingkai yang dirakam, berlabuh di kanan atas, dan tiada apa yang dipotong. Gambar itu tidak mempunyai kawalan, bulatan kanta, titik oren, atau kilat putih. Telefon masih menunjukkan kamera langsung. Gambar telefon tidak mengecil apabila kawalan dibuka. Gambar TV tidak dipotong untuk memenuhi skrin.</p>
+<p>Tindanan memberitahu apa yang TV lakukan:</p>
+<ul>
+<li>Skrin telefon ini ialah gambar. Tiada skrin tambahan yang menunjukkan kamera.</li>
+<li>Skrin lain menunjukkan kamera. TV mempunyai gambar kameranya sendiri.</li>
+<li>TV ialah salinan telefon ini. Paparan wayarles mencerminkan telefon, termasuk kawalan.</li>
+<li>Kabel ini tidak menunjukkan gambar kamera berasingan. Skrin luaran disambungkan, tetapi Android tidak memberinya gambar kamera berasingan, atau gambar itu tidak dapat ditunjukkan.</li>
+</ul>
+<p>Cast, pada tindanan, membuka tetapan sistem paparan wayarles atau Cast. Ia ialah pintu masuk untuk Cast, HDMI, dan pembentangan. Ia tidak menambah cara lain untuk menunjukkan gambar. Jika skrin tetapan itu tiada pada telefon, status kekal pada ayat tentang skrin telefon.</p>
+<h2 id="perihal">Perihal</h2>
+<p>Camera Cast merakam kamera, bukan gambar butang. Bantuan ialah senarai petua pendek. Perihal menunjukkan nama aplikasi, versi, lesen, dan cara membuka manual ini. Tutup meninggalkan manual ini.</p>
+<p>Nama paparan ialah Camera Cast. Salinan ini dalam bahasa Melayu.</p>
+</body>
+</html>

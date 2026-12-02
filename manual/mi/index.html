@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="mi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="../fo/index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Ka whakaatu te Camera Cast i te kāmera o te waea. Ko te pikitia te tāpare e tuhia ana. Ka puritia e ia taua āhua, ka herea ki runga, ki matau hoki, ā kāore he mea e tapahia. Ina weto te mata katoa, ka noho ngā whakahaere ki te whīriki e toe ana, ki mauī ina whakamoe, ki te taha o raro ina tū, i te tīwae kotahi. Kua kitea kē, ā kāore e hunahia e te pāpā-rua. Ka whakamahi te mata katoa i te mata katoa hei taha. Kāore e tapahia te pikitia. Ka noho ngā whakahaere ki tētahi tīwae kotahi ki runga. Ka noho hunahia kia pāpā-rua koe, kātahi ka hunahia anō i muri i te wā i Ngā tautuhinga. Kāore e iti haere te pikitia waea ina huaki ngā whakahaere. Kotahi te hopunga, kotahi te kiriata i Movies / Camera Cast.</p>
+<h2 id="hopu-ka-mutu">Hopu, ka mutu</h2>
+<p>Ina weto te mata katoa, kua noho kē ngā whakahaere ki te whīriki putu. Ina kā te mata katoa, pā rua ki te arokite kia whakaatu, kia huna rānei ngā whakahaere. Ka tīmata te porowhita kī i tētahi kiriata mai i te arokite, ā ka haere anō i muri i te okiokinga. I te wā e hopu ana, ko taua pātene e rua ngā pae, ā ka okioki. Ka whakaoti te tapawhā i te kiriata, ka noho ki te arokite. Ka tīmata te hopunga o muri i tētahi kiriata hou.</p>
+<p>Ka kā tētahi ira karaka iti ki runga mauī o te pikitia waea i te wā e hopu ana, tae atu ki te okiokinga, i te wā e whakaaturia ana tētahi mata kāmera motuhake, ā i te wā e whakaata ana tētahi cast, tētahi taura rānei i tēnei waea, ā kei mua te Camera Cast. Kāore e kā ina e whāia ana anake e koe. Kāore i runga i te mata kāmera motuhake, ā kāore i roto i te kiriata.</p>
+<p>Ka tiaki te Puta i te kiriata e tuwhera ana, kātahi ka wehe i te taupānga. Mai i te arokite, ka wehe te Puta, kāore e mukua he kiriata.</p>
+<p>Ko te Rōrehe whakarunga, ka pēhia rua tere, ka tīmata mai i te arokite. I te wā e hopu ana, ka okioki, ka haere anō rānei taua pēhi-rua. Puritia te Rōrehe whakarunga kia mutu, kia oti te kiriata. Kāore e tīmata he hopunga te pupuri i te Rōrehe whakarunga.</p>
+<p>Ka taea e te whakamōhiotanga te okioki, te haere anō, te mutu, ā ka huaki i te taupānga.</p>
+<h2 id="tohu-tukutahi">Tohu tukutahi</h2>
+<p>Ka tīmata te hopunga ki tētahi tangi chirp me tētahi kohiko mā. Koinei te tohu tukutahi. Kāore e tukurua ina haere anō.</p>
+<p>Ka whakatangihia te chirp kotahi mai i te kaikōrero o te waea i muri i te tīmatanga o te kiriata. Kāore e whakatangihia anō e te okiokinga, te haere anō, te whakawhiti arotahi rānei. Ko te kohiko mā te mata. Ehara i te wāhanga o te kiriata kua tiakina. Mēnā he rama tō te kāmera, ka kā i taua wā tonu, ā kāore taua mārama e tuhia ki te kiriata.</p>
+<h2 id="topa">Topa</h2>
+<p>Kōmitimiti ki ngā matimati e rua kia topa. Ko te pēhi poto o te Rōrehe whakarunga ka topa ki roto. Ko te pēhi poto o te Rōrehe whakararo ka topa ki waho. Kāore he mahi a te Rōrehe whakararo e pēhia rua. Kāore he mahi a ngā matimati e rua kāore e wehe.</p>
+<p>Ka whakaatu te paparanga i te topa o nāianei hei pae. Kāore he mahi te tō i taua pae. Ko -- he topa tere ki waho, ko - he topa pōturi ki waho, ko + he topa pōturi ki roto, ā ko ++ he topa tere ki roto.</p>
+<p>Ka taea e te topa te tae ki ētahi atu arotahi whakamuri o te waea. Ko te porowhita iti i te taha mauī he arotahi whānui ake. Ko te porowhita i te taha matau he arotahi roa ake. Ka memeha te porowhita i muri i ētahi hēkona, ka hoki mai ā te wā e kōmitimiti ana koe i taua tepenga. Ehara i te pātene, ā ehara i te wāhanga o te kiriata kua tiakina.</p>
+<h2 id="whakawhiti-kamera">Whakawhiti kāmera</h2>
+<p>Ko te kāmera whakamuri te taunoa. I te kāmera whakamuri ka kī te pātene paparanga Mua. I te kāmera mua ka kī Muri. Ka whakawhiti taua pā i te anga. Ina nui ake i te arotahi whakamuri matua ngā arotahi o te waea, ko aua arotahi he pātene poto ake i raro. Ka taea hoki e Ngā tautuhinga te kōwhiri i te kāmera mua.</p>
+<p>Pā rua ki ngā matimati e toru, he iti te neke, kia whakawhiti ki te arotahi pai ake i te ahunga kōmitimiti whakamutunga. Ka taea hoki e koe te kōwhiri arotahi i te paparanga.</p>
+<p>Ka mahi te topa matihiko i te arotahi o nāianei i te wā e tuhia ana te kiriata. Ko te huringa anga, ko te huringa arotahi rānei kāore e taea te noho i roto i te hopunga o nāianei, ka ākiritia mai i Ngā tautuhinga i te wā e tuhia ana ngā tāpare. Ka mahi tonu te whakawhiti matimati-toru me te whakahaere arotahi o te paparanga: ka kōkuhu i tētahi wā poto putu hū, ka whakawhiti, ka haere tonu.</p>
+<h2 id="okiokinga">Okiokinga</h2>
+<p>Ka puritia e te okiokinga te haere o te karaka kiriata. He putu, he hū te wāhanga kua okioki o te kōnae. Kāore e whakatangihia he oro e te haere anō.</p>
+<p>Ka noho ora te arokite waea i te okiokinga kia taea ai e koe te whai. Whakakāngia te “Whakaputua te pikitia i te okiokinga” i Ngā tautuhinga kia putu tētahi mata. He putu te kōnae i ia okiokinga, ahakoa te ara.</p>
+<p>Ina weto taua tautuhinga, ka noho ora te waea me te mata kāmera motuhake. Ina kā, ka putu te mata kāmera motuhake, ka noho ora te waea. Ina kā, ā kāore he mata kāmera motuhake, ka putu te waea. Ko te pouaka whakaata he tāru anake o te waea ka whakaatu i taua waea putu.</p>
+<h2 id="nga-tautuhinga">Ngā tautuhinga</h2>
+<p>Huakina Ngā tautuhinga mai i te paparanga.</p>
+<p>Ko te maukati whakamoe te taunoa, nō reira ka noho whakamoe te arokite. Weto kia whai i te āhua e pupuri ai koe i te waea.</p>
+<p>Kei te kā te hopu ororongo. Ki te ākiri koe i te uruoro, ka hopu tonu te Camera Cast i te kiriata, ka whakatūpato i a koe kotahi. He ara ororongo tonu tō te kiriata. He hū taua ara, hāunga te chirp.</p>
+<p>Kei te kā te whakarewa i te rōrehe mō te tohu tukutahi. Ina iti iho i te 70 ōrau te rōrehe puoro, ka whakarewa te Camera Cast ki te 70 ōrau mō te chirp, kātahi ka whakahoki i te rōrehe o mua.</p>
+<p>Ka tīmata te rahi hopunga i te rahi teitei e taea ana e te kāmera hohe te hopu. Ka taea e koe te kōwhiri i tētahi taupoki iti iho. Kāore te kiriata e whakarahitia ki te pouaka whakaata.</p>
+<p>Kua weto te whakaputu i te pikitia i te okiokinga. Kua weto te whakaōrite i te arokite ki te pouaka whakaata. Whakakāngia kia whakaheke i te taumira arokite i te wā e whakaaturia ana tētahi pikitia kāmera motuhake. Kāore e huri i te āhua o te pikitia, ā kāore e huri i te kiriata kua tiakina. Ki te kāore he pikitia kāmera motuhake, kāore he mahi ki te arokite.</p>
+<p>Ka ōrite te pikitia ki te tāpare e tuhia ana. Kāore Ngā tautuhinga e whakawhiti i taua tāpare ki te 4:3.</p>
+<p>Ka noho kā te mata i te arokite me te hopunga.</p>
+<p>Kua weto te mata katoa. Whakakāngia, ka whakamahi te pikitia i te mata katoa hei taha, ko te āhua tonu o te tāpare kua hopukia, kāore he mea e tapahia. Kātahi ka noho ngā whakahaere ki runga i te pikitia, hunahia kia pāpā-rua koe. Kāore e iti haere te pikitia waea ina huaki ngā whakahaere.</p>
+<p>Kei te kā te huna i ngā whakahaere. Ina kā te mata katoa, ka hunahia i muri i te 5 hēkona. Ka taea e koe te huri i taua nama hēkona. Weto te huna i ngā whakahaere, ā, i te mata katoa, ka noho te paewhiri kia pāpā-rua koe. Mā te pā ki tētahi whakahaere e tīmata anō te taima. Ina weto te mata katoa, ka noho ngā whakahaere ki te whīriki, kāore e hunahia.</p>
+<h2 id="awhina">Āwhina</h2>
+<p>He rārangi tohutohu te Āwhina. Pā ki tētahi tohutohu kia pānuitia taua rerenga kotahi. Ka huaki tētahi pātene i tēnei pukapuka. Kāore te Āwhina e tīmata, e mutu rānei i tētahi hopunga.</p>
+<h2 id="i-runga-pouaka-whakaata">I runga pouaka whakaata</h2>
+<p>Ka taea e te Camera Cast te whakaatu i te kāmera ki tētahi atu mata. Kāore te hopunga e mutu, e okioki rānei ina tūhono, ina tangohia rānei taua mata. Ka whakatangihia tonu te chirp mai i te kaikōrero o te waea. Kāore e tukuna ki te pouaka whakaata.</p>
+<p>Purua te taura. Mēnā ka hoatu e Android he pikitia ake ki taua mata, ka whakaatu te pouaka whakaata i te kāmera ora i te āhua o te tāpare kua hopukia, herea ki runga-matau, kāore he mea e tapahia. Kāore he whakahaere, kāore he porowhita arotahi, kāore he ira karaka, kāore hoki he kohiko mā o taua pikitia. Ka whakaatu tonu te waea i te kāmera ora. Kāore e iti haere te pikitia waea ina huaki ngā whakahaere. Kāore te pikitia pouaka whakaata e tapahia kia kī ai te mata.</p>
+<p>Ka kī te paparanga he aha tā te pouaka whakaata e mahi ana:</p>
+<ul>
+<li>Ko te mata o tēnei waea te pikitia. Kāore he mata tāpiri e whakaatu ana i te kāmera.</li>
+<li>Ka whakaatu te mata kē i te kāmera. He pikitia kāmera ake tō te pouaka whakaata.</li>
+<li>He tāru tēnei waea te pouaka whakaata. Kei te whakaata tētahi mata ahokore i te waea, tae atu ki ngā whakahaere.</li>
+<li>Kāore tēnei taura e whakaatu ana i tētahi pikitia kāmera motuhake. Kua tūhono tētahi mata o waho, engari kāore a Android e hoatu he pikitia kāmera motuhake, kāore rānei i taea te whakaatu i taua pikitia.</li>
+</ul>
+<p>Ko Cast, i te paparanga, ka huaki i ngā tautuhinga pūnaha mō te mata ahokore, mō Cast rānei. Koia te tomokanga mō Cast, HDMI, me te whakaaturanga. Kāore e tāpiri i tētahi ara kē hei whakaatu i te pikitia. Ki te kāore taua mata tautuhinga i te waea, ka noho te tūnga ki te rerenga mata-waea.</p>
+<h2 id="mo">Mō</h2>
+<p>Ka hopu te Camera Cast i te kāmera, ehara i te pikitia pātene. He rārangi tohutohu poto te Āwhina. Ka whakaatu a Mō i te ingoa taupānga, te putanga, ngā raihana, me tētahi ara hei huaki i tēnei pukapuka. Ka wehe a Kati i tēnei pukapuka.</p>
+<p>Ko te ingoa whakaatu ko Camera Cast. Kei te reo Māori tēnei tārua.</p>
+</body>
+</html>

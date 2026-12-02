@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fo">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Camera Cast</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5;
+      max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: #111; background: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; } a { color: #8ab4f8; }
+      th, td { border-color: #444; } code { background: #2a2a2a; } pre { background: #1e1e1e; }
+      h2 { border-bottom-color: #444; } }
+    h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .55rem; vertical-align: top; }
+    th { background: rgba(0,0,0,.05); text-align: left; }
+    code { font-size: .9em; padding: .1em .3em; border-radius: 4px; background: #eee; }
+    pre { padding: .75rem; overflow: auto; border-radius: 8px; background: #f0f0f0; }
+    pre code { background: transparent; padding: 0; }
+    img { max-width: 100%; height: auto; border: 1px solid #333; border-radius: 8px; margin: 12px 0; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 1.5rem 0; }
+    ul, ol { padding-left: 1.4rem; } .langs { font-size: .9rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<details class="langs"><summary>Languages</summary><p><a href="../index.html">en</a> &middot; <a href="../af/index.html">af</a> &middot; <a href="../am/index.html">am</a> &middot; <a href="../as/index.html">as</a> &middot; <a href="../az/index.html">az</a> &middot; <a href="../b+ceb/index.html">b+ceb</a> &middot; <a href="../b+en+001/index.html">b+en+001</a> &middot; <a href="../b+es+419/index.html">b+es+419</a> &middot; <a href="../b+sr+Latn/index.html">b+sr+Latn</a> &middot; <a href="../be/index.html">be</a> &middot; <a href="../bg/index.html">bg</a> &middot; <a href="../bn/index.html">bn</a> &middot; <a href="../bs/index.html">bs</a> &middot; <a href="../ca/index.html">ca</a> &middot; <a href="../cs/index.html">cs</a> &middot; <a href="../cy/index.html">cy</a> &middot; <a href="../da/index.html">da</a> &middot; <a href="../de/index.html">de</a> &middot; <a href="../el/index.html">el</a> &middot; <a href="../en-rAU/index.html">en-rAU</a> &middot; <a href="../en-rCA/index.html">en-rCA</a> &middot; <a href="../en-rGB/index.html">en-rGB</a> &middot; <a href="../en-rIN/index.html">en-rIN</a> &middot; <a href="../es/index.html">es</a> &middot; <a href="../es-rUS/index.html">es-rUS</a> &middot; <a href="../et/index.html">et</a> &middot; <a href="../eu/index.html">eu</a> &middot; <a href="../fi/index.html">fi</a> &middot; <a href="index.html">fo</a> &middot; <a href="../fr/index.html">fr</a> &middot; <a href="../fr-rCA/index.html">fr-rCA</a> &middot; <a href="../fy/index.html">fy</a> &middot; <a href="../ga/index.html">ga</a> &middot; <a href="../gd/index.html">gd</a> &middot; <a href="../gl/index.html">gl</a> &middot; <a href="../gu/index.html">gu</a> &middot; <a href="../ha/index.html">ha</a> &middot; <a href="../hi/index.html">hi</a> &middot; <a href="../hr/index.html">hr</a> &middot; <a href="../hu/index.html">hu</a> &middot; <a href="../hy/index.html">hy</a> &middot; <a href="../ig/index.html">ig</a> &middot; <a href="../in/index.html">in</a> &middot; <a href="../is/index.html">is</a> &middot; <a href="../it/index.html">it</a> &middot; <a href="../ja/index.html">ja</a> &middot; <a href="../jv/index.html">jv</a> &middot; <a href="../ka/index.html">ka</a> &middot; <a href="../kk/index.html">kk</a> &middot; <a href="../km/index.html">km</a> &middot; <a href="../kn/index.html">kn</a> &middot; <a href="../ko/index.html">ko</a> &middot; <a href="../ku/index.html">ku</a> &middot; <a href="../ky/index.html">ky</a> &middot; <a href="../lb/index.html">lb</a> &middot; <a href="../lo/index.html">lo</a> &middot; <a href="../lt/index.html">lt</a> &middot; <a href="../lv/index.html">lv</a> &middot; <a href="../mg/index.html">mg</a> &middot; <a href="../mi/index.html">mi</a> &middot; <a href="../mk/index.html">mk</a> &middot; <a href="../ml/index.html">ml</a> &middot; <a href="../mn/index.html">mn</a> &middot; <a href="../mr/index.html">mr</a> &middot; <a href="../ms/index.html">ms</a> &middot; <a href="../mt/index.html">mt</a> &middot; <a href="../my/index.html">my</a> &middot; <a href="../nb/index.html">nb</a> &middot; <a href="../ne/index.html">ne</a> &middot; <a href="../nl/index.html">nl</a> &middot; <a href="../nn/index.html">nn</a> &middot; <a href="../or/index.html">or</a> &middot; <a href="../pa/index.html">pa</a> &middot; <a href="../pl/index.html">pl</a> &middot; <a href="../pt/index.html">pt</a> &middot; <a href="../pt-rPT/index.html">pt-rPT</a> &middot; <a href="../qu/index.html">qu</a> &middot; <a href="../rm/index.html">rm</a> &middot; <a href="../ro/index.html">ro</a> &middot; <a href="../ru/index.html">ru</a> &middot; <a href="../rw/index.html">rw</a> &middot; <a href="../si/index.html">si</a> &middot; <a href="../sk/index.html">sk</a> &middot; <a href="../sl/index.html">sl</a> &middot; <a href="../so/index.html">so</a> &middot; <a href="../sq/index.html">sq</a> &middot; <a href="../sr/index.html">sr</a> &middot; <a href="../su/index.html">su</a> &middot; <a href="../sv/index.html">sv</a> &middot; <a href="../sw/index.html">sw</a> &middot; <a href="../ta/index.html">ta</a> &middot; <a href="../te/index.html">te</a> &middot; <a href="../tg/index.html">tg</a> &middot; <a href="../th/index.html">th</a> &middot; <a href="../tk/index.html">tk</a> &middot; <a href="../tl/index.html">tl</a> &middot; <a href="../tr/index.html">tr</a> &middot; <a href="../tt/index.html">tt</a> &middot; <a href="../uk/index.html">uk</a> &middot; <a href="../uz/index.html">uz</a> &middot; <a href="../vi/index.html">vi</a> &middot; <a href="../xh/index.html">xh</a> &middot; <a href="../yo/index.html">yo</a> &middot; <a href="../zh-rCN/index.html">zh-rCN</a> &middot; <a href="../zh-rHK/index.html">zh-rHK</a> &middot; <a href="../zh-rTW/index.html">zh-rTW</a> &middot; <a href="../zu/index.html">zu</a></p></details>
+<h1 id="camera-cast">Camera Cast</h1>
+<p>Camera Cast vísir myndatólið á telefonini. Myndin er ramman, sum verður tikin upp. Hon heldur tí skapi, fest ovast og til høgru, og einki verður klipt burtur. Við fullan skerm sløktan standa stýringarnar í tí leysa rondini, vinstrumegin í liggjandi og eftir niðara rondini í standandi, í einari súlu. Tær síggjast longu, og ein tvítrýstur fjálir tær ikki. Fullur skermur brúkar allan skermin sum rendur. Hann sker ikki myndina. Stýringarnar sita í einari súlu omaná. Tær eru fjaldar, til tú trýstir tvær ferðir, og fjálast aftur eftir tíðini í Stillingum. Myndin á telefonini minkar ikki, tá stýringarnar lata upp. Ein upptøka er ein filmur í Movies / Camera Cast.</p>
+<h2 id="tak-upp-og-stega">Tak upp og steðga</h2>
+<p>Við fullan skerm sløktan eru stýringarnar longu í tí tómu rondini. Við fullan skerm tendraðan trýst tú tvær ferðir á forskoðanina fyri at vísa ella fjala stýringarnar. Fylti sirkulin byrjar ein film úr forskoðanini og heldur fram aftan á eitt steðg. Undir upptøku er sami knøttur tveir strikar, og hann steðgar. Fýrakanturin endar filmin og verður á forskoðanini. Næsta upptøka byrjar ein nýggjan film.</p>
+<p>Ein lítil appilsingulur prikkur ovast til vinstru á myndini á telefonini lýsir undir upptøku, eisini í steðgi, meðan ein serstakur myndatólsskermur verður vístur, og meðan ein útsending ella ein kaðal speglar henda telefonin og Camera Cast er fremst. Hann lýsir ikki, tá tú bert siktar. Hann er ikki á einum serstøkum myndatólsskermi og ikki í filminum.</p>
+<p>Far út goymir ein opnan film og fer síðan úr appini. Úr forskoðanini fer Far út og strikar ikki ein film.</p>
+<p>Ljóðstyrki upp, trýst tvær ferðir skjótt, byrjar úr forskoðanini. Undir upptøku steðgar ella heldur fram sama tvítrýst. Halt Ljóðstyrka upp inni fyri at steðga og enda filmin. At halda Ljóðstyrka upp inni byrjar ikki eina upptøku.</p>
+<p>Fráboðanin kann steðga, halda fram og steðga, og hon letur appið upp.</p>
+<h2 id="samstillingsmerki">Samstillingsmerki</h2>
+<p>Ein upptøka byrjar við einum pípi og einum hvítum blikki. Hetta er samstillingsmerkið. Tað endurtekur seg ikki, tá hildið verður fram.</p>
+<p>Pípið verður spælt eina ferð úr hátalaranum á telefonini, eftir at filmurin er byrjaður. Steðg, framhald og ein linsuskifti spæla tað ikki aftur. Hvíta blikkið er skermurin. Tað er ikki partur av goymda filminum. Hevur myndatólið eina lummu, tendrar hon í somu løtu, og ljósið verður ikki teknað inn í filmin.</p>
+<h2 id="zoom">Zoom</h2>
+<p>Kníp við tveimum fingrum fyri at zooma. Ein stutt trýst á Ljóðstyrka upp zoomar inn. Ein stutt trýst á Ljóðstyrka niður zoomar út. Ljóðstyrki niður trýst tvær ferðir ger einki. Tveir fingrar, sum ikki verða spjaddir, gera einki.</p>
+<p>Yvirleggið vísir verandi zoom sum ein bjølka. At draga bjølkan ger einki. -- er ein skjótt útzoom, - er ein sein útzoom, + er ein sein innzoom, og ++ er ein skjótt innzoom.</p>
+<p>Zoom kann røkka hinar afturlinsurnar á telefonini. Ein lítil sirkul við vinstru rondina merkir eina breiðari linsu. Ein sirkul við høgru rondina merkir eina longri linsu. Sirkulin doyr út eftir nøkrum sekundum og kemur aftur næstu ferð, tú knípur við markið. Hann er ikki ein knøttur og ikki partur av goymda filminum.</p>
+<h2 id="skift-myndatol">Skift myndatól</h2>
+<p>Afturmyndatólið er vanligt. Á afturmyndatólinum sigur yvirleggisknøtturin Framman. Á frammanmyndatólinum sigur hann Aftan. Trýstið skiftir ætt. Tá telefonin hevur meira enn høvuðsafturlinsuna, eru tær linsurnar egnir stuttir knøttar undir henni. Stillingar kunnu eisini velja frammanmyndatólið.</p>
+<p>Trýst tvær ferðir við trimum fingrum, við lítlari rørslu, fyri at skifta móti betri linsuni í ættini av seinasta knípinum. Tú kanst eisini velja eina linsu á yvirlegginum.</p>
+<p>Talgið zoom á verandi linsu virkar, meðan filmurin verður skrivaður. Ein ættarbroyting, ella ein linsuskifti sum ikki kann vera inni í verandi upptøku, verður noktað úr Stillingum, meðan rammar verða skrivaðir. Trífingraskiftið og linsustýringin á yvirlegginum virka framvegis: tey seta inn eitt stutt tómt lýtt strekki, skifta og halda fram.</p>
+<h2 id="steg">Steðg</h2>
+<p>Steðg letur klokkuna í filminum ganga víðari. Steðgaði parturin av fíluni er tómur og lýður. Framhald spælir einki ljóð.</p>
+<p>Forskoðanin á telefonini verður verandi beinleiðis undir steðgi, so tú kanst sikta. Tendrar “Tøm myndina undir steðgi” í Stillingum fyri at tøma ein skerm. Fílan er tóm undir hvørjum steðgi kortini.</p>
+<p>Við stillingina sløkta verða telefonin og ein serstakur myndatólsskermur verandi beinleiðis. Við hana tendraða verður ein serstakur myndatólsskermur tómur, og telefonin verður verandi beinleiðis. Við hana tendraða og ongan serstakan myndatólsskerm verður telefonin tóm. Ein sjónvarp, sum bert er eitt avrit av telefonini, vísir tann tóma telefonin.</p>
+<h2 id="stillingar">Stillingar</h2>
+<p>Lat Stillingar upp av yvirlegginum.</p>
+<p>Liggjandi lás er vanligt, so forskoðanin verður liggjandi. Sløkk tað fyri at fylgja máta, tú heldur telefonin á.</p>
+<p>Tak ljóð upp er tendrað. Noktar tú mikrofonin, tekur Camera Cast filmin upp kortini og ávarar teg eina ferð. Filmurin hevur framvegis eina ljóðleið. Leiðin er lýð, uttan pípið.</p>
+<p>Hækka ljóðstyrkin til samstillingsmerkið er tendrað. Tá tónleikaljóðstyrkin er undir 70 prosent, hækkar Camera Cast hann til 70 prosent undir pípinum og setur síðan fyrra ljóðstyrkan aftur.</p>
+<p>Upptøkustøddin byrjar við hægstu støddini, sum virkna myndatólið kann taka upp. Tú kanst velja eitt lægri tak. Filmurin verður ikki skalert til eitt sjónvarp.</p>
+<p>Tøm myndina undir steðgi er sløkt. Passa forskoðanina til sjónvarpið er sløkt. Tendra tað fyri at lækka uppløysingina á forskoðanini, meðan ein serstøk myndatólsmynd verður víst. Tað broytir ikki skap myndarinnar og broytir ikki goymda filmin. Uttan eina serstaka myndatólsmynd ger tað einki við forskoðanina.</p>
+<p>Myndin samsvarar rammuni, sum verður tikin upp. Stillingar skifta ikki rammuna til 4:3.</p>
+<p>Skermurin verður tendraður undir forskoðan og upptøku.</p>
+<p>Fullur skermur er sløktur. Tendra hann, og myndin brúkar allan skermin sum sínar rendur, framvegis í skapi upptiknu rammunnar, og einki verður klipt burtur. Stýringarnar sita so oman á myndini, fjaldar til tú trýstir tvær ferðir. Myndin á telefonini minkar ikki, tá stýringarnar lata upp.</p>
+<p>Fjal stýringarnar er tendrað. Við fullan skerm tendraðan fjálast tær eftir 5 sekundum. Tú kanst broyta talið av sekundum. Sløkk fjal stýringarnar, og í fullum skermi verður panelið, til tú trýstir tvær ferðir. At nerta eina stýring byrjar teljarin av nýggjum. Við fullan skerm sløktan verða stýringarnar í rondini og fjálast ikki.</p>
+<h2 id="hjalp">Hjálp</h2>
+<p>Hjálp er ein listi við ráðum. Trýst á eitt ráð fyri at lesa ta eina setningin. Ein knøttur letur hetta vegleiðingina upp. Hjálp byrjar ikki ella steðgar eini upptøku.</p>
+<h2 id="a-einum-sjonvarpi">Á einum sjónvarpi</h2>
+<p>Camera Cast kann vísa myndatólið á einum øðrum skermi. Upptøkan steðgar ikki ella ger steðg, tá skermurin verður tengdur ella tikin burtur. Pípið verður framvegis spælt úr hátalaranum á telefonini. Tað verður ikki sent til sjónvarpið.</p>
+<p>Set ein kaðal í. Gevur Android skerminum sína egnu mynd, vísir sjónvarpið beinleiðis myndatólið í skapi upptiknu rammunnar, fest ovast til høgru, og einki verður klipt burtur. Myndin hevur ongar stýringar, ongar linsusirklar, ongan appilsingulan prikk og einki hvítt blikk. Telefonin vísir framvegis beinleiðis myndatólið. Myndin á telefonini minkar ikki, tá stýringarnar lata upp. Sjónvarpsmyndin verður ikki skorin fyri at fylla skermin.</p>
+<p>Yvirleggið sigur, hvat sjónvarpið ger:</p>
+<ul>
+<li>Skermurin á hesum telefoninum er myndin. Ongin eyka skermur vísir myndatólið.</li>
+<li>Hin skermurin vísir myndatólið. Sjónvarpið hevur sína egnu myndatólsmynd.</li>
+<li>Sjónvarpið er eitt avrit av hesum telefoninum. Ein tráðleysur skermur speglar telefonin, eisini stýringarnar.</li>
+<li>Hesin kaðalin vísir ikki eina serstaka myndatólsmynd. Ein uttanhýsis skermur er tengdur, men Android gevur honum ikki eina serstaka myndatólsmynd, ella kundi myndin ikki vísast.</li>
+</ul>
+<p>Cast á yvirlegginum letur skipanarstillingarnar fyri tráðleysan skerm ella Cast upp. Tað er inngongdin til Cast, HDMI og framløgu. Tað leggur ikki aðra leið afturat at vísa myndina. Er tann stillingarskermurin ikki á telefoninum, verður støðan á setninginum um skermin á telefoninum.</p>
+<h2 id="um">Um</h2>
+<p>Camera Cast tekur myndatólið upp, ikki eina mynd av knøttunum. Hjálp er ein listi við stuttum ráðum. Um vísir navnið á appinum, útgávuna, loyvini og ein máta at lata hesa vegleiðingina upp. Lat aftur fer úr hesari vegleiðingini.</p>
+<p>Víst navn er Camera Cast. Hetta eintakið er á føroyskum.</p>
+</body>
+</html>
