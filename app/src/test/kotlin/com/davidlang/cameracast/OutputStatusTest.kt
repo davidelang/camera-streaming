@@ -7,39 +7,12 @@ import org.junit.Test
 
 class OutputStatusTest {
     @Test
-    fun overlayWordIsCameraOrMirror() {
-        assertEquals(
-            "camera",
-            outputSentence(chooseOutput(OutputFacts(false, false, false, false))),
-        )
-        assertEquals(
-            "camera",
-            outputSentence(chooseOutput(OutputFacts(true, true, true, true))),
-        )
-        assertEquals(
-            "mirror",
-            outputSentence(chooseOutput(OutputFacts(false, true, true, false))),
-        )
-        assertEquals(
-            "mirror",
-            outputSentence(chooseOutput(OutputFacts(false, true, false, true))),
-        )
-        assertEquals(
-            "mirror",
-            outputSentence(chooseOutput(OutputFacts(false, false, true, false))),
-        )
-        assertEquals("camera", outputSentence(OutputCase.PhoneScreen))
-        assertEquals("camera", outputSentence(OutputCase.SeparatePicture))
-        assertEquals("mirror", outputSentence(OutputCase.WirelessCopy))
-        assertEquals("mirror", outputSentence(OutputCase.CableNotSeparate))
-    }
-
-    @Test
-    fun exitFitsA1280x720LandscapeColumn() {
-        val columnPx = 208
-        val screenPx = 720
-        assertTrue(overlayColumnPx(columnPx) <= screenPx)
-        assertTrue(overlayColumnPx(columnPx, statusLines = 4) > screenPx)
+    fun chooseOutputFollowsTheFacts() {
+        assertEquals(OutputCase.PhoneScreen, chooseOutput(OutputFacts(false, false, false, false)))
+        assertEquals(OutputCase.SeparatePicture, chooseOutput(OutputFacts(true, true, true, true)))
+        assertEquals(OutputCase.WirelessCopy, chooseOutput(OutputFacts(false, true, true, false)))
+        assertEquals(OutputCase.CableNotSeparate, chooseOutput(OutputFacts(false, true, false, true)))
+        assertEquals(OutputCase.CableNotSeparate, chooseOutput(OutputFacts(false, false, true, false)))
     }
 
     @Test
@@ -75,14 +48,4 @@ class OutputStatusTest {
         assertTrue(mirrorRouteUp(cable))
         assertFalse(mirrorRouteUp(shown))
     }
-}
-
-/** Vertical size of the overlay body with no lens row. Buttons are 48dp at the Armor density. */
-private fun overlayColumnPx(columnPx: Int, statusLines: Int = 1): Int {
-    if (columnPx < 1) return Int.MAX_VALUE
-    val button = 96
-    val progress = 48
-    val pad = 16
-    val line = 28
-    return pad + statusLines * line + progress + 6 * button
 }

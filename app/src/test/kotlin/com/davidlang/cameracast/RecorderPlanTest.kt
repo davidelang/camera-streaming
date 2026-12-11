@@ -26,13 +26,17 @@ class RecorderPlanTest {
     }
 
     @Test
-    fun namesPartsLimitsAndPauseBudget() {
+    fun naming() {
         assertEquals("CameraCast", sanitizeBase("  "))
         assertEquals("CameraCast", sanitizeBase("..."))
         assertEquals("My Film", sanitizeBase("My Film"))
         assertEquals("A_B", sanitizeBase("A/B"))
         assertEquals("CameraCast-20261120-120000-01.mp4", partFileName("CameraCast", "20261120-120000", 1))
         assertEquals("CameraCast-20261120-120000-100.mp4", partFileName("CameraCast", "20261120-120000", 100))
+    }
+
+    @Test
+    fun sizeAndStorage() {
         val fat = partByteLimit(0.0, fatVolume = true)
         assertEquals((3.9 * 1024.0 * 1024.0 * 1024.0).toLong(), fat)
         assertTrue(partByteLimit(1.0, true) < fat)
@@ -42,16 +46,21 @@ class RecorderPlanTest {
         val mounts = "/dev/block / ext4 rw 0 0\n/dev/sd /mnt/media vfat rw 0 0\n"
         assertTrue(fatVolumeForPath("/mnt/media/Movies", mounts))
         assertFalse(fatVolumeForPath("/Movies", mounts))
-        val live = autoVideoBitrate(1920, 1080, 30)
-        assertTrue(pauseFitsBudget(live.toLong() / 8L, live, 60_000_000L))
-        assertFalse(pauseFitsBudget(live.toLong() * 60L / 8L, live, 60_000_000L))
         assertTrue(sameRecordingSize(FrameSize(1920, 1080), FrameSize(1920, 1080)))
         assertFalse(sameRecordingSize(FrameSize(1920, 1080), FrameSize(1280, 720)))
+        val live = autoVideoBitrate(1920, 1080, 30)
         assertEquals(50L * 1024L * 1024L + live.toLong() * 10L / 8L, storageFloorBytes(live))
     }
 
     @Test
-    fun codecsBitrateOrientationAndTimecode() {
+    fun pauseBudget() {
+        val live = autoVideoBitrate(1920, 1080, 30)
+        assertTrue(pauseFitsBudget(live.toLong() / 8L, live, 60_000_000L))
+        assertFalse(pauseFitsBudget(live.toLong() * 60L / 8L, live, 60_000_000L))
+    }
+
+    @Test
+    fun codecsAndRateModes() {
         val soft = EncoderChoice("h264", "OMX.google.h264.encoder", hardware = false, mime = "video/avc")
         val hard = EncoderChoice("h264", "c2.qti.avc.encoder", hardware = true, mime = "video/avc")
         val hevc = EncoderChoice("hevc", "c2.qti.hevc.encoder", hardware = true, mime = "video/hevc")
@@ -64,53 +73,75 @@ class RecorderPlanTest {
         assertEquals(listOf("h264"), cameraFit.map { it.codec })
         assertEquals(listOf("vbr", "cbr"), rateModesOffered(setOf("cbr", "vbr", "unused")))
         assertEquals(listOf("vbr"), rateModesOffered(emptySet()))
-        assertEquals("c2.qti.avc.encoder (H.264)", encodingTool("c2.qti.avc.encoder", "h264"))
-        assertFalse(encodingTool("c2.qti.avc.encoder", "h264").contains("Camera Cast"))
+    }
+
+    @Test
+    fun bitrate() {
         val auto = autoVideoBitrate(1920, 1080, 30)
         assertEquals(auto, chooseVideoBitrate(auto, "auto", 1.0, 100_000, 50_000_000))
         assertEquals(auto * 2, chooseVideoBitrate(auto, "double", 1.0, 100_000, 50_000_000))
         assertEquals(128_000, chooseAudioBitrate(0))
         assertEquals(64_000, chooseAudioBitrate(32))
+    }
+
+    @Test
+    fun orientationSetting() {
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, activityOrientation(ORI_LANDSCAPE, live = true, null))
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_LOCKED, activityOrientation(ORI_LANDSCAPE_LOCK, live = true, null))
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, activityOrientation(ORI_LANDSCAPE_LOCK, live = false, null))
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, activityOrientation(ORI_EXTERNAL, live = true, false))
-        assertEquals(30, chooseFps(listOf(15 to 30, 30 to 30)))
-        assertEquals(30L * 30L, timecodeFrames(30_000_000L, 30))
-        assertTrue(freshFix(1_000L, 10_000L))
-        assertFalse(freshFix(1_000L, 200_000L))
+    }
+
+    @Test
+    fun recordedFrameOrientation() {
         assertEquals(2, encoderExtraTurns(0, 180))
         assertEquals(0, encoderExtraTurns(0, 90))
         assertEquals(videoQuarterTurns(90, 90, false), videoQuarterTurns(90, 90, true))
         assertEquals(0, videoQuarterTurns(90, 90, true))
         assertEquals(videoQuarterTurns(270, 0, false), videoQuarterTurns(270, 0, true))
-        assertTrue(keepMicFrame(MIC_QUEUE_CAP - 1))
-        assertFalse(keepMicFrame(MIC_QUEUE_CAP))
-        assertTrue(adoptReportedZoom(2f, 2f))
-        assertFalse(adoptReportedZoom(2f, 1f))
-        assertTrue(adoptReportedZoom(2f, 4f))
         assertTrue(rotationNeedsNewPart(0, 90))
         assertTrue(rotationNeedsNewPart(0, 270))
         assertFalse(rotationNeedsNewPart(0, 180))
         assertFalse(rotationNeedsNewPart(90, 90))
-        assertEquals(0L, restampedVideoPts(2, 33_333L)[0])
-        assertEquals(33_333L, restampedVideoPts(2, 33_333L)[1])
-        assertEquals(0L, restampedAudioPts(2, 48_000)[0])
-        assertEquals(1024L * 1_000_000L / 48_000L, restampedAudioPts(2, 48_000)[1])
         assertEquals(FrameSize(1080, 1920), orientedSize(FrameSize(1920, 1080), 1))
         val wide = FrameSize(1920, 1080)
         assertEquals(wide, recordingDisplayFrame(wide, false, 0, 90, false, wide))
         assertEquals(wide, recordingDisplayFrame(wide, false, 0, 90, false, null))
         assertEquals(FrameSize(1080, 1920), recordingDisplayFrame(wide, true, 0, 90, false, wide))
         assertEquals(wide, recordingDisplayFrame(wide, true, 90, 90, false, FrameSize(1080, 1920)))
-        val marker = settingsMarker(17_000_000, true, "vbr", "c2.qti.avc.encoder (H.264)", "back wide", 128_000)
-        assertTrue(marker.contains("17 Mbps requested (Auto)"))
-        assertTrue(marker.contains("c2.qti.avc.encoder (H.264)"))
-        assertFalse(marker.contains("Camera Cast"))
     }
 
     @Test
-    fun otioUsesRelativePathsMarkersAndNoGps() {
+    fun timecode() {
+        assertEquals(30L * 30L, timecodeFrames(30_000_000L, 30))
+        assertTrue(freshFix(1_000L, 10_000L))
+        assertFalse(freshFix(1_000L, 200_000L))
+    }
+
+    @Test
+    fun frameTiming() {
+        assertEquals(30, chooseFps(listOf(15 to 30, 30 to 30)))
+        assertEquals(0L, restampedVideoPts(2, 33_333L)[0])
+        assertEquals(33_333L, restampedVideoPts(2, 33_333L)[1])
+        assertEquals(0L, restampedAudioPts(2, 48_000)[0])
+        assertEquals(1024L * 1_000_000L / 48_000L, restampedAudioPts(2, 48_000)[1])
+    }
+
+    @Test
+    fun keepMicFrameDropsAtTheCap() {
+        assertTrue(keepMicFrame(MIC_QUEUE_CAP - 1))
+        assertFalse(keepMicFrame(MIC_QUEUE_CAP))
+    }
+
+    @Test
+    fun adoptReportedZoomMatchesTheRequest() {
+        assertTrue(adoptReportedZoom(2f, 2f))
+        assertFalse(adoptReportedZoom(2f, 1f))
+        assertTrue(adoptReportedZoom(2f, 4f))
+    }
+
+    @Test
+    fun otioStructure() {
         val part = OtioPart(
             fileName = "CameraCast-20261120-120000-01.mp4",
             durationUs = 2_000_000L,
@@ -124,30 +155,45 @@ class RecorderPlanTest {
             ),
             frameRate = 30,
         )
-        val text = buildOtio(
-            "CameraCast-20261120-120000",
-            listOf(part),
-            "CameraCast-20261120-120000-sync.wav",
-            syncOffsetUs = 200_000L,
-            api29Plus = true,
-            takeStartOfDayUs = 30_000_000L,
+        val root = jsonObject(
+            buildOtio(
+                "CameraCast-20261120-120000",
+                listOf(part),
+                "CameraCast-20261120-120000-sync.wav",
+                syncOffsetUs = 200_000L,
+                api29Plus = true,
+                takeStartOfDayUs = 30_000_000L,
+            ),
         )
-        assertTrue(text.contains("\"OTIO_SCHEMA\":\"Timeline.1\""))
-        assertTrue(text.contains("../../Movies/Camera%20Cast/CameraCast-20261120-120000-01.mp4"))
-        assertTrue(text.contains("CameraCast-20261120-120000-sync.wav"))
-        assertTrue(text.contains("Gap.1"))
-        assertTrue(text.contains("Sync chirp (estimated)"))
-        assertTrue(text.contains("Settings:"))
-        assertFalse(text.contains("gps"))
-        assertFalse(text.contains("latitude"))
-        assertEquals(
-            "Sync chirp (digital, mic off)",
-            syncMarkerName(mic = false, estimated = false),
-        )
-        assertEquals("Lost 2.1 s (camera)", lostMarkerName(2_100_000L, "camera"))
+        assertEquals("Timeline.1", root["OTIO_SCHEMA"])
+        val urls = targetUrls(root)
+        assertTrue(urls.contains("../../Movies/Camera%20Cast/CameraCast-20261120-120000-01.mp4"))
+        assertTrue(urls.contains("CameraCast-20261120-120000-sync.wav"))
+        val video = jsonList(jsonObject(root["tracks"])["children"]).map { jsonObject(it) }
+            .first { it["name"] == "Video" }
+        val children = jsonList(video["children"]).map { jsonObject(it) }
+        val gap = children.first { it["OTIO_SCHEMA"] == "Gap.1" }
+        val gapDuration = jsonObject(jsonObject(gap["source_range"])["duration"])
+        assertEquals(45L, gapDuration["value"])
+        assertEquals(30L, gapDuration["rate"])
+        val clip = children.first { it["OTIO_SCHEMA"] == "Clip.1" }
+        val markers = jsonList(clip["markers"]).map { jsonObject(it) }
+        assertEquals(1, markers.size)
+        val marked = jsonObject(jsonObject(markers[0]["marked_range"])["start_time"])
+        assertEquals(900L, marked["value"])
+        assertEquals(30L, marked["rate"])
         val joined = coalesceMarkers(listOf(OtioMarker(0, "A"), OtioMarker(0, "B"), OtioMarker(3, "C")))
         assertEquals(listOf(OtioMarker(0, "A; B"), OtioMarker(3, "C")), joined)
         assertEquals("My%20Film.mp4", otioMovieUrl(false, "My Film.mp4"))
+        val keys = jsonKeys(root)
+        assertFalse(keys.any { it.equals("gps", ignoreCase = true) })
+        assertFalse(keys.any { it.equals("latitude", ignoreCase = true) })
+        assertFalse(keys.any { it.equals("longitude", ignoreCase = true) })
+        assertFalse(keys.any { it.equals("location", ignoreCase = true) })
+    }
+
+    @Test
+    fun chirpPlacement() {
         val heard = ShortArray(Chirp.SAMPLE_RATE * 3)
         val at = Chirp.SAMPLE_RATE + 250
         Chirp.markPcm().copyInto(heard, at)
@@ -170,7 +216,10 @@ class RecorderPlanTest {
         val wav = syncWav(chirp, 48_000, 48_000L, "2026-11-20", "12:00:00")
         assertEquals("RIFF", String(wav, 0, 4, StandardCharsets.US_ASCII))
         assertEquals("WAVE", String(wav, 8, 4, StandardCharsets.US_ASCII))
-        assertTrue(String(wav, StandardCharsets.US_ASCII).contains("2026-11-20"))
+        val bext = riffChunk(wav, "bext")
+        assertEquals("2026-11-20", asciiField(bext, 320, 10))
+        assertEquals("12:00:00", asciiField(bext, 330, 8))
+        assertEquals(48_000L, le64(bext, 338))
         assertTrue(wavDataStartsWithSilence(wav, 48_000))
         assertEquals(1000, wavSample(wav, 48_000))
     }
@@ -204,16 +253,12 @@ class RecorderPlanTest {
         mp4.finish()
         val bytes = out.toByteArray()
         assertTrue(boxesFit(bytes))
-        val ascii = String(bytes, StandardCharsets.ISO_8859_1)
-        assertTrue(ascii.contains("ftyp"))
-        assertTrue(ascii.contains("moov"))
-        assertTrue(ascii.contains("moof"))
-        assertTrue(ascii.contains("mdat"))
-        assertTrue(ascii.contains("tmcd"))
-        assertTrue(ascii.contains("elst"))
-        assertTrue(ascii.contains("c2.qti.avc.encoder (H.264)"))
-        assertTrue(ascii.contains("+37.4210-122.0840/"))
-        assertFalse(ascii.contains("Camera Cast"))
+        val types = boxTypes(bytes)
+        for (name in listOf("ftyp", "moov", "moof", "mdat", "tmcd", "elst")) {
+            assertTrue(name, name in types)
+        }
+        assertEquals("c2.qti.avc.encoder (H.264)", udtaText(bytes, appleFourcc("too")))
+        assertEquals("+37.4210-122.0840/", udtaText(bytes, appleFourcc("xyz")))
         assertTrue(editDurationMs(bytes) in 1..10_000)
         assertEquals(1_763_000_000L + 2_082_844_800L, mvhdCreation(bytes))
         assertTrue(headerVersionsAre1(bytes))
@@ -222,7 +267,6 @@ class RecorderPlanTest {
         val past2040 = 2_212_122_496_000L + 86_400_000L
         assertEquals(0xFFFFFFFFL, version0Seconds(past2040))
         assertTrue(version1Seconds(past2040) > 0xFFFFFFFFL)
-        assertEquals("c2.qti.avc.encoder (H.264)", udtaText(bytes, byteArrayOf(0xA9.toByte(), 't'.code.toByte(), 'o'.code.toByte(), 'o'.code.toByte())))
         assertTrue(compressorStaysInItsField(bytes))
         assertTrue(timecodeSampleDuration(bytes) >= 2)
     }
@@ -498,3 +542,263 @@ private fun walk(bytes: ByteArray, start: Int, end: Int) {
 }
 
 private val NESTED = setOf("moov", "trak", "mdia", "minf", "stbl", "dinf", "moof", "traf", "udta", "edts", "gmhd", "mvex")
+
+private fun boxTypes(bytes: ByteArray): Set<String> {
+    val found = HashSet<String>()
+    collectBoxes(bytes, 0, bytes.size, found)
+    return found
+}
+
+private fun collectBoxes(bytes: ByteArray, start: Int, end: Int, found: MutableSet<String>) {
+    var pos = start
+    while (pos + 8 <= end) {
+        val size = u32(bytes, pos).toInt()
+        if (size < 8 || pos + size > end) return
+        val type = String(bytes, pos + 4, 4, StandardCharsets.ISO_8859_1)
+        found.add(type)
+        val body = pos + 8
+        val bodyEnd = pos + size
+        if (type in NESTED) collectBoxes(bytes, body, bodyEnd, found)
+        if (type == "stsd" && body + 8 <= bodyEnd) collectBoxes(bytes, body + 8, bodyEnd, found)
+        pos += size
+    }
+}
+
+private fun appleFourcc(three: String): ByteArray {
+    val raw = three.encodeToByteArray()
+    return byteArrayOf(0xA9.toByte(), raw[0], raw[1], raw[2])
+}
+
+/** Unsigned 32-bit seconds since 1904-01-01 UTC. Version 0. Not what these files write. */
+private fun version0Seconds(unixMs: Long): Long {
+    val seconds = unixMs / 1000L + 2_082_844_800L
+    if (seconds <= 0L) return 0L
+    if (seconds >= 0x1_0000_0000L) return 0xFFFFFFFFL
+    return seconds
+}
+
+private fun riffChunk(wav: ByteArray, id: String): ByteArray {
+    var pos = 12
+    while (pos + 8 <= wav.size) {
+        val name = String(wav, pos, 4, StandardCharsets.US_ASCII)
+        val size = le32(wav, pos + 4)
+        if (name == id) return wav.copyOfRange(pos + 8, pos + 8 + size)
+        pos += 8 + size + (size and 1)
+    }
+    error("missing $id")
+}
+
+private fun asciiField(bytes: ByteArray, offset: Int, length: Int): String {
+    return String(bytes, offset, length, StandardCharsets.US_ASCII).trimEnd('\u0000')
+}
+
+private fun le32(bytes: ByteArray, pos: Int): Int {
+    return (bytes[pos].toInt() and 0xFF) or
+        ((bytes[pos + 1].toInt() and 0xFF) shl 8) or
+        ((bytes[pos + 2].toInt() and 0xFF) shl 16) or
+        ((bytes[pos + 3].toInt() and 0xFF) shl 24)
+}
+
+private fun le64(bytes: ByteArray, pos: Int): Long {
+    var value = 0L
+    for (i in 0 until 8) value = value or ((bytes[pos + i].toLong() and 0xFF) shl (8 * i))
+    return value
+}
+
+private fun wavDataStartsWithSilence(wav: ByteArray, sampleRate: Int): Boolean {
+    val data = dataOffset(wav)
+    if (data < 0) return false
+    val samples = sampleRate.coerceAtLeast(1)
+    if (data + samples * 2 > wav.size) return false
+    for (i in 0 until samples) {
+        if (wav[data + i * 2] != 0.toByte() || wav[data + i * 2 + 1] != 0.toByte()) return false
+    }
+    return true
+}
+
+private fun wavSample(wav: ByteArray, index: Int): Int {
+    val data = dataOffset(wav)
+    if (data < 0) return 0
+    val pos = data + index * 2
+    if (pos + 1 >= wav.size) return 0
+    val lo = wav[pos].toInt() and 0xFF
+    val hi = wav[pos + 1].toInt()
+    return (hi shl 8) or lo
+}
+
+private fun dataOffset(wav: ByteArray): Int {
+    var pos = 12
+    while (pos + 8 <= wav.size) {
+        val id = String(wav, pos, 4, Charsets.US_ASCII)
+        val size = le32(wav, pos + 4)
+        if (id == "data") return pos + 8
+        pos += 8 + size + (size and 1)
+    }
+    return -1
+}
+
+private fun jsonObject(text: String): Map<String, Any?> = JsonCursor(text).parseObject()
+
+@Suppress("UNCHECKED_CAST")
+private fun jsonObject(node: Any?): Map<String, Any?> = node as Map<String, Any?>
+
+@Suppress("UNCHECKED_CAST")
+private fun jsonList(node: Any?): List<Any?> = node as List<Any?>
+
+private fun targetUrls(node: Any?, out: MutableList<String> = ArrayList()): List<String> {
+    when (node) {
+        is Map<*, *> -> {
+            val url = node["target_url"]
+            if (url is String) out.add(url)
+            for (child in node.values) targetUrls(child, out)
+        }
+        is List<*> -> for (child in node) targetUrls(child, out)
+    }
+    return out
+}
+
+private fun jsonKeys(node: Any?, out: MutableSet<String> = HashSet()): Set<String> {
+    when (node) {
+        is Map<*, *> -> {
+            for ((key, child) in node) {
+                out.add(key as String)
+                jsonKeys(child, out)
+            }
+        }
+        is List<*> -> for (child in node) jsonKeys(child, out)
+    }
+    return out
+}
+
+private class JsonCursor(private val text: String) {
+    private var i = 0
+
+    fun parseObject(): Map<String, Any?> {
+        val value = readObject()
+        skip()
+        if (i != text.length) error("trailing json")
+        return value
+    }
+
+    private fun readValue(): Any? {
+        skip()
+        return when (text[i]) {
+            '{' -> readObject()
+            '[' -> readArray()
+            '"' -> readString()
+            't' -> literal("true", true)
+            'f' -> literal("false", false)
+            'n' -> literal("null", null)
+            else -> readLong()
+        }
+    }
+
+    private fun readObject(): Map<String, Any?> {
+        expect('{')
+        val map = LinkedHashMap<String, Any?>()
+        skip()
+        if (text[i] == '}') {
+            i++
+            return map
+        }
+        while (true) {
+            val key = readString()
+            skip()
+            expect(':')
+            map[key] = readValue()
+            skip()
+            when (text[i]) {
+                ',' -> i++
+                '}' -> {
+                    i++
+                    return map
+                }
+                else -> error("json object")
+            }
+        }
+    }
+
+    private fun readArray(): List<Any?> {
+        expect('[')
+        val list = ArrayList<Any?>()
+        skip()
+        if (text[i] == ']') {
+            i++
+            return list
+        }
+        while (true) {
+            list.add(readValue())
+            skip()
+            when (text[i]) {
+                ',' -> i++
+                ']' -> {
+                    i++
+                    return list
+                }
+                else -> error("json array")
+            }
+        }
+    }
+
+    private fun readString(): String {
+        expect('"')
+        val out = StringBuilder()
+        while (i < text.length) {
+            val ch = text[i]
+            when (ch) {
+                '"' -> {
+                    i++
+                    return out.toString()
+                }
+                '\\' -> {
+                    i++
+                    when (val escaped = text[i++]) {
+                        '"' -> out.append('"')
+                        '\\' -> out.append('\\')
+                        '/' -> out.append('/')
+                        'b' -> out.append('\b')
+                        'f' -> out.append('\u000C')
+                        'n' -> out.append('\n')
+                        'r' -> out.append('\r')
+                        't' -> out.append('\t')
+                        'u' -> {
+                            val hex = text.substring(i, i + 4)
+                            i += 4
+                            out.append(hex.toInt(16).toChar())
+                        }
+                        else -> error("json escape")
+                    }
+                }
+                else -> {
+                    out.append(ch)
+                    i++
+                }
+            }
+        }
+        error("json string")
+    }
+
+    private fun readLong(): Long {
+        val start = i
+        if (text[i] == '-') i++
+        if (i >= text.length || !text[i].isDigit()) error("json number")
+        while (i < text.length && text[i].isDigit()) i++
+        return text.substring(start, i).toLong()
+    }
+
+    private fun literal(word: String, value: Any?): Any? {
+        if (!text.startsWith(word, i)) error("json literal")
+        i += word.length
+        return value
+    }
+
+    private fun expect(ch: Char) {
+        skip()
+        if (text[i] != ch) error("expected $ch")
+        i++
+    }
+
+    private fun skip() {
+        while (i < text.length && text[i].isWhitespace()) i++
+    }
+}

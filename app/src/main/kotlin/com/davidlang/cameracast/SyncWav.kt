@@ -51,38 +51,6 @@ fun syncWav(
     return out
 }
 
-fun wavDataStartsWithSilence(wav: ByteArray, sampleRate: Int): Boolean {
-    val data = dataOffset(wav)
-    if (data < 0) return false
-    val samples = sampleRate.coerceAtLeast(1)
-    if (data + samples * 2 > wav.size) return false
-    for (i in 0 until samples) {
-        if (wav[data + i * 2] != 0.toByte() || wav[data + i * 2 + 1] != 0.toByte()) return false
-    }
-    return true
-}
-
-fun wavSample(wav: ByteArray, index: Int): Int {
-    val data = dataOffset(wav)
-    if (data < 0) return 0
-    val pos = data + index * 2
-    if (pos + 1 >= wav.size) return 0
-    val lo = wav[pos].toInt() and 0xFF
-    val hi = wav[pos + 1].toInt()
-    return (hi shl 8) or lo
-}
-
-private fun dataOffset(wav: ByteArray): Int {
-    var pos = 12
-    while (pos + 8 <= wav.size) {
-        val id = String(wav, pos, 4, Charsets.US_ASCII)
-        val size = le32(wav, pos + 4)
-        if (id == "data") return pos + 8
-        pos += 8 + size + (size and 1)
-    }
-    return -1
-}
-
 private fun bextChunk(date: String, time: String, reference: Long): ByteArray {
     val body = ByteArray(602)
     ascii(body, 256, "sync", 32)
@@ -129,11 +97,4 @@ private fun writeLe32(out: ByteArray, pos: Int, value: Int) {
     out[pos + 1] = (value shr 8).toByte()
     out[pos + 2] = (value shr 16).toByte()
     out[pos + 3] = (value ushr 24).toByte()
-}
-
-private fun le32(bytes: ByteArray, pos: Int): Int {
-    return (bytes[pos].toInt() and 0xFF) or
-        ((bytes[pos + 1].toInt() and 0xFF) shl 8) or
-        ((bytes[pos + 2].toInt() and 0xFF) shl 16) or
-        ((bytes[pos + 3].toInt() and 0xFF) shl 24)
 }

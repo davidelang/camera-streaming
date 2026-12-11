@@ -798,14 +798,6 @@ private fun matrix(degrees: Int, width: Int, height: Int): ByteArray {
 
 private class HeaderDuration(val at: Long, val timescale: Int)
 
-/** Unsigned 32-bit seconds since 1904-01-01 UTC. Version 0. Not what these files write. */
-internal fun version0Seconds(unixMs: Long): Long {
-    val seconds = unixMs / 1000L + 2_082_844_800L
-    if (seconds <= 0L) return 0L
-    if (seconds >= 0x1_0000_0000L) return 0xFFFFFFFFL
-    return seconds
-}
-
 /** Unsigned 64-bit seconds since 1904-01-01 UTC. Version 1. */
 internal fun version1Seconds(unixMs: Long): Long {
     val seconds = unixMs / 1000L + 2_082_844_800L

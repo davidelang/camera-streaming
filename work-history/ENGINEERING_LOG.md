@@ -155,3 +155,7 @@
 
 - Approved plan: sandbox/plans/camera-cast-material3-styling-20261123-1000-plan.md
 - Work: Material 3 Android Views, dynamic color and DayNight theming on secondary screens while keeping the camera preview and overlay dark, modernized camera overlay/gate/dialogs, Settings/Help/About/Manual/Licenses screens with MaterialToolbar, edge-to-edge, and predictive back.
+
+## 2026-12-11 - Start camera-cast-test-cleanup-20261210-2106-plan (dispatcher job 20261211-120058-IMPLEMENT)
+
+## 2026-12-11 - Start camera-cast-test-cleanup-20261210-2106-plan (dispatcher job 20261211-163206-IMPLEMENT)
