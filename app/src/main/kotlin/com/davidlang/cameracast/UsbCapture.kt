@@ -4,6 +4,7 @@ import android.content.Context
 import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbManager
 import android.os.SystemClock
+import kotlin.math.roundToInt
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
