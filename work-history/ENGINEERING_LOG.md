@@ -179,3 +179,5 @@
 ## 2026-12-16 - Start camera-cast-thermal-overlay-20261216-0538-plan (dispatcher job 20261216-132817-IMPLEMENT)
 
 ## 2026-12-16 - Start camera-cast-thermal-overlay-20261216-0538-plan (dispatcher job 20261216-140302-FIX)
+
+## 2026-12-16 - Start camera-cast-test-gaps-and-speed-20261210-2112-plan (dispatcher job 20261216-142439-IMPLEMENT)
