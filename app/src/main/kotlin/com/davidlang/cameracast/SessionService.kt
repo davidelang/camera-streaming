@@ -527,7 +527,7 @@ class SessionService : LifecycleService() {
         partEnd = null
         val mic = hasMic()
         val usbSound = usbOpen && usb.audioLayout() != null
-        recordAudio = store.recordAudio && mic && !usbSound
+        recordAudio = store.recordAudio && mic
         if (message == saveFailureSentence()) message = null
         if (usbOpen && !usbSound && store.recordAudio && mic) {
             message = S("The phone microphone is being used.")
@@ -709,7 +709,8 @@ class SessionService : LifecycleService() {
     }
 
     private fun applySelection(info: CameraInfo) {
-        if (!writingFrames()) {
+        val intoTake = writingFrames() || (phase == Phase.Paused && takeLive)
+        if (!intoTake) {
             active = info
             retargetPreview()
             bind(info, withVideo = false)
@@ -720,8 +721,15 @@ class SessionService : LifecycleService() {
         partEnd = TakeEnd.Switch
         if (partEnd != TakeEnd.Switch) return
         val previous = takeSize
-        if (sameRecordingSize(previous, nextSize)) {
-            take?.markSettings(specFor(info, nextSize))
+        val spec = specFor(info, nextSize)
+        val changed = audioFormatChanged(
+            take?.audioRate() ?: Chirp.SAMPLE_RATE,
+            take?.audioChannelCount() ?: 1,
+            spec.pcmRate,
+            spec.pcmChannels,
+        )
+        if (sameRecordingSize(previous, nextSize) && !changed) {
+            take?.markSettings(spec)
             take?.beginReopen()
             rememberSensor(cameraId(info))
             publish()
@@ -729,7 +737,7 @@ class SessionService : LifecycleService() {
             return
         }
         take?.beginReopen()
-        take?.rollForSize(specFor(info, nextSize))
+        take?.rollForSize(spec)
         takeSize = nextSize
         rememberSensor(cameraId(info))
         publish()
@@ -1744,8 +1752,15 @@ class SessionService : LifecycleService() {
     private fun switchDirectRecording(size: FrameSize) {
         partEnd = TakeEnd.Switch
         val previous = takeSize
-        if (sameRecordingSize(previous, size)) {
-            take?.markSettings(specForDirect(directId, size))
+        val spec = specForDirect(directId, size)
+        val changed = audioFormatChanged(
+            take?.audioRate() ?: Chirp.SAMPLE_RATE,
+            take?.audioChannelCount() ?: 1,
+            spec.pcmRate,
+            spec.pcmChannels,
+        )
+        if (sameRecordingSize(previous, size) && !changed) {
+            take?.markSettings(spec)
             take?.beginReopen()
             rememberSensor(directId)
             publish()
@@ -1753,7 +1768,7 @@ class SessionService : LifecycleService() {
             return
         }
         take?.beginReopen()
-        take?.rollForSize(specForDirect(directId, size))
+        take?.rollForSize(spec)
         takeSize = size
         rememberSensor(directId)
         publish()

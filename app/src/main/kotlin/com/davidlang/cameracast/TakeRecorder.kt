@@ -290,7 +290,9 @@ class TakeRecorder(
     fun markSettings(next: TakeSpec) {
         val loop = handler ?: return
         loop.post {
+            val previous = spec
             spec = next
+            if (previous != null && previous.usbAudio != next.usbAudio) useExternalPcm(next.usbAudio)
             val note = settingsMarker(
                 videoBps,
                 autoBitrateMode(next.bitrateMode),
