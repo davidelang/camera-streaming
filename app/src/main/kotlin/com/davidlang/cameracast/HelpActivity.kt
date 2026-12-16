@@ -28,7 +28,7 @@ class HelpActivity : AppCompatActivity() {
         wire(
             R.id.tip_cameras,
             S("Cameras"),
-            S("Advanced cameras is off until you turn it on. The Front or Back button then opens a list or cycles, and rear lenses can stay one camera."),
+            S("Advanced cameras is off until you turn it on. The button then opens a list or cycles. A plugged-in USB video camera is in that list, and the permission prompt appears when you pick it. The chirp file is unchanged."),
         )
         wire(
             R.id.tip_wireless,

@@ -38,6 +38,9 @@ data class TakeSpec(
     val wallMs: Long,
     val startOfDayUs: Long,
     val paddingEncoders: Set<String>,
+    val pcmRate: Int = Chirp.SAMPLE_RATE,
+    val pcmChannels: Int = 1,
+    val usbAudio: Boolean = false,
 )
 
 /**
@@ -88,6 +91,10 @@ class TakeRecorder(
     private var audioRecord: AudioRecord? = null
     private var audioThread: Thread? = null
     @Volatile private var audioRun = false
+    @Volatile private var externalPcm = false
+    @Volatile private var externalHeard = false
+    @Volatile private var pcmRate = Chirp.SAMPLE_RATE
+    @Volatile private var pcmChannels = 1
     @Volatile private var audioHold = false
     @Volatile private var lastVideoNs = 0L
     private val pcmQueue = ArrayDeque<ShortArray>()
@@ -316,8 +323,38 @@ class TakeRecorder(
             if (expectedHeard < 0) expectedHeard = heardCount
         }
         val take = spec ?: return
+        if (take.usbAudio) {
+            if (audioThread == null) startAudio(take, digital = false)
+            return
+        }
         if (!take.mic && audioThread == null) startAudio(take, digital = true)
     }
+
+    /** USB packets, or the phone microphone, without mixing the chirp into a USB track. */
+    fun offerExternalPcm(frame: ShortArray) {
+        if (!externalPcm || frame.isEmpty()) return
+        externalHeard = true
+        synchronized(sync) {
+            if (!audioHold && keepMicFrame(pcmQueue.size)) pcmQueue.add(frame)
+        }
+    }
+
+    fun useExternalPcm(on: Boolean) {
+        externalPcm = on
+        if (on) {
+            externalHeard = false
+            micSearch = false
+            releaseMic()
+            return
+        }
+        val take = spec
+        micSearch = take?.mic == true
+        if (take?.mic == true) ensureMic()
+    }
+
+    fun audioRate(): Int = pcmRate
+
+    fun audioChannelCount(): Int = pcmChannels
 
     fun finish(done: (Boolean) -> Unit) {
         val loop = handler ?: run {
@@ -399,13 +436,21 @@ class TakeRecorder(
         val audioCodec = MediaCodec.createEncoderByType("audio/mp4a-latm")
         audio = audioCodec
         audioCodec.setCallback(audioCallback())
-        val format = MediaFormat.createAudioFormat("audio/mp4a-latm", Chirp.SAMPLE_RATE, 1)
+        val nextRate = take.pcmRate.coerceAtLeast(1)
+        val nextChannels = take.pcmChannels.coerceIn(1, 2)
+        if (nextRate != pcmRate || nextChannels != pcmChannels) dropQueuedPcm()
+        pcmRate = nextRate
+        pcmChannels = nextChannels
+        externalPcm = take.usbAudio
+        if (!take.usbAudio) externalHeard = false
+        if (take.usbAudio) releaseMic() else if (take.mic) ensureMic()
+        val format = MediaFormat.createAudioFormat("audio/mp4a-latm", pcmRate, pcmChannels)
         format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
         format.setInteger(MediaFormat.KEY_BIT_RATE, audioBps)
         format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16_384)
         audioCodec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         audioCodec.start()
-        if (take.mic && audioThread == null) startAudio(take, digital = false)
+        if ((take.mic || take.usbAudio) && audioThread == null) startAudio(take, digital = false)
     }
 
     private fun maybeOpenFile() {
@@ -483,11 +528,12 @@ class TakeRecorder(
             videoConfig(resolvedCodec, videoCsd, null),
             audioCsd,
             audioDelay,
-            Chirp.SAMPLE_RATE,
+            pcmRate,
             tool,
             location,
             nextStartUs + gap,
             take.wallMs,
+            audioChannels = pcmChannels,
         )
         writer.start()
         mux = writer
@@ -677,7 +723,7 @@ class TakeRecorder(
             pauseSilencePending = false
             pauseAudioReady = true
         }
-        val pts = audioSamples * 1_000_000L / Chirp.SAMPLE_RATE + audioShift
+        val pts = audioSamples * 1_000_000L / pcmRate + audioShift
         audioSamples += 1024
         if (videoStalled()) {
             pendingAudio.clear()
@@ -715,7 +761,7 @@ class TakeRecorder(
     private fun applyPauseShift(pauseUs: Long) {
         val gap = (pauseUs - frameUs).coerceAtLeast(0L)
         videoShift += gap
-        val audioFrame = 1024L * 1_000_000L / Chirp.SAMPLE_RATE
+        val audioFrame = 1024L * 1_000_000L / pcmRate
         audioShift += (pauseUs - audioFrame).coerceAtLeast(0L)
     }
 
@@ -776,7 +822,7 @@ class TakeRecorder(
         earlyVideo.clear()
         earlyVideo.addAll(videos)
         videoOrdinal = videos.size.toLong()
-        val audioPts = restampedAudioPts(earlyAudio.size, Chirp.SAMPLE_RATE)
+        val audioPts = restampedAudioPts(earlyAudio.size, pcmRate)
         val audios = ArrayDeque<Pair<ByteArray, Long>>()
         earlyAudio.forEachIndexed { index, sample ->
             audios.add(sample.first to audioPts[index])
@@ -795,7 +841,7 @@ class TakeRecorder(
 
     private fun feedSilence() {
         val codec = audio ?: return
-        val zeros = ShortArray(1024)
+        val zeros = ShortArray(1024 * pcmChannels.coerceAtLeast(1))
         synchronized(sync) {
             pcmQueue.clear()
             pcmQueue.add(zeros)
@@ -847,40 +893,32 @@ class TakeRecorder(
         bytes.asShortBuffer().put(pcm)
         val data = bytes.array()
         buffer.put(data)
-        val pts = audioSamples * 1_000_000L / Chirp.SAMPLE_RATE + audioShift
+        val pts = audioSamples * 1_000_000L / pcmRate + audioShift
         codec.queueInputBuffer(index, 0, data.size, pts, 0)
         audioFed += 1
     }
 
     private fun startAudio(take: TakeSpec, digital: Boolean) {
         audioRun = true
-        micSearch = !digital
-        if (!digital) {
-            val min = AudioRecord.getMinBufferSize(
-                Chirp.SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-            )
-            val record = AudioRecord(
-                MediaRecorder.AudioSource.MIC,
-                Chirp.SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                maxOf(min, 8192),
-            )
-            if (record.state != AudioRecord.STATE_INITIALIZED) {
-                record.release()
-            } else {
-                record.startRecording()
-                audioRecord = record
-            }
-        }
+        externalPcm = take.usbAudio
+        micSearch = !digital && !take.usbAudio
+        if (!digital && !take.usbAudio) ensureMic()
         val worker = Thread({
             val frame = ShortArray(1024)
             var index = 0L
             while (audioRun) {
                 if (audioHold || videoStalled()) {
                     Thread.sleep(10)
+                    continue
+                }
+                if (externalPcm) {
+                    if (!externalHeard) {
+                        val silence = ShortArray(1024 * pcmChannels.coerceAtLeast(1))
+                        synchronized(sync) {
+                            if (pcmQueue.isEmpty() && keepMicFrame(pcmQueue.size)) pcmQueue.add(silence)
+                        }
+                    }
+                    Thread.sleep(5)
                     continue
                 }
                 val mic = audioRecord
@@ -899,6 +937,41 @@ class TakeRecorder(
         }, "CameraCastAudio")
         audioThread = worker
         worker.start()
+    }
+
+    private fun ensureMic() {
+        if (audioRecord != null) return
+        val min = AudioRecord.getMinBufferSize(
+            Chirp.SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        val record = AudioRecord(
+            MediaRecorder.AudioSource.MIC,
+            Chirp.SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+            maxOf(min, 8192),
+        )
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            record.release()
+            return
+        }
+        record.startRecording()
+        audioRecord = record
+    }
+
+    private fun releaseMic() {
+        val record = audioRecord
+        audioRecord = null
+        try {
+            record?.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            record?.release()
+        } catch (_: Exception) {
+        }
     }
 
     private fun beginEnd(rollAfter: Boolean, finishAfter: Boolean, pauseAfter: Boolean) {
@@ -984,12 +1057,20 @@ class TakeRecorder(
         val (heardCopy, heardN, expected) = synchronized(sync) {
             Triple(heard.copyOf(heardCount), heardCount, expectedHeard)
         }
-        val found = if (take.mic && heardN > 0 && expected >= 0) Chirp.findChirpStart(heardCopy, expected) else null
-        val (sample, estimated) = syncPlacement(take.mic, found, expected, markOffsetMs)
+        val found = if (take.mic && !take.usbAudio && heardN > 0 && expected >= 0) {
+            Chirp.findChirpStart(heardCopy, expected)
+        } else {
+            null
+        }
+        val (sample, estimated) = if (take.usbAudio) {
+            syncPlacement(true, null, expected, markOffsetMs)
+        } else {
+            syncPlacement(take.mic, found, expected, markOffsetMs)
+        }
         first.markers.add(
             OtioMarker(
                 sample * fps / Chirp.SAMPLE_RATE,
-                syncMarkerName(take.mic, estimated),
+                syncMarkerName(if (take.usbAudio) true else take.mic, estimated),
             ),
         )
         val parts = records.map {

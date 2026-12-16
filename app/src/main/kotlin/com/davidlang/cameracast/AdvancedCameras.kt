@@ -26,6 +26,7 @@ data class PickerEntry(
     val focalMm: Float?,
     val rearKind: RearKind?,
     val grouped: Boolean,
+    val externalName: String? = null,
 )
 
 data class CameraTap(val openList: Boolean, val nextId: String?)
@@ -178,6 +179,10 @@ fun nextRearIntrinsic(current: Float, longer: Boolean, backs: List<Float>, cross
 }
 
 fun cameraLabel(entry: PickerEntry): String {
+    if (isUsbCameraId(entry.id)) {
+        val name = entry.externalName?.trim().orEmpty()
+        return if (name.isEmpty()) S("USB camera") else name
+    }
     if (entry.grouped) return if (entry.front) S("Front") else S("Back")
     val facing = if (entry.front) S("Front") else S("Back")
     val focal = entry.focalMm

@@ -1,7 +1,9 @@
 package com.davidlang.cameracast
 
+import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
+import android.opengl.GLUtils
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
 import android.opengl.EGLDisplay
@@ -33,6 +35,14 @@ class FrameFan {
     private var surfaceTexture: SurfaceTexture? = null
     private var cameraSurface: Surface? = null
     private var program = 0
+    private var program2d = 0
+    private var aPos2 = 0
+    private var aTex2 = 0
+    private var uTex2 = 0
+    private var uTurns2 = 0
+    private var uBlack2 = 0
+    private var bitmapTex = 0
+    @Volatile private var bitmapPending = false
     private var aPos = 0
     private var aTex = 0
     private var uTex = 0
@@ -134,6 +144,24 @@ class FrameFan {
         postAndWait { encoderHold = on }
     }
 
+    /** A USB frame, drawn to the phone and the encoder on this fan. */
+    fun drawBitmap(bitmap: Bitmap) {
+        val created = handler
+        if (created == null || !ready || bitmapPending) {
+            bitmap.recycle()
+            return
+        }
+        bitmapPending = true
+        created.post {
+            bitmapPending = false
+            try {
+                if (ready && !coverBlack && !bitmap.isRecycled) uploadBitmap(bitmap)
+            } finally {
+                if (!bitmap.isRecycled) bitmap.recycle()
+            }
+        }
+    }
+
     fun renderBlackOnce() {
         postAndWait { draw(black = true, preview = false, encoder = true) }
     }
@@ -198,6 +226,21 @@ class FrameFan {
         if (!EGL14.eglMakeCurrent(display, pbuffer, pbuffer, context)) return false
         program = program(VERTEX, FRAGMENT)
         if (program == 0) return false
+        program2d = program(VERTEX, FRAGMENT_2D)
+        if (program2d == 0) return false
+        aPos2 = GLES20.glGetAttribLocation(program2d, "aPosition")
+        aTex2 = GLES20.glGetAttribLocation(program2d, "aTexCoord")
+        uTex2 = GLES20.glGetUniformLocation(program2d, "uTexMatrix")
+        uTurns2 = GLES20.glGetUniformLocation(program2d, "uTurns")
+        uBlack2 = GLES20.glGetUniformLocation(program2d, "uBlack")
+        val bitmapTextures = IntArray(1)
+        GLES20.glGenTextures(1, bitmapTextures, 0)
+        bitmapTex = bitmapTextures[0]
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, bitmapTex)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
         aPos = GLES20.glGetAttribLocation(program, "aPosition")
         aTex = GLES20.glGetAttribLocation(program, "aTexCoord")
         uTex = GLES20.glGetUniformLocation(program, "uTexMatrix")
@@ -251,6 +294,45 @@ class FrameFan {
             return
         }
         draw(black = false, preview = true, encoder = !encoderHold)
+    }
+
+    private fun uploadBitmap(bitmap: Bitmap) {
+        if (display == EGL14.EGL_NO_DISPLAY || bitmapTex == 0) return
+        if (!EGL14.eglMakeCurrent(display, pbuffer, pbuffer, context)) return
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, bitmapTex)
+        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+        draw2d(preview = true, encoder = !encoderHold)
+    }
+
+    private fun draw2d(preview: Boolean, encoder: Boolean) {
+        if (preview && previewSurface != EGL14.EGL_NO_SURFACE) {
+            draw2dTo(previewSurface, previewW, previewH, previewTurns)
+        }
+        if (encoder && encoderSurface != EGL14.EGL_NO_SURFACE) {
+            draw2dTo(encoderSurface, encoderW, encoderH, encoderTurns)
+        }
+    }
+
+    private fun draw2dTo(surface: EGLSurface, width: Int, height: Int, turns: Int) {
+        if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return
+        GLES20.glViewport(0, 0, width, height)
+        GLES20.glUseProgram(program2d)
+        GLES20.glClearColor(0f, 0f, 0f, 1f)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, bitmapTex)
+        GLES20.glUniformMatrix4fv(uTex2, 1, false, IDENTITY, 0)
+        GLES20.glUniform1f(uTurns2, turns.toFloat())
+        GLES20.glUniform1f(uBlack2, 0f)
+        val buffer = vertexBuffer
+        buffer.position(0)
+        GLES20.glVertexAttribPointer(aPos2, 2, GLES20.GL_FLOAT, false, 16, buffer)
+        buffer.position(2)
+        GLES20.glVertexAttribPointer(aTex2, 2, GLES20.GL_FLOAT, false, 16, buffer)
+        GLES20.glEnableVertexAttribArray(aPos2)
+        GLES20.glEnableVertexAttribArray(aTex2)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        EGL14.eglSwapBuffers(display, surface)
     }
 
     private fun draw(black: Boolean, preview: Boolean, encoder: Boolean) {
@@ -311,6 +393,10 @@ class FrameFan {
         surfaceTexture?.release()
         surfaceTexture = null
         if (display != EGL14.EGL_NO_DISPLAY) {
+            if (bitmapTex != 0) GLES20.glDeleteTextures(1, intArrayOf(bitmapTex), 0)
+            bitmapTex = 0
+            if (program2d != 0) GLES20.glDeleteProgram(program2d)
+            program2d = 0
             EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
             if (pbuffer != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, pbuffer)
             if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context)
@@ -389,5 +475,29 @@ class FrameFan {
               }
             }
         """
+        const val FRAGMENT_2D = """
+            precision mediump float;
+            varying vec2 vTex;
+            uniform sampler2D sTex;
+            uniform float uTurns;
+            uniform float uBlack;
+            void main() {
+              if (uBlack > 0.5) {
+                gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+              } else {
+                vec2 uv = vTex;
+                if (uTurns > 2.5) uv = vec2(1.0 - uv.y, uv.x);
+                else if (uTurns > 1.5) uv = vec2(1.0 - uv.x, 1.0 - uv.y);
+                else if (uTurns > 0.5) uv = vec2(uv.y, 1.0 - uv.x);
+                gl_FragColor = texture2D(sTex, uv);
+              }
+            }
+        """
+        val IDENTITY = floatArrayOf(
+            1f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 0f, 0f, 1f,
+        )
     }
 }

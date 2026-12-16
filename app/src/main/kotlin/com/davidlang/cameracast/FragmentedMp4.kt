@@ -15,6 +15,7 @@ class FragmentedMp4(private val out: Mp4Out) {
     private var audioCsd = ByteArray(0)
     private var audioDelay = 1024
     private var sampleRate = 48_000
+    private var audioChannels = 1
     private var tool = "avc"
     private var location: Pair<Double, Double>? = null
     private var firstFrameUs = 0L
@@ -56,6 +57,7 @@ class FragmentedMp4(private val out: Mp4Out) {
         location: Pair<Double, Double>?,
         firstFrameTimeUs: Long,
         creationUnixMs: Long,
+        audioChannels: Int = 1,
     ) {
         this.width = width.coerceAtLeast(2)
         this.height = height.coerceAtLeast(2)
@@ -63,7 +65,8 @@ class FragmentedMp4(private val out: Mp4Out) {
         this.rotation = ((rotationDegrees % 360) + 360) % 360
         this.codec = codec
         this.videoCsd = videoCsd
-        this.audioCsd = if (audioCsd.isNotEmpty()) audioCsd else aacAudioSpecificConfig(sampleRate, 1)
+        this.audioChannels = audioChannels.coerceIn(1, 2)
+        this.audioCsd = if (audioCsd.isNotEmpty()) audioCsd else aacAudioSpecificConfig(sampleRate, this.audioChannels)
         this.audioDelay = audioDelaySamples.coerceAtLeast(0)
         this.sampleRate = sampleRate.coerceAtLeast(1)
         this.tool = tool.replace("Camera Cast", codecLabel(codec)).replace("cameracast", codecLabel(codec))
@@ -600,7 +603,7 @@ class FragmentedMp4(private val out: Mp4Out) {
         b.u16(0)
         b.u16(0)
         b.u32(0)
-        b.u16(1)
+        b.u16(audioChannels)
         b.u16(16)
         b.u16(0)
         b.u16(0)

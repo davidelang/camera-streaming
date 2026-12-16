@@ -88,6 +88,8 @@ data class SessionSnapshot(
     val described: List<LensChoice> = emptyList(),
     val directPreview: Boolean = false,
     val directEpoch: Int = 0,
+    val usbCameras: List<UsbCameraChoice> = emptyList(),
+    val usbPreview: Boolean = false,
 )
 
 /**
@@ -125,6 +127,12 @@ class SessionService : LifecycleService() {
     private var directViewW = 0
     private var directViewH = 0
     private var directEpoch = 0
+    private var usbId: String = ""
+    private var usbMode: UsbMode? = null
+    private var usbFrame: FrameSize? = null
+    private val usb = UsbCapture(this)
+    private var usbListed: List<UsbCameraChoice> = emptyList()
+    private var usbStreamStartedMs = 0L
     private var takeLive = false
     private var openingTake = false
     private var partEnd: TakeEnd? = null
@@ -240,6 +248,7 @@ class SessionService : LifecycleService() {
             IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        handler.post(usbPoll)
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             if (!accepted) return@addListener
@@ -254,6 +263,7 @@ class SessionService : LifecycleService() {
                 blockCamera(CameraOpenFault.NoCamera)
                 return@addListener
             }
+            refreshUsbDevices()
             val surface = pendingSurface
             if (surface != null && camera == null) ensurePreview(surface, rotation)
         }, mainExecutor())
@@ -288,6 +298,9 @@ class SessionService : LifecycleService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(storageTick)
+        handler.removeCallbacks(usbPoll)
+        handler.removeCallbacks(usbStall)
+        usb.close()
         finishMark()
         if (accepted && (phase == Phase.Recording || phase == Phase.Paused || openingTake)) {
             SettingsStore(this).takeInterrupted = true
@@ -390,6 +403,7 @@ class SessionService : LifecycleService() {
     }
 
     fun ensurePreview(surface: Preview.SurfaceProvider, rotation: Int) {
+        if (usbId.isNotEmpty()) return
         pendingSurface = surface
         this.rotation = rotation
         if (takeLive || openingTake) {
@@ -428,6 +442,10 @@ class SessionService : LifecycleService() {
     fun updateRotation(rotation: Int) {
         this.rotation = rotation
         val degrees = displayDegrees(rotation)
+        if (usbId.isNotEmpty() && active == null && !takeLive && !openingTake) {
+            fan?.setTurns(0, 0)
+            return
+        }
         if (directId.isNotEmpty() && active == null && !takeLive && !openingTake) {
             val turns = videoQuarterTurns(sensorOrientation, degrees, directFront)
             fan?.setTurns(turns, 0)
@@ -439,6 +457,12 @@ class SessionService : LifecycleService() {
             if (takeLive && rotationNeedsNewPart(startDisplayDegrees, degrees)) {
                 val info = active
                 val size = takeSize
+                if (usbId.isNotEmpty() && size != null) {
+                    fan?.setTurns(previewTurns, 0)
+                    startDisplayDegrees = degrees
+                    take?.rollForOrientation(specForUsb(size))
+                    return
+                }
                 if (info != null && size != null) {
                     fan?.setTurns(previewTurns, 0)
                     startDisplayDegrees = degrees
@@ -476,9 +500,14 @@ class SessionService : LifecycleService() {
         if (phase != Phase.Preview) return
         if (storageDeniesRecording(Build.VERSION.SDK_INT, writeStorageGranted())) return
         val direct = directId.isNotEmpty() && active == null
+        val usbOpen = usbId.isNotEmpty() && active == null
         val info = active
-        if (!direct && info == null) return
-        val size = (if (direct) directRecordingSize(directId) else recordingSize(info!!)) ?: run {
+        if (!direct && !usbOpen && info == null) return
+        val size = when {
+            usbOpen -> usbFrame
+            direct -> directRecordingSize(directId)
+            else -> recordingSize(info!!)
+        } ?: run {
             message = S("The camera could not be opened.")
             publish()
             return
@@ -497,9 +526,14 @@ class SessionService : LifecycleService() {
         saveFailed = false
         partEnd = null
         val mic = hasMic()
-        recordAudio = store.recordAudio && mic
+        val usbSound = usbOpen && usb.audioLayout() != null
+        recordAudio = store.recordAudio && mic && !usbSound
         if (message == saveFailureSentence()) message = null
-        if (store.recordAudio && !mic && !store.micWarned) {
+        if (usbOpen && !usbSound && store.recordAudio && mic) {
+            message = S("The phone microphone is being used.")
+        } else if (usbOpen && !usbSound) {
+            message = S("The USB camera has no audio.")
+        } else if (store.recordAudio && !mic && !store.micWarned) {
             store.micWarned = true
             message = S("Recording without microphone audio.")
         }
@@ -508,14 +542,19 @@ class SessionService : LifecycleService() {
         takeWallMs = System.currentTimeMillis()
         takeStamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date(takeWallMs))
         takeFix = readFix(store)
-        if (direct) {
+        if (direct || usbOpen) {
             generation += 1
+            if (usbOpen) usb.stopStream()
             releaseFan()
             releaseCamera2()
             usingCamera2 = false
         }
         openingTake = true
-        rememberSensor(if (direct) directId else cameraId(info!!))
+        rememberSensor(when {
+            usbOpen -> ""
+            direct -> directId
+            else -> cameraId(info!!)
+        })
         phase = Phase.Recording
         updateForegroundType()
         publish()
@@ -526,9 +565,10 @@ class SessionService : LifecycleService() {
             failOpen()
             return
         }
-        val id = if (direct) directId else cameraId(info!!)
+        val id = if (direct) directId else if (usbOpen) usbId else cameraId(info!!)
         val missed = store.misses().contains(missKey(id, size.width, size.height))
-        if (direct) openCamera2Direct(id, size)
+        if (usbOpen) openUsbRecording(size)
+        else if (direct) openCamera2Direct(id, size)
         else if (captureDriver(missed) == CaptureDriver.Camera2) openCamera2(info!!, size)
         else openCameraX(info!!, size)
     }
@@ -636,6 +676,11 @@ class SessionService : LifecycleService() {
 
     fun selectCamera(id: String, breakSpan: Boolean) {
         if (id.isEmpty()) return
+        if (isUsbCameraId(id)) {
+            enterUsb(id, breakSpan)
+            return
+        }
+        if (usbId.isNotEmpty()) closeUsb(keepFan = takeLive || openingTake)
         val info = provider?.availableCameraInfos?.firstOrNull { cameraId(it) == id }
         if (info == null) {
             if (!eachLens() || !listedByManager(id)) return
@@ -706,6 +751,17 @@ class SessionService : LifecycleService() {
     fun setLinearZoom(linear: Float) {
         zoomRetries = 0
         val clamped = linear.coerceIn(0f, 1f)
+        if (usbId.isNotEmpty() && active == null) {
+            val (low, high) = usb.zoomRange()
+            usb.setLinearZoom(clamped)
+            minZoom = low
+            maxZoom = high
+            linearZoom = clamped
+            zoomRatio = low + (high - low) * clamped
+            rememberZoom(zoomRatio)
+            publish()
+            return
+        }
         if (usingCamera2) {
             camera2?.setLinearZoom(clamped)
             zoomRatio = camera2?.zoomRatio() ?: zoomRatio
@@ -726,6 +782,18 @@ class SessionService : LifecycleService() {
     }
 
     fun setZoomRatio(ratio: Float) {
+        if (usbId.isNotEmpty() && active == null) {
+            val (low, high) = usb.zoomRange()
+            val next = ratio.coerceIn(low, high)
+            usb.setZoomRatio(next)
+            minZoom = low
+            maxZoom = high
+            zoomRatio = next
+            linearZoom = if (high <= low) 0f else (next - low) / (high - low)
+            rememberZoom(next)
+            publish()
+            return
+        }
         if (usingCamera2) {
             camera2?.setZoomRatio(ratio)
             zoomRatio = camera2?.zoomRatio() ?: ratio
@@ -757,6 +825,10 @@ class SessionService : LifecycleService() {
     /** The service is the only writer. A reopen does not store 1 over the saved ratio. */
     private fun rememberZoom(ratio: Float) {
         if (!ratio.isFinite() || ratio <= 0f) return
+        if (usbId.isNotEmpty()) {
+            SettingsStore(this).putZoomForCamera(usbId, ratio)
+            return
+        }
         requestedZoom = ratio
         val store = SettingsStore(this)
         if (directId.isNotEmpty() && active == null) {
@@ -873,7 +945,8 @@ class SessionService : LifecycleService() {
 
     fun snapshot(): SessionSnapshot {
         val info = active
-        val direct = directId.isNotEmpty() && info == null
+        val direct = directId.isNotEmpty() && info == null && usbId.isEmpty()
+        val onUsb = usbId.isNotEmpty() && info == null
         val front = if (direct) directFront else info != null && facingOf(info) == CameraSelector.LENS_FACING_FRONT
         val intrinsic = if (direct) directIntrinsic else info?.intrinsicZoomRatio ?: 1f
         val frame = displayedFrame()
@@ -896,16 +969,26 @@ class SessionService : LifecycleService() {
             cameraBlocked = cameraBlocked,
             cameraFault = if (cameraBlocked) cameraFault else null,
             showingTake = takeLive,
-            activeId = if (direct) directId else info?.let { cameraId(it) } ?: "",
+            activeId = when {
+                onUsb -> usbId
+                direct -> directId
+                else -> info?.let { cameraId(it) } ?: ""
+            },
             openableIds = openable,
             described = if (infos == null) emptyList() else describedLenses(infos, openable),
             directPreview = direct && !takeLive && !openingTake && !recording,
             directEpoch = directEpoch,
+            usbCameras = usbListed,
+            usbPreview = onUsb && !takeLive && !openingTake && !recording,
         )
     }
 
     private fun displayedFrame(): Pair<Int, Int> {
         val recorded = takeSize
+        if (usbId.isNotEmpty() && active == null && !takeLive && !openingTake) {
+            val frame = usbFrame
+            if (frame != null && frame.width > 0 && frame.height > 0) return frame.width to frame.height
+        }
         if (directId.isNotEmpty() && active == null && !takeLive && !openingTake) {
             val frame = directFrame
             if (frame != null && frame.width > 0 && frame.height > 0) return frame.width to frame.height
@@ -956,6 +1039,21 @@ class SessionService : LifecycleService() {
         partEnd = null
         recordAudio = false
         takeSize = null
+        if (usbId.isNotEmpty()) {
+            active = null
+            camera = null
+            previewUse = null
+            usb.stopStream()
+            phase = if (usbFrame != null && !cameraBlocked) Phase.Preview else Phase.Idle
+            directEpoch += 1
+            updateForegroundType()
+            publish()
+            updateNotification()
+            val exit = exitListener
+            exitListener = null
+            exit?.invoke()
+            return
+        }
         if (directId.isNotEmpty()) {
             active = null
             camera = null
@@ -1096,11 +1194,15 @@ class SessionService : LifecycleService() {
             }
 
             override fun onFailed() {
-                mainExecutor().execute { failOpen() }
+                mainExecutor().execute {
+                    if (usbId.isNotEmpty()) return@execute
+                    failOpen()
+                }
             }
 
             override fun onDisconnected() {
                 mainExecutor().execute {
+                    if (usbId.isNotEmpty()) return@execute
                     if (phase == Phase.Recording || phase == Phase.Paused) {
                         message = S("The camera was lost. The recording was saved.")
                         stopRecording()
@@ -1185,7 +1287,7 @@ class SessionService : LifecycleService() {
             customMbps = store.videoBitrateMbps,
             rateControl = store.rateControl,
             audioKbps = store.audioBitrateKbps,
-            mic = recordAudio,
+            mic = if (current.usbAudio) false else recordAudio,
             base = store.fileBase,
             splitGb = store.splitGigabytes,
             latitude = if (store.gpsInVideo) fix?.first ?: current.latitude else null,
@@ -1462,7 +1564,7 @@ class SessionService : LifecycleService() {
     }
 
     private fun onCameraState(state: CameraState) {
-        if (switching || phase == Phase.Finalizing) return
+        if (switching || usbId.isNotEmpty() || phase == Phase.Finalizing) return
         if (phase != Phase.Recording && phase != Phase.Paused) {
             val code = state.error?.code
             if (code != null) {
@@ -1827,11 +1929,15 @@ class SessionService : LifecycleService() {
             }
 
             override fun onFailed() {
-                mainExecutor().execute { failOpen() }
+                mainExecutor().execute {
+                    if (usbId.isNotEmpty()) return@execute
+                    failOpen()
+                }
             }
 
             override fun onDisconnected() {
                 mainExecutor().execute {
+                    if (usbId.isNotEmpty()) return@execute
                     if (phase == Phase.Recording || phase == Phase.Paused) {
                         message = S("The camera was lost. The recording was saved.")
                         stopRecording()
@@ -2369,6 +2475,359 @@ class SessionService : LifecycleService() {
         } catch (_: Exception) {
             false
         }
+    }
+
+    fun applyCameraSettings() {
+        if (!SettingsStore(this).advancedCameras && usbId.isNotEmpty()) leaveUsbToBack(removed = false)
+        else publish()
+    }
+
+    fun attachUsbPreview(surface: Surface?, width: Int, height: Int) {
+        val recording = takeLive || openingTake ||
+            phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing
+        if (usbId.isEmpty() || recording) return
+        if (surface == null) {
+            usb.stopStream()
+            releaseFan()
+            return
+        }
+        val mode = usbMode ?: return
+        val size = usbFrame ?: return
+        if (width < 2 || height < 2) return
+        val draw = fan
+        if (draw != null) {
+            draw.attachPreview(PreviewSink(surface, width, height))
+            draw.setTurns(0, 0)
+            if (!usb.sawFrame) startUsbPreview(draw, surface, width, height, mode, size)
+            return
+        }
+        startUsbPreview(null, surface, width, height, mode, size)
+    }
+
+    private val usbPoll = object : Runnable {
+        override fun run() {
+            refreshUsbDevices()
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    private val usbStall = object : Runnable {
+        override fun run() {
+            if (usbId.isEmpty()) return
+            val now = SystemClock.elapsedRealtime()
+            if (usb.sawFrame && now - usb.lastFrameMs > 2_000L) {
+                leaveUsbToBack(removed = true)
+                return
+            }
+            if (!usb.sawFrame && usbStreamStartedMs != 0L && now - usbStreamStartedMs > 4_000L) {
+                leaveUsbToBack(removed = true)
+                return
+            }
+            handler.postDelayed(this, 500)
+        }
+    }
+
+    private fun refreshUsbDevices() {
+        if (!SettingsStore(this).advancedCameras && usbId.isNotEmpty()) {
+            leaveUsbToBack(removed = false)
+            return
+        }
+        val listed = try {
+            listedUsbCameras(this)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val gone = usbId.isNotEmpty() && listed.none { it.id == usbId }
+        val changed = listed != usbListed
+        usbListed = listed
+        if (gone) {
+            leaveUsbToBack(removed = true)
+            return
+        }
+        if (changed) publish()
+    }
+
+    private fun enterUsb(id: String, breakSpan: Boolean) {
+        if (!SettingsStore(this).advancedCameras) return
+        if (!usbPermissionGranted(this, id)) return
+        val same = usbId == id && active == null && usbMode != null
+        val recording = phase == Phase.Recording || phase == Phase.Paused || takeLive || openingTake
+        if (recording && !breakSpan && !same) return
+        if (same) {
+            publish()
+            return
+        }
+        if (!usb.open(id)) {
+            message = S("The camera could not be opened.")
+            publish()
+            return
+        }
+        val mode = chooseUsbMode(usb.modes(), SettingsStore(this).qualityCap)
+        if (mode == null) {
+            usb.close()
+            message = S("The camera could not be opened.")
+            publish()
+            return
+        }
+        usbId = id
+        usbMode = mode
+        usbFrame = FrameSize(mode.width, mode.height)
+        generation += 1
+        switching = true
+        try {
+            leaveDirect()
+            try {
+                provider?.unbindAll()
+            } catch (_: Exception) {
+            }
+            camera = null
+            previewUse = null
+            releaseCamera2()
+            usingCamera2 = false
+            active = null
+        } finally {
+            switching = false
+        }
+        val range = usb.zoomRange()
+        minZoom = range.first
+        maxZoom = range.second
+        val stored = SettingsStore(this).zoomForCamera(id).coerceIn(minZoom, maxZoom)
+        zoomRatio = stored
+        linearZoom = if (maxZoom <= minZoom) 0f else (zoomRatio - minZoom) / (maxZoom - minZoom)
+        usb.setZoomRatio(zoomRatio)
+        sensorOrientation = displayDegrees(rotation)
+        sensorKnown = true
+        directEpoch += 1
+        val layout = usb.audioLayout()
+        if (layout == null && SettingsStore(this).recordAudio && hasMic()) {
+            message = S("The phone microphone is being used.")
+        } else if (layout == null) {
+            message = S("The USB camera has no audio.")
+        }
+        if (recording) {
+            switchUsbRecording(FrameSize(mode.width, mode.height))
+            return
+        }
+        generation += 1
+        releaseFan()
+        phase = Phase.Preview
+        publish()
+    }
+
+    private fun switchUsbRecording(size: FrameSize) {
+        partEnd = TakeEnd.Switch
+        val spec = specForUsb(size)
+        val changed = audioFormatChanged(
+            take?.audioRate() ?: Chirp.SAMPLE_RATE,
+            take?.audioChannelCount() ?: 1,
+            spec.pcmRate,
+            spec.pcmChannels,
+        )
+        if (sameRecordingSize(takeSize, size) && !changed) {
+            take?.useExternalPcm(spec.usbAudio)
+            take?.markSettings(spec)
+            take?.beginReopen()
+            publish()
+            reopenUsb(size)
+            return
+        }
+        take?.beginReopen()
+        take?.rollForSize(spec)
+        takeSize = size
+        publish()
+        reopenUsb(size)
+    }
+
+    private fun reopenUsb(size: FrameSize) {
+        releaseTakeCamera()
+        openUsbRecording(size)
+    }
+
+    private fun openUsbRecording(size: FrameSize) {
+        val draw = fan
+        val mode = usbMode
+        if (draw == null || mode == null) {
+            if (takeLive) leaveUsbToBack(removed = false) else failOpen()
+            return
+        }
+        sensorOrientation = displayDegrees(rotation)
+        sensorKnown = true
+        startDisplayDegrees = displayDegrees(rotation)
+        usb.onPcm = { frame -> take?.offerExternalPcm(frame) }
+        if (!usb.start(mode, draw)) {
+            if (takeLive) leaveUsbToBack(removed = false) else failOpen()
+            return
+        }
+        armUsbStall()
+        if (takeLive || openingTake && take != null) {
+            take?.endReopen()
+            publish()
+            return
+        }
+        io.execute {
+            val started = startMuxUsb(size)
+            mainExecutor().execute {
+                if (phase == Phase.Finalizing || !openingTake) {
+                    val orphan = take
+                    take = null
+                    orphan?.abort()
+                    return@execute
+                }
+                if (!started) {
+                    failOpen()
+                    return@execute
+                }
+                takeLive = true
+                openingTake = false
+                phase = Phase.Recording
+                beginMark(SystemClock.elapsedRealtime())
+                take?.noteMark(markOffsetMs)
+                handler.removeCallbacks(storageTick)
+                handler.postDelayed(storageTick, 5_000)
+                publish()
+                updateNotification()
+            }
+        }
+    }
+
+    private fun startMuxUsb(size: FrameSize): Boolean {
+        val draw = fan ?: return false
+        val store = SettingsStore(this)
+        sensorKnown = true
+        sensorOrientation = displayDegrees(rotation)
+        startDisplayDegrees = sensorOrientation
+        draw.setTurns(0, 0)
+        val spec = specForUsb(size)
+        val recorder = TakeRecorder(
+            this,
+            onPaddingEncoder = { name -> SettingsStore(this).rememberPadding(name) },
+            onPartUri = { uri -> SettingsStore(this).rememberOpenPart(uri) },
+            onNextSpec = { current -> freshSpec(current) },
+            endOfTake = { partEnd },
+        )
+        store.takeInterrupted = true
+        val ok = recorder.start(draw, spec)
+        if (!ok) {
+            recorder.abort()
+            return false
+        }
+        take = recorder
+        takeFps = spec.fps
+        takeSize = size
+        return true
+    }
+
+    private fun specForUsb(size: FrameSize): TakeSpec {
+        val store = SettingsStore(this)
+        val layout = usb.audioLayout()
+        val name = usbListed.firstOrNull { it.id == usbId }?.productName?.trim().orEmpty()
+        val lens = if (name.isEmpty()) "USB camera" else name
+        val zone = java.util.TimeZone.getDefault()
+        val local = takeWallMs + zone.getOffset(takeWallMs)
+        val startOfDayUs = (local % (24L * 60L * 60L * 1000L)) * 1000L
+        return TakeSpec(
+            size = size,
+            fps = usbMode?.fps ?: 30,
+            rotationDegrees = 0,
+            codec = store.videoCodec,
+            bitrateMode = store.videoBitrateMode,
+            customMbps = store.videoBitrateMbps,
+            rateControl = store.rateControl,
+            audioKbps = store.audioBitrateKbps,
+            mic = recordAudio && layout == null,
+            base = store.fileBase,
+            stamp = takeStamp,
+            splitGb = store.splitGigabytes,
+            latitude = takeFix?.first,
+            longitude = takeFix?.second,
+            lens = lens,
+            wallMs = takeWallMs,
+            startOfDayUs = startOfDayUs,
+            paddingEncoders = store.paddingEncoders(),
+            pcmRate = layout?.sampleRate ?: Chirp.SAMPLE_RATE,
+            pcmChannels = layout?.channels ?: 1,
+            usbAudio = layout != null,
+        )
+    }
+
+    private fun startUsbPreview(
+        existing: FrameFan?,
+        surface: Surface,
+        width: Int,
+        height: Int,
+        mode: UsbMode,
+        size: FrameSize,
+    ) {
+        generation += 1
+        val draw = existing ?: FrameFan().also {
+            if (!it.start()) return
+            fan = it
+        }
+        if (existing == null) fan = draw
+        draw.attachPreview(PreviewSink(surface, width, height))
+        draw.setTurns(0, 0)
+        usb.onPcm = null
+        if (!usb.start(mode, draw)) {
+            message = S("The camera could not be opened.")
+            publish()
+            return
+        }
+        armUsbStall()
+        phase = Phase.Preview
+        usbFrame = size
+        publish()
+    }
+
+    private fun armUsbStall() {
+        usbStreamStartedMs = SystemClock.elapsedRealtime()
+        handler.removeCallbacks(usbStall)
+        handler.postDelayed(usbStall, 500)
+    }
+
+    private fun closeUsb(keepFan: Boolean) {
+        usb.onPcm = null
+        usb.stopStream()
+        usb.close()
+        usbId = ""
+        usbMode = null
+        usbFrame = null
+        handler.removeCallbacks(usbStall)
+        if (!keepFan && !takeLive && !openingTake) releaseFan()
+    }
+
+    private fun leaveUsbToBack(removed: Boolean) {
+        if (usbId.isEmpty()) return
+        val recording = takeLive || openingTake ||
+            phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing
+        closeUsb(keepFan = recording)
+        if (removed) message = S("The camera was removed.")
+        val back = defaultBack()
+        if (back == null) {
+            if (!recording) phase = Phase.Idle
+            publish()
+            return
+        }
+        if (!recording) {
+            active = back
+            phase = Phase.Preview
+            publish()
+            val surface = pendingSurface
+            if (surface != null && provider != null) {
+                val preview = buildPreview().also { previewUse = it }
+                preview.setSurfaceProvider(surface)
+                preview.setTargetRotation(rotation)
+                bind(back, withVideo = false)
+            }
+            return
+        }
+        active = null
+        applySelection(back)
+    }
+
+    private fun defaultBack(): CameraInfo? {
+        val infos = provider?.availableCameraInfos ?: return null
+        val backs = infos.filter { facingOf(it) == CameraSelector.LENS_FACING_BACK }
+        return backs.minByOrNull { abs(it.intrinsicZoomRatio - 1f) } ?: infos.firstOrNull()
     }
 
     companion object {

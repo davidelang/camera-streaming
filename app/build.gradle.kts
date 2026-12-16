@@ -129,7 +129,7 @@ val i18nLocales = listOf(
 // versionCode policy (orchestration-example android-gradle kit): app/versionCode.txt is the
 // base; store versionCode = base*10 + digit (0 Play AAB, 1 armeabi-v7a, 2 arm64-v8a,
 // 3 x86_64, 4-9 reserved). ./build_app --play sets the base from Play and commits it.
-// The native code is CameraX's prebuilt JNI libraries; 32-bit x86 has no digit and is dropped.
+// libusb and libuvc are built from source in this app for these ABIs. 32-bit x86 has no digit and is dropped.
 val versionCodeText = try {
     file("versionCode.txt").readText()
 } catch (_: Exception) {
@@ -152,8 +152,11 @@ android {
         minSdk = 23
         targetSdk = 36
         versionCode = versionBase * 10          // digit 0: the Play AAB
-        if (buildingBundle) {
-            ndk { abiFilters += abiDigit.keys }
+        ndk { abiFilters += abiDigit.keys }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_static")
+            }
         }
         val described = providers.exec {
             workingDir = rootProject.projectDir
@@ -223,6 +226,11 @@ android {
     sourceSets {
         getByName("main") {
             assets.srcDir(rootProject.file("docs/user-manual"))
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
         }
     }
 }

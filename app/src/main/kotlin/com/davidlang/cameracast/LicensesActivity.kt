@@ -18,8 +18,14 @@ class LicensesActivity : AppCompatActivity() {
             setNavigationOnClickListener { finish() }
         }
         val license = assets.open("apache-2.0.txt").bufferedReader().use { it.readText() }
+        val libusb = assets.open("libusb-lgpl-2.1.txt").bufferedReader().use { it.readText() }
+        val libuvc = assets.open("libuvc-bsd.txt").bufferedReader().use { it.readText() }
         findViewById<TextView>(R.id.body).text = S(
             "CameraX and AndroidX are under the Apache License, Version 2.0.",
-        ) + "\n\n" + license
+        ) + "\n\n" + license + "\n\n" + S(
+            "libusb is under the GNU Lesser General Public License, version 2.1.",
+        ) + "\n\n" + libusb + "\n\n" + S(
+            "libuvc is under the BSD license.",
+        ) + "\n\n" + libuvc
     }
 }

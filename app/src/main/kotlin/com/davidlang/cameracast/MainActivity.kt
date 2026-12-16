@@ -3,8 +3,12 @@ package com.davidlang.cameracast
 import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.ActivityNotFoundException
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.content.ServiceConnection
@@ -13,6 +17,7 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraManager
+import android.hardware.usb.UsbManager
 import android.hardware.display.DisplayManager
 import android.location.Location
 import android.location.LocationListener
@@ -173,6 +178,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        ContextCompat.registerReceiver(
+            this,
+            usbPermissionReceiver,
+            IntentFilter(USB_PERMISSION),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         app().addVisibilityListener(appVisibility)
         val preview = findViewById<PreviewView>(R.id.preview)
         preview.scaleType = PreviewView.ScaleType.FIT_CENTER
@@ -243,6 +254,7 @@ class MainActivity : AppCompatActivity() {
         fitPhonePreview()
         val overlay = findViewById<View>(R.id.overlay)
         if (overlay != null && overlay.visibility == View.VISIBLE) scheduleHide()
+        service?.applyCameraSettings()
         service?.updateRotation(displayRotation())
         refreshOutput()
         if (presentation != null) startPump()
@@ -281,6 +293,10 @@ class MainActivity : AppCompatActivity() {
         displayManager().unregisterDisplayListener(displayListener)
         mediaRouter().removeCallback(routeCallback)
         app().removeVisibilityListener(appVisibility)
+        try {
+            unregisterReceiver(usbPermissionReceiver)
+        } catch (_: Exception) {
+        }
         if (isFinishing && !sessionStaysUp(currentPhase(), facts)) {
             stopService(Intent(this, SessionService::class.java))
         }
@@ -431,6 +447,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun lensCirclesAllowed(snapshot: SessionSnapshot): Boolean {
+        if (isUsbCameraId(snapshot.activeId)) return false
         if (!store.advancedCameras) return true
         if (!store.rearLensesAsOne) return false
         return !snapshot.activeFront
@@ -461,7 +478,20 @@ class MainActivity : AppCompatActivity() {
         } else {
             reported.map { it.id }.filter { it.isNotEmpty() }.toSet()
         }
-        return shownCameras(entries, bindable)
+        val shown = shownCameras(entries, bindable)
+        if (!store.advancedCameras) return shown
+        val usb = snapshot.usbCameras.map { camera ->
+            PickerEntry(
+                camera.id,
+                front = false,
+                intrinsic = 1f,
+                focalMm = null,
+                rearKind = null,
+                grouped = false,
+                externalName = camera.productName,
+            )
+        }
+        return shown + usb
     }
 
     private fun onAdvancedCameraButton(snapshot: SessionSnapshot) {
@@ -473,7 +503,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val id = tap.nextId ?: return
-        service?.selectCamera(id, breakSpan = true)
+        pickCamera(id)
     }
 
     private fun showCameraList(entries: List<PickerEntry>) {
@@ -483,10 +513,52 @@ class MainActivity : AppCompatActivity() {
             .setTitle(S("Cameras"))
             .setItems(labels) { _, which ->
                 val id = entries.getOrNull(which)?.id ?: return@setItems
-                service?.selectCamera(id, breakSpan = true)
+                pickCamera(id)
                 bumpOverlay()
             }
             .show()
+    }
+
+    private fun pickCamera(id: String) {
+        if (!isUsbCameraId(id)) {
+            service?.selectCamera(id, breakSpan = true)
+            return
+        }
+        if (!store.advancedCameras) return
+        if (usbPermissionGranted(this, id)) {
+            service?.selectCamera(id, breakSpan = true)
+            return
+        }
+        val manager = getSystemService(UsbManager::class.java) ?: return
+        val device = manager.deviceList.values.firstOrNull { it.deviceName == usbDeviceName(id) } ?: return
+        pendingUsbId = id
+        val flags = if (Build.VERSION.SDK_INT >= 31) {
+            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val pending = PendingIntent.getBroadcast(
+            this,
+            0,
+            Intent(USB_PERMISSION).setPackage(packageName),
+            flags,
+        )
+        manager.requestPermission(device, pending)
+    }
+
+    private var pendingUsbId: String? = null
+
+    private val usbPermissionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != USB_PERMISSION) return
+            val id = pendingUsbId
+            pendingUsbId = null
+            val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+            if (!granted || id == null) return
+            if (!store.advancedCameras) return
+            service?.selectCamera(id, breakSpan = true)
+            bumpOverlay()
+        }
     }
 
     private fun dismissCameraDialog() {
@@ -1156,7 +1228,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun syncDirectPreview(snapshot: SessionSnapshot) {
         val view = findViewById<TextureView>(R.id.direct_preview) ?: return
-        if (!snapshot.directPreview) {
+        if (!snapshot.directPreview && !snapshot.usbPreview) {
             if (view.visibility != View.GONE) view.visibility = View.GONE
             return
         }
@@ -1199,7 +1271,8 @@ class MainActivity : AppCompatActivity() {
         directW = w
         directH = h
         directEpoch = snapshot.directEpoch
-        service?.attachDirectPreview(surface, w, h)
+        if (snapshot.usbPreview) service?.attachUsbPreview(surface, w, h)
+        else service?.attachDirectPreview(surface, w, h)
         if (previous != null && previous !== surface) previous.release()
     }
 
@@ -1209,7 +1282,7 @@ class MainActivity : AppCompatActivity() {
                 service?.attachPhoneSink(null)
                 takeSurface?.release()
                 takeSurface = null
-                if (!snapshot.directPreview) attachPreview()
+                if (!snapshot.directPreview && !snapshot.usbPreview) attachPreview()
             }
             return
         }
@@ -1541,9 +1614,11 @@ class MainActivity : AppCompatActivity() {
         }
         lastPumpNs = frameTime
         val preview = findViewById<PreviewView>(R.id.preview)
-        val streaming = preview?.previewStreamState?.value == PreviewView.StreamState.STREAMING
+        val directView = findViewById<TextureView>(R.id.direct_preview)
+        val streaming = preview?.previewStreamState?.value == PreviewView.StreamState.STREAMING ||
+            directView?.visibility == View.VISIBLE
         val bitmap = try {
-            preview?.bitmap
+            if (directView?.visibility == View.VISIBLE) directView.bitmap else preview?.bitmap
         } catch (_: Exception) {
             null
         }

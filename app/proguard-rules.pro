@@ -1,4 +1,5 @@
-# Release review: no keep rule. R8 sees every name this app uses.
+# Release review: one keep rule. R8 sees every Kotlin name this app uses.
+# UsbNative is the exception: libcameracastusb.so looks the class up by name.
 #
 # Manifest android:name entries are CameraCastApp, MainActivity, ManualActivity,
 # HelpActivity, AboutActivity, LicensesActivity, SettingsActivity, and SessionService.
@@ -15,7 +16,9 @@
 # OnItemClickListener, Runnable): the kept component constructs them, and they override
 # the framework.
 # ManualActivity opens the asset manual.md with a string literal. LicensesActivity opens
-# apache-2.0.txt the same way. Resource shrinking does not remove assets.
+# apache-2.0.txt, libusb-lgpl-2.1.txt, and libuvc-bsd.txt the same way. Resource shrinking does not remove assets.
+# UsbNative is called by name from libcameracastusb.so.
+-keep class com.davidlang.cameracast.UsbNative { native <methods>; }
 # SettingsStore uses SharedPreferences keys written next to the reads. S() reads a
 # generated sentence id and formats the English sentence when no context is installed.
 # It does not look up a class.

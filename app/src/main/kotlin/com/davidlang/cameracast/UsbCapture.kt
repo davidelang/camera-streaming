@@ -1,0 +1,242 @@
+package com.davidlang.cameracast
+
+import android.content.Context
+import android.hardware.usb.UsbDeviceConnection
+import android.hardware.usb.UsbManager
+import android.os.SystemClock
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+data class UsbCameraChoice(val id: String, val productName: String)
+
+fun listedUsbCameras(context: Context): List<UsbCameraChoice> {
+    if (!UsbNative.available()) return emptyList()
+    val manager = context.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return emptyList()
+    val out = ArrayList<UsbCameraChoice>()
+    for (device in manager.deviceList.values) {
+        val classes = IntArray(device.interfaceCount) { device.getInterface(it).interfaceClass }
+        if (!usbVideoClass(device.deviceClass, classes)) continue
+        val name = device.productName?.trim().orEmpty()
+        out.add(UsbCameraChoice(usbCameraId(device.deviceName), name))
+    }
+    return out.sortedBy { it.id }
+}
+
+fun usbPermissionGranted(context: Context, id: String): Boolean {
+    if (!isUsbCameraId(id)) return false
+    val manager = context.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return false
+    val name = usbDeviceName(id)
+    val device = manager.deviceList.values.firstOrNull { it.deviceName == name } ?: return false
+    return manager.hasPermission(device)
+}
+
+/**
+ * One USB video device. Frames are drawn on the fan the recorder already uses.
+ * Audio is the packet layout when the stream opens.
+ */
+class UsbCapture(private val context: Context) {
+    private var connection: UsbDeviceConnection? = null
+    private var mode: UsbMode? = null
+    private var layout: UsbAudioLayout? = null
+    private var thread: Thread? = null
+    @Volatile private var running = false
+    @Volatile var lastFrameMs: Long = 0L
+    @Volatile var sawFrame: Boolean = false
+    private var zoomMin = 0
+    private var zoomMax = 0
+    private var pcmPending = ShortArray(0)
+    @Volatile var onPcm: ((ShortArray) -> Unit)? = null
+
+    fun open(id: String): Boolean {
+        if (!UsbNative.available() || !isUsbCameraId(id)) return false
+        close()
+        val manager = context.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return false
+        val device = manager.deviceList.values.firstOrNull { it.deviceName == usbDeviceName(id) } ?: return false
+        if (!manager.hasPermission(device)) return false
+        val opened = manager.openDevice(device) ?: return false
+        val ok = try {
+            UsbNative.open(opened.fileDescriptor)
+        } catch (_: Exception) {
+            false
+        }
+        if (!ok) {
+            opened.close()
+            return false
+        }
+        connection = opened
+        zoomMin = UsbNative.zoomMin()
+        zoomMax = UsbNative.zoomMax()
+        layout = if (try {
+                UsbNative.audioOpen()
+            } catch (_: Exception) {
+                false
+            }
+        ) {
+            usbAudioLayout(
+                UsbNative.audioChannels(),
+                UsbNative.audioRate(),
+                UsbNative.audioPacketBytes(),
+                UsbNative.audioIntervalUs(),
+            )
+        } else {
+            null
+        }
+        return true
+    }
+
+    fun modes(): List<UsbMode> {
+        if (connection == null) return emptyList()
+        return try {
+            usbModesFromNative(UsbNative.modes())
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun audioLayout(): UsbAudioLayout? = layout
+
+    /** 1x when the camera has no zoom control. Otherwise its own range. */
+    fun zoomRange(): Pair<Float, Float> {
+        if (zoomMin <= 0 || zoomMax <= zoomMin) return 1f to 1f
+        return 1f to (zoomMax.toFloat() / zoomMin.toFloat())
+    }
+
+    fun setLinearZoom(linear: Float) {
+        if (zoomMax <= zoomMin) return
+        val clamped = linear.coerceIn(0f, 1f)
+        val value = zoomMin + ((zoomMax - zoomMin) * clamped).toInt()
+        try {
+            UsbNative.setZoom(value)
+        } catch (_: Exception) {
+        }
+    }
+
+    fun setZoomRatio(ratio: Float) {
+        val (low, high) = zoomRange()
+        if (high <= low) return
+        val linear = ((ratio - low) / (high - low)).coerceIn(0f, 1f)
+        setLinearZoom(linear)
+    }
+
+    fun start(chosen: UsbMode, fan: FrameFan): Boolean {
+        stopStream()
+        if (connection == null) return false
+        val pixel = if (chosen.pixel == UsbPixel.Yuyv) USB_PIXEL_YUYV else USB_PIXEL_MJPEG
+        val started = try {
+            UsbNative.start(pixel, chosen.width, chosen.height, chosen.fps)
+        } catch (_: Exception) {
+            false
+        }
+        if (!started) return false
+        mode = chosen
+        sawFrame = false
+        lastFrameMs = 0L
+        pcmPending = ShortArray(0)
+        running = true
+        val worker = Thread({ pump(chosen, fan) }, "CameraCastUsb")
+        thread = worker
+        worker.start()
+        return true
+    }
+
+    fun stopStream() {
+        running = false
+        val worker = thread
+        thread = null
+        if (worker != null && Thread.currentThread() !== worker) {
+            try {
+                worker.join(500)
+            } catch (_: Exception) {
+            }
+        }
+        if (connection != null) {
+            try {
+                UsbNative.stop()
+            } catch (_: Exception) {
+            }
+        }
+        mode = null
+    }
+
+    fun close() {
+        stopStream()
+        layout = null
+        zoomMin = 0
+        zoomMax = 0
+        pcmPending = ShortArray(0)
+        if (UsbNative.available()) {
+            try {
+                UsbNative.close()
+            } catch (_: Exception) {
+            }
+        }
+        try {
+            connection?.close()
+        } catch (_: Exception) {
+        }
+        connection = null
+    }
+
+    private fun pump(chosen: UsbMode, fan: FrameFan) {
+        var video = ByteArray(256 * 1024)
+        var audio = ByteArray(16 * 1024)
+        while (running) {
+            val n = try {
+                UsbNative.takeFrame(video)
+            } catch (_: Exception) {
+                0
+            }
+            if (n < 0) {
+                video = ByteArray(-n)
+                continue
+            }
+            if (n > 0) {
+                val kind = try {
+                    UsbNative.frameKind()
+                } catch (_: Exception) {
+                    USB_PIXEL_MJPEG
+                }
+                val bitmap = decodeUsbBitmap(chosen, kind, video, n)
+                if (bitmap != null) {
+                    fan.drawBitmap(bitmap)
+                    lastFrameMs = SystemClock.elapsedRealtime()
+                    sawFrame = true
+                }
+            }
+            val layout = this.layout
+            if (layout != null) {
+                val audioN = try {
+                    UsbNative.takeAudio(audio)
+                } catch (_: Exception) {
+                    0
+                }
+                if (audioN > 0) pushPcm(audio, audioN, layout.channels)
+            }
+            if (n == 0) {
+                try {
+                    Thread.sleep(4)
+                } catch (_: Exception) {
+                    return
+                }
+            }
+        }
+    }
+
+    private fun pushPcm(bytes: ByteArray, length: Int, channels: Int) {
+        val samples = length / 2
+        if (samples <= 0) return
+        val fresh = ShortArray(samples)
+        ByteBuffer.wrap(bytes, 0, samples * 2).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(fresh)
+        val combined = ShortArray(pcmPending.size + fresh.size)
+        pcmPending.copyInto(combined)
+        fresh.copyInto(combined, pcmPending.size)
+        val frame = 1024 * channels.coerceAtLeast(1)
+        var offset = 0
+        val sink = onPcm
+        while (offset + frame <= combined.size) {
+            sink?.invoke(combined.copyOfRange(offset, offset + frame))
+            offset += frame
+        }
+        pcmPending = if (offset == 0) combined else combined.copyOfRange(offset, combined.size)
+    }
+}

@@ -334,6 +334,7 @@ class SettingsActivity : AppCompatActivity() {
             prefs.advancedCameras = checked
             if (advanced.isChecked != prefs.advancedCameras) advanced.isChecked = prefs.advancedCameras
             showAdvanced(prefs.advancedCameras)
+            service?.applyCameraSettings()
         }
         rear.setOnCheckedChangeListener { _, checked ->
             val prefs = SettingsStore(this)
