@@ -244,21 +244,32 @@ class UsbCapture(private val context: Context) {
             }
             if (n < 0) {
                 video = ByteArray(-n)
-                continue
-            }
-            if (n > 0) {
+            } else if (n > 0) {
                 lastFrameMs = SystemClock.elapsedRealtime()
                 sawFrame = true
                 if (thermalMode) deliverThermal(chosen, video, n, fan) else deliverPlain(chosen, video, n, fan)
             }
             val layout = this.layout
-            if (passPicture && layout != null) {
-                val audioN = try {
-                    UsbNative.takeAudio(audio)
-                } catch (_: Exception) {
-                    0
+            if (layout != null) {
+                if (passPicture) {
+                    val audioN = try {
+                        UsbNative.takeAudio(audio)
+                    } catch (_: Exception) {
+                        0
+                    }
+                    if (audioN > 0) pushPcm(audio, audioN, layout.channels)
+                } else {
+                    // The native buffer drops audio past 256KB. Read the discarded span out
+                    // so the first kept picture is not paired with it.
+                    while (running) {
+                        val audioN = try {
+                            UsbNative.takeAudio(audio)
+                        } catch (_: Exception) {
+                            0
+                        }
+                        if (audioN <= 0 || audioN < audio.size) break
+                    }
                 }
-                if (audioN > 0) pushPcm(audio, audioN, layout.channels)
             }
             if (n == 0) {
                 try {

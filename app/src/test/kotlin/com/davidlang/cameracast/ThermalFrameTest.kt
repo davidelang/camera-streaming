@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ThermalFrameTest {
+    /** Same list as UsbModeTest, including the YUYV 256×192 and 256×384 pair. */
     private val captureStick = listOf(
         UsbMode(UsbPixel.Mjpeg, 1920, 1080, 30),
         UsbMode(UsbPixel.Mjpeg, 1920, 1080, 15),
@@ -14,6 +15,8 @@ class ThermalFrameTest {
         UsbMode(UsbPixel.Mjpeg, 640, 480, 30),
         UsbMode(UsbPixel.Yuyv, 1920, 1080, 5),
         UsbMode(UsbPixel.Yuyv, 640, 480, 30),
+        UsbMode(UsbPixel.Yuyv, 256, 192, 25),
+        UsbMode(UsbPixel.Yuyv, 256, 384, 25),
     )
 
     /** 0bda:5840's pair: picture 256x192 under a 256x384 tall mode. */
@@ -64,9 +67,12 @@ class ThermalFrameTest {
         assertTrue(isThermalModes(doubledHeight))
         assertEquals(tall, thermalTallMode(doubledHeight))
         assertEquals(tall, usbOpenMode(doubledHeight, FrameSize(1280, 720)))
+        assertTrue(captureStick.contains(UsbMode(UsbPixel.Yuyv, 256, 192, 25)))
+        assertTrue(captureStick.contains(UsbMode(UsbPixel.Yuyv, 256, 384, 25)))
         assertFalse(isThermalModes(captureStick))
         assertNull(thermalTallMode(captureStick))
         assertEquals(UsbMode(UsbPixel.Mjpeg, 1920, 1080, 30), usbOpenMode(captureStick, null))
+        assertEquals(UsbMode(UsbPixel.Mjpeg, 1920, 1080, 30), usbOpenMode(captureStick, FrameSize(1920, 1080)))
         assertEquals(3_300L, thermalWarmupMs(0x0bda, 0x5840))
         assertEquals(0L, thermalWarmupMs(0x046d, 0x0825))
     }
@@ -111,6 +117,26 @@ class ThermalFrameTest {
         assertEquals(128 to 96, centre)
         assertEquals(10 to 20, crosshairFromTap(10f / imageWidth, 20f / 192f, 256, imageWidth, 192))
         assertNull(crosshairFromTap(0.98f, 0.5f, 256, imageWidth, 192))
+    }
+
+    @Test
+    fun minAndMaxLabelsStayInsideTheNarrowBar() {
+        val pictureWidth = 256
+        val bar = thermalBarWidth(144)
+        assertEquals(72, bar)
+        val preferred = thermalLabelTextSize(bar)
+        val leftover = (bar - 32).toFloat()
+        // "30.79°" at 0.22 × the 72 px bar is wider than the space to the right of +32.
+        val wide = preferred * 3.4f
+        assertTrue(wide > leftover)
+        val available = (bar - 8).toFloat()
+        val size = fittedLabelTextSize(preferred, wide, available)
+        val fitted = wide * size / preferred
+        assertTrue(fitted <= available)
+        val x = thermalLabelX(pictureWidth, bar, fitted)
+        assertTrue(x >= pictureWidth)
+        assertTrue(x + fitted <= pictureWidth + bar - 4)
+        assertEquals(pictureWidth + 32f, thermalLabelX(pictureWidth, bar, 20f), 0.01f)
     }
 
     @Test

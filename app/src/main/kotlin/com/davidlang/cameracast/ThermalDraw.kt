@@ -12,7 +12,19 @@ fun thermalBitmap(image: ThermalImage): Bitmap {
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     val bar = thermalBarWidth(image.height)
-    paint.textSize = (bar * 0.22f).coerceIn(12f, 28f)
+    val maxLabel = celsiusLabel(image.maxC) + "°"
+    val minLabel = celsiusLabel(image.minC) + "°"
+    val available = (bar - 8).coerceAtLeast(1).toFloat()
+    var size = thermalLabelTextSize(bar)
+    var textWidth: Float
+    while (true) {
+        paint.textSize = size
+        textWidth = maxOf(paint.measureText(maxLabel), paint.measureText(minLabel)) + 3f
+        if (textWidth <= available || size <= 8f) break
+        val next = fittedLabelTextSize(size, textWidth, available)
+        if (next >= size) break
+        size = next
+    }
     paint.textAlign = Paint.Align.LEFT
     fun drawLabel(text: String, x: Float, y: Float) {
         paint.style = Paint.Style.STROKE
@@ -23,9 +35,9 @@ fun thermalBitmap(image: ThermalImage): Bitmap {
         paint.color = Color.WHITE
         canvas.drawText(text, x, y, paint)
     }
-    val scaleX = (image.pictureWidth + 32).toFloat()
-    drawLabel(celsiusLabel(image.maxC) + "°", scaleX, paint.textSize + 2f)
-    drawLabel(celsiusLabel(image.minC) + "°", scaleX, (image.height - 6).toFloat())
+    val scaleX = thermalLabelX(image.pictureWidth, bar, textWidth)
+    drawLabel(maxLabel, scaleX, paint.textSize + 2f)
+    drawLabel(minLabel, scaleX, (image.height - 6).toFloat())
     val reading = celsiusLabel(image.crossC) + "°"
     val readingW = paint.measureText(reading)
     var tx = image.crossX + 10f

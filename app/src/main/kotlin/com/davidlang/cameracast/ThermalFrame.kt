@@ -121,6 +121,32 @@ fun thermalBarWidth(pictureHeight: Int): Int {
     return fromHeight.coerceIn(72, 128)
 }
 
+/** Preferred size of the min and max labels, before they are fitted to the bar. */
+fun thermalLabelTextSize(barWidth: Int): Float =
+    (barWidth * 0.22f).coerceIn(12f, 28f)
+
+/**
+ * Shrink [preferred] so a label [measuredWidth] wide fits in [available].
+ * Width scales with the size.
+ */
+fun fittedLabelTextSize(preferred: Float, measuredWidth: Float, available: Float): Float {
+    if (measuredWidth <= available || measuredWidth <= 0f) return preferred
+    return (preferred * available / measuredWidth).coerceIn(8f, preferred)
+}
+
+/**
+ * Left edge of a min or max label. The preferred place is 32 px into the bar,
+ * beside the scale. A label that would pass the bar's right edge shifts left.
+ */
+fun thermalLabelX(pictureWidth: Int, barWidth: Int, textWidth: Float): Float {
+    val margin = 4f
+    val preferred = pictureWidth + 32f
+    val right = pictureWidth + barWidth - margin
+    val leftLimit = pictureWidth + margin
+    if (preferred + textWidth <= right) return preferred
+    return (right - textWidth).coerceAtLeast(leftLimit)
+}
+
 /** Colourised picture plus the scale bar. The height is the picture half, not the tall frame. */
 fun thermalOutputSize(modeWidth: Int, modeHeight: Int): FrameSize {
     val pictureHeight = modeHeight / 2

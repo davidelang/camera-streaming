@@ -29,16 +29,22 @@ fun usbVideoClass(deviceClass: Int, interfaceClasses: IntArray): Boolean {
 }
 
 /**
- * Tall YUYV mode whose height is twice another YUYV mode of the same width.
- * Null when the list is not a thermal camera. The capture stick has no such pair.
+ * Tall YUYV mode for a thermal camera. The picture [chooseUsbMode] would open
+ * is the short half of another YUYV mode of the same width. The capture stick
+ * lists that pair beside larger picture modes, so its list is not thermal.
  */
 fun thermalTallMode(modes: List<UsbMode>): UsbMode? {
-    val tall = modes.filter { doubleHeightYuyv(it, modes) }
+    val picture = chooseUsbMode(modes, null) ?: return null
+    if (picture.pixel != UsbPixel.Yuyv) return null
+    val tall = modes.filter { other ->
+        other !== picture &&
+            other.pixel == UsbPixel.Yuyv &&
+            other.width == picture.width &&
+            other.height == picture.height * 2
+    }
     if (tall.isEmpty()) return null
-    val largest = tall.maxOf { it.width.toLong() * it.height }
-    val sized = tall.filter { it.width.toLong() * it.height == largest }
-    val at30 = sized.filter { it.fps == 30 }
-    return if (at30.isNotEmpty()) at30.first() else sized.maxBy { it.fps }
+    val at30 = tall.filter { it.fps == 30 }
+    return if (at30.isNotEmpty()) at30.first() else tall.maxBy { it.fps }
 }
 
 fun isThermalModes(modes: List<UsbMode>): Boolean = thermalTallMode(modes) != null
