@@ -59,4 +59,24 @@ class ZoomStepTest {
         assertTrue(backW - afterW == 1 || backH - afterH == 1)
         assertTrue(backW - afterW <= 1 && backH - afterH <= 1)
     }
+
+    @Test
+    fun usbLinearRatioStepsOneFramePixel() {
+        val linear = 0.4f
+        val min = 1f
+        val max = 5f
+        val ratio = ratioFromLinearSpan(linear, min, max)
+        val beforeW = cropSide(1920, ratio)
+        val beforeH = cropSide(1080, ratio)
+        val stepped = ZoomStep.onePixel(linear, min, max, 1920, 1080, zoomIn = true, linearRatio = true)
+        val next = ratioFromLinearSpan(stepped, min, max)
+        val afterW = cropSide(1920, next)
+        val afterH = cropSide(1080, next)
+        assertTrue(stepped > linear)
+        assertTrue(beforeW - afterW == 1 || beforeH - afterH == 1)
+        assertTrue(beforeW - afterW <= 1 && beforeH - afterH <= 1)
+        assertEquals(linear, linearSpanFromRatio(ratio, min, max), 0.0001f)
+        val stayed = ZoomStep.onePixel(linear, 1f, 1f, 1920, 1080, zoomIn = true, linearRatio = true)
+        assertEquals(linear, stayed, 0f)
+    }
 }

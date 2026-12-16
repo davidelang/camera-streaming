@@ -17,8 +17,9 @@ object ZoomStep {
 
     /**
      * The smallest linear move that changes the crop by one pixel.
-     * [arrayW] and [arrayH] are the active array.
+     * [arrayW] and [arrayH] are the active array, or the USB frame when there is no array.
      * [cropWidth] is CameraX linear zoom (crop width is 1/ratio). Camera2 leaves it false and stays logarithmic.
+     * [linearRatio] is USB zoom: the ratio moves in a straight line from min to max.
      */
     fun onePixel(
         linear: Float,
@@ -28,20 +29,21 @@ object ZoomStep {
         arrayH: Int,
         zoomIn: Boolean,
         cropWidth: Boolean = false,
+        linearRatio: Boolean = false,
     ): Float {
         val current = linear.coerceIn(0f, 1f)
         if (max <= min || arrayW < 2 || arrayH < 2) return current
-        val ratio = if (cropWidth) ratioFromCropLinear(current, min, max) else ratioFromLinear(current, min, max)
+        val ratio = zoomRatio(current, min, max, cropWidth, linearRatio)
         var candidate = nearestPixelRatio(ratio, arrayW, arrayH, zoomIn)
         var guard = 0
         while (guard < 32) {
             if (zoomIn && candidate <= ratio) return current
             if (!zoomIn && candidate >= ratio) return current
-            var nextLinear = if (cropWidth) cropLinearFromRatio(candidate, min, max) else linearFromRatio(candidate, min, max)
+            var nextLinear = linearFromZoom(candidate, min, max, cropWidth, linearRatio)
             if (zoomIn && nextLinear <= current) nextLinear = java.lang.Math.nextUp(current)
             if (!zoomIn && nextLinear >= current) nextLinear = java.lang.Math.nextDown(current)
             nextLinear = nextLinear.coerceIn(0f, 1f)
-            val mapped = if (cropWidth) ratioFromCropLinear(nextLinear, min, max) else ratioFromLinear(nextLinear, min, max)
+            val mapped = zoomRatio(nextLinear, min, max, cropWidth, linearRatio)
             if (nextLinear != current && cropChanged(ratio, mapped, arrayW, arrayH, zoomIn)) return nextLinear
             val further = if (zoomIn) java.lang.Math.nextUp(candidate) else java.lang.Math.nextDown(candidate)
             val stepped = nearestPixelRatio(further, arrayW, arrayH, zoomIn)
@@ -51,6 +53,29 @@ object ZoomStep {
         }
         return current
     }
+}
+
+private fun zoomRatio(linear: Float, min: Float, max: Float, cropWidth: Boolean, linearRatio: Boolean): Float {
+    if (linearRatio) return ratioFromLinearSpan(linear, min, max)
+    return if (cropWidth) ratioFromCropLinear(linear, min, max) else ratioFromLinear(linear, min, max)
+}
+
+private fun linearFromZoom(ratio: Float, min: Float, max: Float, cropWidth: Boolean, linearRatio: Boolean): Float {
+    if (linearRatio) return linearSpanFromRatio(ratio, min, max)
+    return if (cropWidth) cropLinearFromRatio(ratio, min, max) else linearFromRatio(ratio, min, max)
+}
+
+/** USB zoom. 0 is the minimum ratio and 1 is the maximum, on a straight line. */
+internal fun ratioFromLinearSpan(linear: Float, min: Float, max: Float): Float {
+    if (max <= min) return min
+    return (min + (max - min) * linear.coerceIn(0f, 1f)).coerceIn(min, max)
+}
+
+/** Inverse of [ratioFromLinearSpan]. */
+internal fun linearSpanFromRatio(ratio: Float, min: Float, max: Float): Float {
+    if (max <= min || ratio <= min) return 0f
+    if (ratio >= max) return 1f
+    return ((ratio - min) / (max - min)).coerceIn(0f, 1f)
 }
 
 /** CameraX 1.6 linear zoom. 0 is the minimum ratio, 1 is the maximum, and crop width is 1/ratio. */

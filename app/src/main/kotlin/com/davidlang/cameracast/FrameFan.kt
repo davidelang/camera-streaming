@@ -321,7 +321,7 @@ class FrameFan {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, bitmapTex)
-        GLES20.glUniformMatrix4fv(uTex2, 1, false, IDENTITY, 0)
+        GLES20.glUniformMatrix4fv(uTex2, 1, false, BITMAP_UPRIGHT, 0)
         GLES20.glUniform1f(uTurns2, turns.toFloat())
         GLES20.glUniform1f(uBlack2, 0f)
         val buffer = vertexBuffer
@@ -493,11 +493,12 @@ class FrameFan {
               }
             }
         """
-        val IDENTITY = floatArrayOf(
+        /** Bitmap row 0 is the top. Texture v=0 is the bottom, so the 2D draw flips V. */
+        val BITMAP_UPRIGHT = floatArrayOf(
             1f, 0f, 0f, 0f,
-            0f, 1f, 0f, 0f,
+            0f, -1f, 0f, 0f,
             0f, 0f, 1f, 0f,
-            0f, 0f, 0f, 1f,
+            0f, 1f, 0f, 1f,
         )
     }
 }

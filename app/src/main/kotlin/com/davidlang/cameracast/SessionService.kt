@@ -708,8 +708,8 @@ class SessionService : LifecycleService() {
         applySelection(info)
     }
 
-    private fun applySelection(info: CameraInfo) {
-        val intoTake = writingFrames() || (phase == Phase.Paused && takeLive)
+    private fun applySelection(info: CameraInfo, continueTake: Boolean = false) {
+        val intoTake = continueTake || writingFrames() || (phase == Phase.Paused && takeLive)
         if (!intoTake) {
             active = info
             retargetPreview()
@@ -897,10 +897,12 @@ class SessionService : LifecycleService() {
         setLinearZoom(ZoomStep.sixth(currentLinear(), zoomIn))
     }
 
-    /** + and -. One pixel of the active-array crop. */
+    /** + and -. One pixel of the active array, or of the USB frame when there is no array. */
     fun stepOnePixel(zoomIn: Boolean) {
+        val onUsb = usbId.isNotEmpty() && active == null
         val (low, high) = zoomEnds()
-        val array = cropArray() ?: return
+        if (onUsb && high <= low) return
+        val array = cropArray() ?: usbFramePixels()?.takeIf { onUsb } ?: return
         setLinearZoom(
             ZoomStep.onePixel(
                 currentLinear(),
@@ -909,9 +911,16 @@ class SessionService : LifecycleService() {
                 array.first,
                 array.second,
                 zoomIn,
-                cropWidth = !usingCamera2,
+                cropWidth = !usingCamera2 && !onUsb,
+                linearRatio = onUsb,
             ),
         )
+    }
+
+    private fun usbFramePixels(): Pair<Int, Int>? {
+        val frame = usbFrame ?: return null
+        if (frame.width < 2 || frame.height < 2) return null
+        return frame.width to frame.height
     }
 
     private fun currentLinear(): Float {
@@ -2662,7 +2671,7 @@ class SessionService : LifecycleService() {
         val draw = fan
         val mode = usbMode
         if (draw == null || mode == null) {
-            if (takeLive) leaveUsbToBack(removed = false) else failOpen()
+            if (takeLive || openingTake) leaveUsbToBack(removed = false) else failOpen()
             return
         }
         sensorOrientation = displayDegrees(rotation)
@@ -2670,7 +2679,7 @@ class SessionService : LifecycleService() {
         startDisplayDegrees = displayDegrees(rotation)
         usb.onPcm = { frame -> take?.offerExternalPcm(frame) }
         if (!usb.start(mode, draw)) {
-            if (takeLive) leaveUsbToBack(removed = false) else failOpen()
+            if (takeLive || openingTake) leaveUsbToBack(removed = false) else failOpen()
             return
         }
         armUsbStall()
@@ -2836,7 +2845,9 @@ class SessionService : LifecycleService() {
             return
         }
         active = null
-        applySelection(back)
+        val continueTake = phase != Phase.Finalizing && (openingTake || takeLive ||
+            phase == Phase.Recording || phase == Phase.Paused)
+        applySelection(back, continueTake = continueTake)
     }
 
     private fun defaultBack(): CameraInfo? {

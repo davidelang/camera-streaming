@@ -212,7 +212,7 @@ static void append_audio(const unsigned char *data, int len) {
 static void audio_callback(struct libusb_transfer *xfer) {
     int i;
     int resubmit = 0;
-    if (!audio_stop && xfer->status == LIBUSB_TRANSFER_COMPLETED) {
+    if (xfer->status == LIBUSB_TRANSFER_COMPLETED) {
         for (i = 0; i < xfer->num_iso_packets; i++) {
             struct libusb_iso_packet_descriptor *pkt = &xfer->iso_packet_desc[i];
             if (pkt->status == LIBUSB_TRANSFER_COMPLETED && pkt->actual_length > 0) {
@@ -222,42 +222,60 @@ static void audio_callback(struct libusb_transfer *xfer) {
         }
         resubmit = 1;
     }
-    if (resubmit && !audio_stop && libusb_submit_transfer(xfer) == 0) return;
     pthread_mutex_lock(&audio_lock);
+    if (resubmit && !audio_stop) {
+        pthread_mutex_unlock(&audio_lock);
+        if (libusb_submit_transfer(xfer) == 0) return;
+        pthread_mutex_lock(&audio_lock);
+    }
     audio_pending--;
     pthread_cond_broadcast(&audio_cond);
     pthread_mutex_unlock(&audio_lock);
+}
+
+static void cancel_audio_transfers(void) {
+    int i;
+    for (i = 0; i < AUDIO_TRANSFERS; i++) {
+        if (audio_xfers[i] != NULL) libusb_cancel_transfer(audio_xfers[i]);
+    }
 }
 
 static void wait_audio_idle(void) {
     struct timespec ts;
     pthread_mutex_lock(&audio_lock);
     while (audio_pending > 0) {
+        pthread_mutex_unlock(&audio_lock);
+        cancel_audio_transfers();
+        pthread_mutex_lock(&audio_lock);
+        if (audio_pending <= 0) break;
         clock_gettime(CLOCK_REALTIME, &ts);
         ts.tv_nsec += 200L * 1000L * 1000L;
         if (ts.tv_nsec >= 1000000000L) {
             ts.tv_sec += 1;
             ts.tv_nsec -= 1000000000L;
         }
-        if (pthread_cond_timedwait(&audio_cond, &audio_lock, &ts) != 0) break;
+        pthread_cond_timedwait(&audio_cond, &audio_lock, &ts);
     }
     pthread_mutex_unlock(&audio_lock);
 }
 
 static void stop_audio(void) {
     int i;
+    pthread_mutex_lock(&audio_lock);
     audio_stop = 1;
-    for (i = 0; i < AUDIO_TRANSFERS; i++) {
-        if (audio_xfers[i] != NULL) libusb_cancel_transfer(audio_xfers[i]);
-    }
+    pthread_mutex_unlock(&audio_lock);
+    cancel_audio_transfers();
     wait_audio_idle();
+    pthread_mutex_lock(&audio_lock);
     for (i = 0; i < AUDIO_TRANSFERS; i++) {
-        if (audio_xfers[i] != NULL) {
-            if (audio_xfers[i]->buffer != NULL) free(audio_xfers[i]->buffer);
-            libusb_free_transfer(audio_xfers[i]);
-            audio_xfers[i] = NULL;
-        }
+        struct libusb_transfer *xfer = audio_xfers[i];
+        audio_xfers[i] = NULL;
+        if (xfer == NULL) continue;
+        if (xfer->buffer != NULL) free(xfer->buffer);
+        xfer->buffer = NULL;
+        libusb_free_transfer(xfer);
     }
+    pthread_mutex_unlock(&audio_lock);
     if (audio_claimed && audio_handle != NULL && audio_iface >= 0) {
         libusb_release_interface(audio_handle, audio_iface);
     }
