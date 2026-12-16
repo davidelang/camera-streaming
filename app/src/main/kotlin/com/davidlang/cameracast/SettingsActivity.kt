@@ -68,7 +68,7 @@ class SettingsActivity : AppCompatActivity() {
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             service = (binder as? SessionService.LocalBinder)?.service()
-            findViewById<MaterialSwitch>(R.id.front).isEnabled = service?.writingFrames() != true
+            applyFrontEnabled()
             refreshRecordingChoices()
         }
 
@@ -158,18 +158,7 @@ class SettingsActivity : AppCompatActivity() {
         val front = findViewById<MaterialSwitch>(R.id.front)
         front.text = S("Use the front camera")
         front.isChecked = store.preferFront
-        front.setOnCheckedChangeListener { _, checked ->
-            if (service?.writingFrames() == true) {
-                front.isChecked = SettingsStore(this).preferFront
-                return@setOnCheckedChangeListener
-            }
-            val intrinsic = SettingsStore(this).rearIntrinsic
-            service?.selectLens(checked, intrinsic, breakSpan = false)
-            if (service == null) {
-                val prefs = SettingsStore(this)
-                prefs.preferFront = checked
-            }
-        }
+        wireAdvancedCameras(store, front)
         val labels = caps.map { size ->
             if (size == null) S("Highest") else S("%1\$d by %2\$d", size.width, size.height)
         }
@@ -310,6 +299,64 @@ class SettingsActivity : AppCompatActivity() {
             SettingsStore(this).orientationMode = orientationModes[position]
         }
         showEncoderInfo()
+    }
+
+    private fun wireAdvancedCameras(store: SettingsStore, front: MaterialSwitch) {
+        val advanced = findViewById<MaterialSwitch>(R.id.advanced)
+        advanced.text = S("Advanced cameras")
+        advanced.isChecked = store.advancedCameras
+        val pickLayout = findViewById<TextInputLayout>(R.id.camera_pick_layout)
+        pickLayout.hint = S("Camera button")
+        val pick = findViewById<MaterialAutoCompleteTextView>(R.id.camera_pick)
+        val pickModes = listOf(CAMERA_PICK_PICK, CAMERA_PICK_CYCLE)
+        val pickLabels = listOf(S("Open a list"), S("Cycle"))
+        val pickIndex = pickModes.indexOf(store.cameraPick).let { if (it < 0) 0 else it }
+        setDropdownChoices(pick, pickLabels, pickIndex)
+        pick.setOnItemClickListener { _, _, position, _ ->
+            if (position !in pickModes.indices) return@setOnItemClickListener
+            SettingsStore(this).cameraPick = pickModes[position]
+        }
+        val rear = findViewById<MaterialSwitch>(R.id.rear_one)
+        rear.text = S("Rear lenses as one camera")
+        rear.isChecked = store.rearLensesAsOne
+        val note = findViewById<TextView>(R.id.advanced_note)
+        note.text = S("One rear camera keeps zoom across the rear lenses. Each lens keeps zoom on the lens you pick.")
+        fun showAdvanced(on: Boolean) {
+            val visibility = if (on) View.VISIBLE else View.GONE
+            pickLayout.visibility = visibility
+            rear.visibility = visibility
+            note.visibility = visibility
+            applyFrontEnabled()
+        }
+        showAdvanced(store.advancedCameras)
+        advanced.setOnCheckedChangeListener { _, checked ->
+            val prefs = SettingsStore(this)
+            prefs.advancedCameras = checked
+            if (advanced.isChecked != prefs.advancedCameras) advanced.isChecked = prefs.advancedCameras
+            showAdvanced(prefs.advancedCameras)
+        }
+        rear.setOnCheckedChangeListener { _, checked ->
+            val prefs = SettingsStore(this)
+            prefs.rearLensesAsOne = checked
+            if (rear.isChecked != prefs.rearLensesAsOne) rear.isChecked = prefs.rearLensesAsOne
+            applyFrontEnabled()
+        }
+        front.setOnCheckedChangeListener { _, checked ->
+            val prefs = SettingsStore(this)
+            if (service?.writingFrames() == true || eachLensSelected(prefs.advancedCameras, prefs.rearLensesAsOne)) {
+                if (front.isChecked != prefs.preferFront) front.isChecked = prefs.preferFront
+                return@setOnCheckedChangeListener
+            }
+            service?.selectLens(checked, prefs.rearIntrinsic, breakSpan = false)
+            if (service == null) prefs.preferFront = checked
+        }
+    }
+
+    private fun applyFrontEnabled() {
+        val prefs = SettingsStore(this)
+        val front = findViewById<MaterialSwitch>(R.id.front)
+        val each = eachLensSelected(prefs.advancedCameras, prefs.rearLensesAsOne)
+        front.isEnabled = service?.writingFrames() != true && !each
     }
 
     private fun setDropdownChoices(

@@ -26,15 +26,17 @@ Pinch with two fingers to zoom. A short press of Volume Up zooms in. A short pre
 
 The overlay shows the current zoom as a bar. Dragging that bar does nothing. -- and ++ each move one sixth of the way from the nearest zoom to the farthest. Six presses of ++ from the nearest zoom reach the farthest. - and + move the smallest step that changes the picture.
 
-Zoom can reach the phone’s other rear lenses. A small circle at the left edge means a wider lens. A circle at the right edge means a longer lens. The circle fades after a few seconds and comes back the next time you pinch at that limit. It is not a button, and it is not part of the saved movie.
+With advanced cameras off, or with rear lenses as one camera, zoom can reach the phone’s other rear lenses. A small circle at the left edge means a wider lens. A circle at the right edge means a longer lens. The circle fades after a few seconds and comes back the next time you pinch at that limit. It is not a button, and it is not part of the saved movie. With each lens listed, zoom stays on the lens you picked, and those circles do not show.
 
 ## Switch camera
 
-The back camera is the default. On the back camera the overlay button says Front. On the front camera it says Back. That tap switches facing. When the phone has more than the main rear lens, those lenses are their own short buttons under it. Settings can also select the front camera.
+The back camera is the default. Advanced cameras is off. On the back camera the overlay button says Front. On the front camera it says Back. That tap switches facing. When the phone has more than the main rear lens, those lenses are their own short buttons under it. Settings can also select the front camera.
 
-Double-tap with three fingers, with little movement, to switch toward the better lens in the last pinch direction. You can also pick a lens on the overlay.
+Turn on Advanced cameras and that same button is the only camera control. It opens a list, which is the default, or it cycles through the cameras. No extra camera buttons are added. Rear lenses as one camera is on. The list is then the rear camera and the front camera. Zoom and the three-finger switch still move across the rear lenses, and the lens circles can show. Turn that setting off and the list names each rear lens the phone can open on its own. The name is the facing plus wide, main, or long, or the focal length when the camera reports one. A physical lens is listed only when it can be opened on its own and it is not already listed. Zoom and the three-finger switch stay on the picked lens. A USB camera is not in this list.
 
-Digital zoom on the current lens works while the movie is being written. A facing change, or a lens change that cannot stay inside the current capture, is refused from Settings while frames are being written. The three-finger switch and the overlay lens control still work: they insert a short blank silent span, switch, and continue.
+Double-tap with three fingers, with little movement, to switch toward the better lens in the last pinch direction while rear lenses are one camera. When each lens is listed, that double-tap stays on the lens you picked. You can also pick a lens on the overlay.
+
+Digital zoom on the current lens works while the movie is being written. A facing change, or a lens change that cannot stay inside the current capture, is refused from Settings while frames are being written. The three-finger switch and the overlay lens control still work: the picture is black while the camera reopens, the audio keeps running, and the movie continues. If the new camera’s size or shape is different, that continues in the next part at the new camera’s frame rate.
 
 ## Pause
 
@@ -69,6 +71,8 @@ Blank the picture while paused is off. Match the preview to the TV is off. Turn 
 The picture matches the frame being recorded. Settings does not switch that frame to 4:3.
 
 The screen stays on during preview and recording.
+
+Advanced cameras is off. Turn it on and the camera button opens a list or cycles. Rear lenses as one camera stays on, so zoom still moves across the rear lenses. Turn that off to list each lens and keep zoom on the one you pick.
 
 Full screen is off. Turn it on and the picture uses the whole screen as its edges, still the recorded frame’s shape, with nothing clipped. The controls then sit on top of the picture, hidden until you double-tap. The phone picture does not shrink when the controls open.
 

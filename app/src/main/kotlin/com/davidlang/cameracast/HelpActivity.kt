@@ -23,8 +23,13 @@ class HelpActivity : AppCompatActivity() {
         wire(R.id.tip_start, S("Record"), S("The circle starts or resumes. Two bars pause."))
         wire(R.id.tip_stop, S("Stop"), S("The square finishes the movie and stays on the preview."))
         wire(R.id.tip_exit, S("Exit"), S("Exit saves an open movie, then leaves. A wireless cast asks whether to stop it. If the cast stays on, confirm that it is continuing. A phone-wide mirror keeps showing the phone."))
-        wire(R.id.tip_zoom, S("Zoom"), S("-- and ++ zoom faster than - and +. The bar shows the zoom."))
-        wire(R.id.tip_lens, S("Lens circle"), S("A circle at the edge means another lens."))
+        wire(R.id.tip_zoom, S("Zoom"), S("-- and ++ zoom faster than - and +. The bar shows the zoom. Each lens keeps zoom on the lens you picked."))
+        wire(R.id.tip_lens, S("Lens circle"), S("A circle at the edge means another lens when rear lenses are one camera. Each lens hides the circles."))
+        wire(
+            R.id.tip_cameras,
+            S("Cameras"),
+            S("Advanced cameras is off until you turn it on. The Front or Back button then opens a list or cycles, and rear lenses can stay one camera."),
+        )
         wire(
             R.id.tip_wireless,
             S("Cast"),

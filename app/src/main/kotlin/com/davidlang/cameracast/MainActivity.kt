@@ -83,6 +83,7 @@ class MainActivity : AppCompatActivity() {
     private var castStopArmed = false
     private var castDialogCancelable = false
     private var castDialog: AlertDialog? = null
+    private var cameraDialog: AlertDialog? = null
     private var castLeave: LeaveKind? = null
     private val castStopTimeout = Runnable { settleCastStop() }
     private var serviceBound = false
@@ -265,6 +266,7 @@ class MainActivity : AppCompatActivity() {
         castStopArmed = false
         handler.removeCallbacks(castStopTimeout)
         dismissCastDialog()
+        dismissCameraDialog()
         stopPump()
         closePresentation()
         val root = findViewById<View>(R.id.root)
@@ -345,7 +347,12 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { zoomBy(sixth = true, zoomIn = true) }
         }
         compact(findViewById(R.id.facing)).setOnClickListener {
-            switchFacing()
+            val snapshot = latest
+            if (store.advancedCameras && snapshot != null && currentPicker(snapshot).isNotEmpty()) {
+                onAdvancedCameraButton(snapshot)
+            } else {
+                switchFacing()
+            }
             bumpOverlay()
         }
         compact(findViewById(R.id.display)).apply {
@@ -414,6 +421,69 @@ class MainActivity : AppCompatActivity() {
         if (sixth) service?.stepSixth(zoomIn) else service?.stepOnePixel(zoomIn)
         latest?.let { showHint(it) }
         bumpOverlay()
+    }
+
+    private fun lensCirclesAllowed(snapshot: SessionSnapshot): Boolean {
+        if (!store.advancedCameras) return true
+        if (!store.rearLensesAsOne) return false
+        return !snapshot.activeFront
+    }
+
+    private fun currentPicker(snapshot: SessionSnapshot): List<PickerEntry> {
+        val reported = snapshot.lenses.map {
+            BuiltInLens(it.id, it.front, it.intrinsic, it.focalMm, it.physicalIds)
+        }
+        val described = snapshot.described.associate {
+            it.id to BuiltInLens(it.id, it.front, it.intrinsic, it.focalMm, it.physicalIds)
+        }
+        val openable = if (snapshot.openableIds.isEmpty()) {
+            reported.map { it.id }.filter { it.isNotEmpty() }.toSet()
+        } else {
+            snapshot.openableIds
+        }
+        val entries = pickerEntries(
+            reported,
+            openable,
+            described,
+            rearAsOne = !store.advancedCameras || store.rearLensesAsOne,
+            rearIntrinsic = store.rearIntrinsic,
+        )
+        val bindable = reported.map { it.id }.filter { it.isNotEmpty() }.toSet()
+        return shownCameras(entries, bindable)
+    }
+
+    private fun onAdvancedCameraButton(snapshot: SessionSnapshot) {
+        val entries = currentPicker(snapshot)
+        if (entries.isEmpty()) return
+        val tap = onCameraTap(store.cameraPick, entries, snapshot.activeId)
+        if (tap.openList) {
+            showCameraList(entries)
+            return
+        }
+        val id = tap.nextId ?: return
+        service?.selectCamera(id, breakSpan = true)
+    }
+
+    private fun showCameraList(entries: List<PickerEntry>) {
+        dismissCameraDialog()
+        val labels = entries.map { cameraLabel(it) }.toTypedArray()
+        cameraDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(S("Cameras"))
+            .setItems(labels) { _, which ->
+                val id = entries.getOrNull(which)?.id ?: return@setItems
+                service?.selectCamera(id, breakSpan = true)
+                bumpOverlay()
+            }
+            .show()
+    }
+
+    private fun dismissCameraDialog() {
+        val dialog = cameraDialog ?: return
+        cameraDialog = null
+        try {
+            dialog.dismiss()
+        } catch (_: Exception) {
+        }
     }
 
     private fun switchFacing() {
@@ -786,32 +856,56 @@ class MainActivity : AppCompatActivity() {
         val facing = findViewById<Button>(R.id.facing)
         val front = snapshot.lenses.firstOrNull { it.front }
         val backs = snapshot.lenses.filter { !it.front }
-        if (snapshot.activeFront) {
-            facing.text = S("Back")
-            facing.isEnabled = backs.isNotEmpty()
+        val advanced = store.advancedCameras
+        val picker = if (advanced) currentPicker(snapshot) else emptyList()
+        if (advanced) {
+            if (lensSignature != "advanced") {
+                lensSignature = "advanced"
+                val row = findViewById<LinearLayout>(R.id.lenses)
+                row.removeAllViews()
+                row.visibility = View.GONE
+            }
+            val current = picker.firstOrNull { it.id.isNotEmpty() && it.id == snapshot.activeId }
+                ?: picker.firstOrNull { it.front == snapshot.activeFront }
+            if (current != null) {
+                facing.text = cameraLabel(current)
+                facing.isEnabled = picker.size > 1
+            } else if (snapshot.activeFront) {
+                facing.text = S("Back")
+                facing.isEnabled = backs.isNotEmpty()
+            } else {
+                facing.text = S("Front")
+                facing.isEnabled = front != null
+            }
         } else {
-            facing.text = S("Front")
-            facing.isEnabled = front != null
-        }
-        val signature = snapshot.lenses.joinToString { "${it.front}:${it.intrinsic}:${it.label}" }
-        if (signature != lensSignature) {
-            lensSignature = signature
-            val row = findViewById<LinearLayout>(R.id.lenses)
-            row.removeAllViews()
-            if (backs.size > 1) {
-                for (choice in backs) {
-                    val lensButton = layoutInflater.inflate(
-                        R.layout.item_overlay_lens_button,
-                        row,
-                        false,
-                    ) as MaterialButton
-                    row.addView(compact(lensButton).apply {
-                        text = choice.label
-                        setOnClickListener {
-                            service?.selectLens(choice.front, choice.intrinsic, breakSpan = true)
-                            bumpOverlay()
-                        }
-                    })
+            if (snapshot.activeFront) {
+                facing.text = S("Back")
+                facing.isEnabled = backs.isNotEmpty()
+            } else {
+                facing.text = S("Front")
+                facing.isEnabled = front != null
+            }
+            val signature = snapshot.lenses.joinToString { "${it.front}:${it.intrinsic}:${it.label}" }
+            if (signature != lensSignature) {
+                lensSignature = signature
+                val row = findViewById<LinearLayout>(R.id.lenses)
+                row.visibility = View.VISIBLE
+                row.removeAllViews()
+                if (backs.size > 1) {
+                    for (choice in backs) {
+                        val lensButton = layoutInflater.inflate(
+                            R.layout.item_overlay_lens_button,
+                            row,
+                            false,
+                        ) as MaterialButton
+                        row.addView(compact(lensButton).apply {
+                            text = choice.label
+                            setOnClickListener {
+                                service?.selectLens(choice.front, choice.intrinsic, breakSpan = true)
+                                bumpOverlay()
+                            }
+                        })
+                    }
                 }
             }
         }
@@ -828,6 +922,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showHint(snapshot: SessionSnapshot) {
+        if (!lensCirclesAllowed(snapshot)) {
+            findViewById<View>(R.id.hint_wider).visibility = View.GONE
+            findViewById<View>(R.id.hint_longer).visibility = View.GONE
+            return
+        }
         val longer = snapshot.lenses.filter { !it.front && it.intrinsic > snapshot.activeIntrinsic + 0.05f }
             .minByOrNull { it.intrinsic }?.intrinsic
         val wider = snapshot.lenses.filter { !it.front && it.intrinsic < snapshot.activeIntrinsic - 0.05f }

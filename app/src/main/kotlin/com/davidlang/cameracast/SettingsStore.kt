@@ -27,6 +27,31 @@ class SettingsStore(context: Context) {
             prefs.edit().putFloat(REAR, value).commit()
         }
 
+    var advancedCameras: Boolean
+        get() = prefs.getBoolean(ADVANCED, advancedCamerasDefault())
+        set(value) {
+            prefs.edit().putBoolean(ADVANCED, value).commit()
+        }
+
+    var cameraPick: String
+        get() = canonicalCameraPick(prefs.getString(CAMERA_PICK, null))
+        set(value) {
+            prefs.edit().putString(CAMERA_PICK, canonicalCameraPick(value)).commit()
+        }
+
+    var rearLensesAsOne: Boolean
+        get() = prefs.getBoolean(REAR_ONE, rearLensesAsOneDefault())
+        set(value) {
+            prefs.edit().putBoolean(REAR_ONE, value).commit()
+        }
+
+    /** Each-lens selection. The session service is the only writer. */
+    var selectedCameraId: String
+        get() = prefs.getString(SELECTED_ID, "") ?: ""
+        set(value) {
+            prefs.edit().putString(SELECTED_ID, value).commit()
+        }
+
     /** Zoom ratio for the open facing. The session service is the only writer. */
     fun zoomRatio(front: Boolean): Float {
         val value = prefs.getFloat(if (front) FRONT_ZOOM else BACK_ZOOM, 1f)
@@ -37,6 +62,20 @@ class SettingsStore(context: Context) {
         if (!ratio.isFinite() || ratio <= 0f) return
         prefs.edit().putFloat(if (front) FRONT_ZOOM else BACK_ZOOM, ratio).commit()
     }
+
+    /** Zoom for one camera id. Used only while each lens is selected. */
+    fun zoomForCamera(id: String): Float {
+        if (id.isEmpty()) return 1f
+        val value = prefs.getFloat(cameraZoomKey(id), 1f)
+        return if (value.isFinite() && value > 0f) value else 1f
+    }
+
+    fun putZoomForCamera(id: String, ratio: Float) {
+        if (id.isEmpty() || !ratio.isFinite() || ratio <= 0f) return
+        prefs.edit().putFloat(cameraZoomKey(id), ratio).commit()
+    }
+
+    private fun cameraZoomKey(id: String): String = "cam_zoom_$id"
 
     var recordAudio: Boolean
         get() = prefs.getBoolean(AUDIO, true)
@@ -274,6 +313,10 @@ class SettingsStore(context: Context) {
         const val LANDSCAPE = "landscape_lock"
         const val FRONT = "prefer_front"
         const val REAR = "rear_intrinsic"
+        const val ADVANCED = "advanced_cameras"
+        const val CAMERA_PICK = "camera_pick"
+        const val REAR_ONE = "rear_lenses_as_one"
+        const val SELECTED_ID = "selected_camera_id"
         const val FRONT_ZOOM = "front_zoom"
         const val BACK_ZOOM = "back_zoom"
         const val AUDIO = "record_audio"

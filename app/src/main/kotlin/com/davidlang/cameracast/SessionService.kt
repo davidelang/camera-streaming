@@ -58,7 +58,14 @@ import kotlin.math.abs
 
 enum class Phase { Idle, Preview, Recording, Paused, Finalizing }
 
-data class LensChoice(val front: Boolean, val intrinsic: Float, val label: String)
+data class LensChoice(
+    val front: Boolean,
+    val intrinsic: Float,
+    val label: String,
+    val id: String = "",
+    val focalMm: Float? = null,
+    val physicalIds: List<String> = emptyList(),
+)
 
 data class SessionSnapshot(
     val phase: Phase,
@@ -76,6 +83,9 @@ data class SessionSnapshot(
     val cameraBlocked: Boolean,
     val cameraFault: CameraOpenFault?,
     val showingTake: Boolean,
+    val activeId: String = "",
+    val openableIds: Set<String> = emptySet(),
+    val described: List<LensChoice> = emptyList(),
 )
 
 /**
@@ -558,6 +568,11 @@ class SessionService : LifecycleService() {
     fun selectLens(front: Boolean, intrinsic: Float, breakSpan: Boolean) {
         val infos = provider?.availableCameraInfos
         val info = infos?.firstOrNull { matches(it, front, intrinsic) }
+        if (eachLens()) {
+            val id = info?.let { cameraId(it) }.orEmpty()
+            if (id.isNotEmpty()) selectCamera(id, breakSpan)
+            return
+        }
         val current = active
         val same = current != null && info != null && matches(current, front, intrinsic)
         if (writingFrames() && !breakSpan && !same) return
@@ -572,6 +587,32 @@ class SessionService : LifecycleService() {
             publish()
             return
         }
+        applySelection(info)
+    }
+
+    fun selectCamera(id: String, breakSpan: Boolean) {
+        if (id.isEmpty()) return
+        val info = provider?.availableCameraInfos?.firstOrNull { cameraId(it) == id } ?: return
+        val current = active
+        val same = current != null && cameraId(current) == id
+        if (writingFrames() && !breakSpan && !same) return
+        val store = SettingsStore(this)
+        if (eachLens()) {
+            store.selectedCameraId = id
+        } else if (facingOf(info) == CameraSelector.LENS_FACING_FRONT) {
+            store.preferFront = true
+        } else {
+            store.preferFront = false
+            store.rearIntrinsic = info.intrinsicZoomRatio
+        }
+        if (same) {
+            publish()
+            return
+        }
+        applySelection(info)
+    }
+
+    private fun applySelection(info: CameraInfo) {
         if (!writingFrames()) {
             active = info
             retargetPreview()
@@ -602,14 +643,13 @@ class SessionService : LifecycleService() {
     fun switchToward(longer: Boolean) {
         val info = active ?: return
         if (facingOf(info) != CameraSelector.LENS_FACING_BACK) return
+        val store = SettingsStore(this)
+        if (!crossesRearLenses(store.advancedCameras, store.rearLensesAsOne)) return
         val backs = provider?.availableCameraInfos.orEmpty()
             .filter { facingOf(it) == CameraSelector.LENS_FACING_BACK }
-            .sortedBy { it.intrinsicZoomRatio }
-        val index = backs.indexOfFirst { abs(it.intrinsicZoomRatio - info.intrinsicZoomRatio) < 0.05f }
-        if (index < 0) return
-        val next = if (longer) index + 1 else index - 1
-        if (next !in backs.indices) return
-        selectLens(front = false, intrinsic = backs[next].intrinsicZoomRatio, breakSpan = true)
+            .map { it.intrinsicZoomRatio }
+        val next = nextRearIntrinsic(info.intrinsicZoomRatio, longer, backs, cross = true) ?: return
+        selectLens(front = false, intrinsic = next, breakSpan = true)
     }
 
     fun setLinearZoom(linear: Float) {
@@ -651,9 +691,16 @@ class SessionService : LifecycleService() {
         publish()
     }
 
+    private fun eachLens(): Boolean {
+        val store = SettingsStore(this)
+        return eachLensSelected(store.advancedCameras, store.rearLensesAsOne)
+    }
+
     private fun storedZoomFor(info: CameraInfo): Float {
+        val store = SettingsStore(this)
+        if (eachLens()) return store.zoomForCamera(cameraId(info))
         val front = facingOf(info) == CameraSelector.LENS_FACING_FRONT
-        return SettingsStore(this).zoomRatio(front)
+        return store.zoomRatio(front)
     }
 
     /** The service is the only writer. A reopen does not store 1 over the saved ratio. */
@@ -661,8 +708,13 @@ class SessionService : LifecycleService() {
         val info = active ?: return
         if (!ratio.isFinite() || ratio <= 0f) return
         requestedZoom = ratio
+        val store = SettingsStore(this)
+        if (eachLens()) {
+            store.putZoomForCamera(cameraId(info), ratio)
+            return
+        }
         val front = facingOf(info) == CameraSelector.LENS_FACING_FRONT
-        SettingsStore(this).putZoom(front, ratio)
+        store.putZoom(front, ratio)
     }
 
     private fun armStoredZoom(info: CameraInfo) {
@@ -769,13 +821,15 @@ class SessionService : LifecycleService() {
         val front = info != null && facingOf(info) == CameraSelector.LENS_FACING_FRONT
         val intrinsic = info?.intrinsicZoomRatio ?: 1f
         val frame = displayedFrame()
+        val infos = provider?.availableCameraInfos
+        val openable = if (infos == null) emptySet() else openableCameraIds(infos)
         return SessionSnapshot(
             phase = phase,
             zoomRatio = zoomRatio,
             minZoom = minZoom,
             maxZoom = maxZoom,
             linearZoom = linearZoom,
-            lenses = provider?.availableCameraInfos?.let { choices(it) } ?: emptyList(),
+            lenses = infos?.let { choices(it) } ?: emptyList(),
             activeFront = front,
             activeIntrinsic = intrinsic,
             message = message,
@@ -785,6 +839,9 @@ class SessionService : LifecycleService() {
             cameraBlocked = cameraBlocked,
             cameraFault = if (cameraBlocked) cameraFault else null,
             showingTake = takeLive,
+            activeId = info?.let { cameraId(it) } ?: "",
+            openableIds = openable,
+            described = if (infos == null) emptyList() else describedLenses(infos, openable),
         )
     }
 
@@ -1353,6 +1410,11 @@ class SessionService : LifecycleService() {
 
     private fun choose(infos: List<CameraInfo>): CameraInfo? {
         val store = SettingsStore(this)
+        if (eachLensSelected(store.advancedCameras, store.rearLensesAsOne)) {
+            val id = store.selectedCameraId
+            val match = infos.firstOrNull { id.isNotEmpty() && cameraId(it) == id }
+            if (match != null) return match
+        }
         val fronts = infos.filter { facingOf(it) == CameraSelector.LENS_FACING_FRONT }
         val backs = infos.filter { facingOf(it) == CameraSelector.LENS_FACING_BACK }
         if (store.preferFront && fronts.isNotEmpty()) {
@@ -1366,13 +1428,73 @@ class SessionService : LifecycleService() {
 
     private fun choices(infos: List<CameraInfo>): List<LensChoice> {
         val backs = infos.filter { facingOf(it) == CameraSelector.LENS_FACING_BACK }.sortedBy { it.intrinsicZoomRatio }
-        val fronts = infos.filter { facingOf(it) == CameraSelector.LENS_FACING_FRONT }
+        val fronts = infos.filter { facingOf(it) == CameraSelector.LENS_FACING_FRONT }.sortedBy { it.intrinsicZoomRatio }
         val values = backs.map { it.intrinsicZoomRatio }
         val list = ArrayList<LensChoice>()
-        for (info in backs) list.add(LensChoice(false, info.intrinsicZoomRatio, rearLabel(info.intrinsicZoomRatio, values)))
-        val front = fronts.firstOrNull()
-        if (front != null) list.add(LensChoice(true, front.intrinsicZoomRatio, S("Front")))
+        for (info in backs) list.add(choiceFor(info, rearLabel(info.intrinsicZoomRatio, values)))
+        for (info in fronts) list.add(choiceFor(info, S("Front")))
         return list
+    }
+
+    private fun choiceFor(info: CameraInfo, label: String): LensChoice {
+        val id = cameraId(info)
+        return LensChoice(
+            facingOf(info) == CameraSelector.LENS_FACING_FRONT,
+            info.intrinsicZoomRatio,
+            label,
+            id,
+            focalLengths(id).first,
+            physicalIdsOf(id),
+        )
+    }
+
+    private fun openableCameraIds(infos: List<CameraInfo>): Set<String> {
+        val reported = infos.map { cameraId(it) }.filter { it.isNotEmpty() }.toSet()
+        val listed = try {
+            val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            manager.cameraIdList.toSet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+        return reported + listed
+    }
+
+    private fun describedLenses(infos: List<CameraInfo>, openable: Set<String>): List<LensChoice> {
+        val known = infos.map { cameraId(it) }.filter { it.isNotEmpty() }.toSet()
+        val out = ArrayList<LensChoice>()
+        val seen = HashSet<String>()
+        for (info in infos) {
+            for (physical in physicalIdsOf(cameraId(info))) {
+                if (physical in known || physical !in openable || physical in seen) continue
+                val lens = describedChoice(physical) ?: continue
+                out.add(lens)
+                seen.add(physical)
+            }
+        }
+        return out
+    }
+
+    private fun describedChoice(id: String): LensChoice? {
+        val chars = characteristics(id) ?: return null
+        val facing = chars.get(CameraCharacteristics.LENS_FACING) ?: return null
+        val front = facing == CameraCharacteristics.LENS_FACING_FRONT
+        if (!front && facing != CameraCharacteristics.LENS_FACING_BACK) return null
+        val focal = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
+        return LensChoice(front, 1f, "", id, focal, emptyList())
+    }
+
+    private fun physicalIdsOf(id: String): List<String> {
+        if (Build.VERSION.SDK_INT < 28 || id.isEmpty()) return emptyList()
+        val chars = characteristics(id) ?: return emptyList()
+        val caps = chars.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES) ?: return emptyList()
+        if (!caps.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_LOGICAL_MULTI_CAMERA)) {
+            return emptyList()
+        }
+        return try {
+            chars.physicalCameraIds.toList()
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     private fun rearLabel(intrinsic: Float, all: List<Float>): String {
@@ -1583,6 +1705,13 @@ class SessionService : LifecycleService() {
     }
 
     private fun selector(info: CameraInfo): CameraSelector {
+        val id = cameraId(info)
+        if (eachLens() && id.isNotEmpty()) {
+            return CameraSelector.Builder().addCameraFilter { cameras ->
+                val hit = cameras.filter { cameraId(it) == id }
+                if (hit.isEmpty()) cameras else listOf(hit.first())
+            }.build()
+        }
         val front = facingOf(info) == CameraSelector.LENS_FACING_FRONT
         val intrinsic = info.intrinsicZoomRatio
         return CameraSelector.Builder().addCameraFilter { cameras ->

@@ -789,6 +789,7 @@ class TakeRecorder(
     private fun beginNextPart(take: TakeSpec) {
         val next = onNextSpec(take)
         spec = next
+        fps = next.fps.coerceAtLeast(1)
         beginEncoders(next)
     }
 
