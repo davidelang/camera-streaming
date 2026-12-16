@@ -79,4 +79,39 @@ class ZoomStepTest {
         val stayed = ZoomStep.onePixel(linear, 1f, 1f, 1920, 1080, zoomIn = true, linearRatio = true)
         assertEquals(linear, stayed, 0f)
     }
+
+    @Test
+    fun usbIntegerControlMovesOnTheFirstOnePixelPress() {
+        val zoomMin = 100
+        val zoomMax = 500
+        val asked = ZoomStep.onePixel(
+            0f,
+            1f,
+            zoomMax.toFloat() / zoomMin,
+            1920,
+            1080,
+            zoomIn = true,
+            linearRatio = true,
+        )
+        val truncated = zoomMin + ((zoomMax - zoomMin) * asked).toInt()
+        assertEquals(zoomMin, truncated)
+        val stepped = ZoomStep.nextUsbControl(zoomMin, zoomMin, zoomMax, 1920, 1080, zoomIn = true)
+        assertEquals(zoomMin + 1, stepped)
+        assertTrue(usbZoomCrop(1920, zoomMin, zoomMin) > usbZoomCrop(1920, stepped, zoomMin))
+        assertEquals(zoomMin, ZoomStep.nextUsbControl(zoomMin, zoomMin, zoomMax, 1920, 1080, zoomIn = false))
+        assertEquals(zoomMax, ZoomStep.nextUsbControl(zoomMax, zoomMin, zoomMax, 1920, 1080, zoomIn = true))
+    }
+
+    @Test
+    fun usbIntegerControlSkipsUnitsThatDoNotChangeTheCrop() {
+        val zoomMin = 100
+        val current = 150
+        val before = usbZoomCrop(100, current, zoomMin)
+        val stepped = ZoomStep.nextUsbControl(current, zoomMin, 500, 100, 100, zoomIn = true)
+        assertTrue(stepped > current + 1)
+        assertEquals(before, usbZoomCrop(100, stepped - 1, zoomMin))
+        assertEquals(before - 1, usbZoomCrop(100, stepped, zoomMin))
+        val back = ZoomStep.nextUsbControl(stepped, zoomMin, 500, 100, 100, zoomIn = false)
+        assertTrue(usbZoomCrop(100, back, zoomMin) > usbZoomCrop(100, stepped, zoomMin))
+    }
 }

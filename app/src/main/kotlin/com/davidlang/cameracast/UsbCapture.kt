@@ -44,6 +44,7 @@ class UsbCapture(private val context: Context) {
     @Volatile var sawFrame: Boolean = false
     private var zoomMin = 0
     private var zoomMax = 0
+    private var zoomValue = -1
     private var pcmPending = ShortArray(0)
     @Volatile var onPcm: ((ShortArray) -> Unit)? = null
 
@@ -101,21 +102,46 @@ class UsbCapture(private val context: Context) {
         return 1f to (zoomMax.toFloat() / zoomMin.toFloat())
     }
 
+    /** ++ and --. A fraction of one control unit is truncated; + and - use [stepOneFramePixel]. */
     fun setLinearZoom(linear: Float) {
         if (zoomMax <= zoomMin) return
         val clamped = linear.coerceIn(0f, 1f)
         val value = zoomMin + ((zoomMax - zoomMin) * clamped).toInt()
+        applyZoom(value)
+    }
+
+    /**
+     * + and -. Sets the next integer zoom that changes the frame crop and returns that
+     * ratio. A camera with no zoom control stays at 1x.
+     */
+    fun stepOneFramePixel(width: Int, height: Int, zoomIn: Boolean): Float {
+        if (zoomMax <= zoomMin || zoomMin <= 0) return 1f
+        val next = ZoomStep.nextUsbControl(heldZoom(), zoomMin, zoomMax, width, height, zoomIn)
+        applyZoom(next)
+        return next.toFloat() / zoomMin.toFloat()
+    }
+
+    private fun heldZoom(): Int {
+        if (zoomValue < zoomMin || zoomValue > zoomMax) return zoomMin
+        return zoomValue
+    }
+
+    private fun applyZoom(value: Int) {
+        if (zoomMax <= zoomMin) return
+        val next = value.coerceIn(zoomMin, zoomMax)
+        zoomValue = next
         try {
-            UsbNative.setZoom(value)
+            UsbNative.setZoom(next)
         } catch (_: Exception) {
         }
     }
 
     fun setZoomRatio(ratio: Float) {
         val (low, high) = zoomRange()
-        if (high <= low) return
-        val linear = ((ratio - low) / (high - low)).coerceIn(0f, 1f)
-        setLinearZoom(linear)
+        if (high <= low || zoomMin <= 0) return
+        val clamped = ratio.coerceIn(low, high)
+        val value = (clamped.toDouble() * zoomMin.toDouble()).roundToInt()
+        applyZoom(value)
     }
 
     fun start(chosen: UsbMode, fan: FrameFan): Boolean {
@@ -163,6 +189,7 @@ class UsbCapture(private val context: Context) {
         layout = null
         zoomMin = 0
         zoomMax = 0
+        zoomValue = -1
         pcmPending = ShortArray(0)
         if (UsbNative.available()) {
             try {

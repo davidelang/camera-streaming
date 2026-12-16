@@ -53,6 +53,36 @@ object ZoomStep {
         }
         return current
     }
+
+    /**
+     * Next absolute zoom for a USB camera. The control is an integer, and a one-pixel
+     * ratio from 1x is smaller than one unit, so truncating the ratio leaves the control put.
+     * Walk one unit at a time until the frame crop changes, which is one pixel when the
+     * control is finer than a pixel and the smallest move when one unit already covers more.
+     */
+    fun nextUsbControl(
+        current: Int,
+        zoomMin: Int,
+        zoomMax: Int,
+        frameW: Int,
+        frameH: Int,
+        zoomIn: Boolean,
+    ): Int {
+        if (zoomMax <= zoomMin || zoomMin <= 0 || frameW < 2 || frameH < 2) return current
+        var value = current.coerceIn(zoomMin, zoomMax)
+        val startW = usbZoomCrop(frameW, value, zoomMin)
+        val startH = usbZoomCrop(frameH, value, zoomMin)
+        while (true) {
+            if (zoomIn && value >= zoomMax) return value
+            if (!zoomIn && value <= zoomMin) return value
+            val next = if (zoomIn) value + 1 else value - 1
+            val width = usbZoomCrop(frameW, next, zoomMin)
+            val height = usbZoomCrop(frameH, next, zoomMin)
+            val changed = if (zoomIn) width < startW || height < startH else width > startW || height > startH
+            value = next
+            if (changed) return value
+        }
+    }
 }
 
 private fun zoomRatio(linear: Float, min: Float, max: Float, cropWidth: Boolean, linearRatio: Boolean): Float {
@@ -100,6 +130,12 @@ internal fun cropLinearFromRatio(ratio: Float, min: Float, max: Float): Float {
     if (span == 0.0) return 0f
     val crop = 1.0 / ratio.toDouble()
     return ((crop - minCrop) / span).toFloat().coerceIn(0f, 1f)
+}
+
+/** Crop of [side] at absolute zoom [zoom], where [zoomMin] is 1x. */
+internal fun usbZoomCrop(side: Int, zoom: Int, zoomMin: Int): Int {
+    if (side < 1 || zoom <= 0 || zoomMin <= 0) return 1
+    return (side.toLong() * zoomMin.toLong() / zoom.toLong()).toInt().coerceIn(1, side)
 }
 
 internal fun cropSide(side: Int, ratio: Float): Int {

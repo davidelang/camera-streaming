@@ -897,12 +897,23 @@ class SessionService : LifecycleService() {
         setLinearZoom(ZoomStep.sixth(currentLinear(), zoomIn))
     }
 
-    /** + and -. One pixel of the active array, or of the USB frame when there is no array. */
+    /** + and -. One pixel of the active array. USB steps the integer control until the frame crop changes. */
     fun stepOnePixel(zoomIn: Boolean) {
-        val onUsb = usbId.isNotEmpty() && active == null
+        if (usbId.isNotEmpty() && active == null) {
+            val frame = usbFramePixels() ?: return
+            val (low, high) = usb.zoomRange()
+            if (high <= low) return
+            val ratio = usb.stepOneFramePixel(frame.first, frame.second, zoomIn)
+            minZoom = low
+            maxZoom = high
+            zoomRatio = ratio.coerceIn(low, high)
+            linearZoom = (zoomRatio - low) / (high - low)
+            rememberZoom(zoomRatio)
+            publish()
+            return
+        }
         val (low, high) = zoomEnds()
-        if (onUsb && high <= low) return
-        val array = cropArray() ?: usbFramePixels()?.takeIf { onUsb } ?: return
+        val array = cropArray() ?: return
         setLinearZoom(
             ZoomStep.onePixel(
                 currentLinear(),
@@ -911,8 +922,7 @@ class SessionService : LifecycleService() {
                 array.first,
                 array.second,
                 zoomIn,
-                cropWidth = !usingCamera2 && !onUsb,
-                linearRatio = onUsb,
+                cropWidth = !usingCamera2,
             ),
         )
     }
