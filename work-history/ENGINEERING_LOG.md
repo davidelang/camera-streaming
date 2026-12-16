@@ -181,3 +181,9 @@
 ## 2026-12-16 - Start camera-cast-thermal-overlay-20261216-0538-plan (dispatcher job 20261216-140302-FIX)
 
 ## 2026-12-16 - Start camera-cast-test-gaps-and-speed-20261210-2112-plan (dispatcher job 20261216-142439-IMPLEMENT)
+
+## 2026-12-16 - Unit-test timings for orientation and framing checks
+
+- Before any Gradle speed edit, `./build_app --unit-test` took 29.59s cold (`app/build` removed first; 68 tests) and 8.93s warm (the next run, up to date). `org.gradle.daemon` stayed false.
+- With `org.gradle.configuration-cache=true`, the same pair took 30.16s cold and 8.81s warm. The edit is not kept: cold was longer, and the warm tenth of a second is not a shorter run. `./build_app` passes `--no-configuration-cache`, so that property does not change the timed command. It is false again.
+- `generateI18nStrings` stays on the unit-test graph. Main code calls `S()`, so the unit-test compile needs that generated source.
