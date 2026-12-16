@@ -43,7 +43,10 @@ class UsbModeTest {
             UsbMode(UsbPixel.Yuyv, 256, 384, 25),
         )
         assertEquals(UsbMode(UsbPixel.Yuyv, 256, 192, 25), chooseUsbMode(pair, null))
-        assertEquals(UsbMode(UsbPixel.Yuyv, 256, 192, 25), chooseUsbMode(stick.filter { it.pixel == UsbPixel.Yuyv }, null))
+        assertEquals(
+            UsbMode(UsbPixel.Yuyv, 1920, 1080, 5),
+            chooseUsbMode(stick.filter { it.pixel == UsbPixel.Yuyv }, null),
+        )
         assertNull(chooseUsbMode(emptyList(), null))
     }
 }
