@@ -1096,9 +1096,16 @@ class MainActivity : AppCompatActivity() {
     private fun applyGesture(event: GestureEvent) {
         when (event) {
             is GestureEvent.Focus -> {
-                val preview = findViewById<PreviewView>(R.id.preview)
                 val point = rootToPreview(event.x, event.y)
-                service?.focusAt(point.first, point.second, preview.meteringPointFactory)
+                if (latest?.thermal == true) {
+                    val scaler = findViewById<View>(R.id.preview_scaler)
+                    val w = scaler.width.coerceAtLeast(1)
+                    val h = scaler.height.coerceAtLeast(1)
+                    service?.moveThermalCrosshair(point.first / w, point.second / h)
+                } else {
+                    val preview = findViewById<PreviewView>(R.id.preview)
+                    service?.focusAt(point.first, point.second, preview.meteringPointFactory)
+                }
             }
             GestureEvent.ToggleOverlay -> toggleOverlay()
             is GestureEvent.Pinch -> {

@@ -249,6 +249,13 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(GPS, value).commit()
         }
 
+    /** Off, only the colourised movie is written. The recorder reads this when a thermal stretch starts. */
+    var rawTemperatures: Boolean
+        get() = prefs.getBoolean(RAW_TEMPERATURES, false)
+        set(value) {
+            prefs.edit().putBoolean(RAW_TEMPERATURES, value).commit()
+        }
+
     /** Missing key follows the old landscape lock: off meant follow the sensor. */
     var orientationMode: String
         get() {
@@ -341,6 +348,7 @@ class SettingsStore(context: Context) {
         const val RATE = "rate_control"
         const val AUDIO_KBPS = "audio_bitrate_kbps"
         const val GPS = "gps_in_video"
+        const val RAW_TEMPERATURES = "raw_temperatures"
         const val ORIENTATION = "orientation_mode"
         const val MISSES = "camerax_misses"
         const val PADDING = "padding_encoders"

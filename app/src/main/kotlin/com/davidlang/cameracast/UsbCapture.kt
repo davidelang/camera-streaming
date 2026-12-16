@@ -47,7 +47,15 @@ class UsbCapture(private val context: Context) {
     private var zoomMax = 0
     private var zoomValue = -1
     private var pcmPending = ShortArray(0)
+    private var vendorId = 0
+    private var productId = 0
+    private var thermalMode = false
+    private var passPicture = true
+    private var thermalGate: ThermalGate? = null
+    @Volatile private var crossX = 0
+    @Volatile private var crossY = 0
     @Volatile var onPcm: ((ShortArray) -> Unit)? = null
+    @Volatile var onTemperature: ((ShortArray) -> Unit)? = null
 
     fun open(id: String): Boolean {
         if (!UsbNative.available() || !isUsbCameraId(id)) return false
@@ -55,6 +63,8 @@ class UsbCapture(private val context: Context) {
         val manager = context.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return false
         val device = manager.deviceList.values.firstOrNull { it.deviceName == usbDeviceName(id) } ?: return false
         if (!manager.hasPermission(device)) return false
+        vendorId = device.vendorId
+        productId = device.productId
         val opened = manager.openDevice(device) ?: return false
         val ok = try {
             UsbNative.open(opened.fileDescriptor)
@@ -145,7 +155,12 @@ class UsbCapture(private val context: Context) {
         applyZoom(value)
     }
 
-    fun start(chosen: UsbMode, fan: FrameFan): Boolean {
+    fun setCrosshair(x: Int, y: Int) {
+        crossX = x
+        crossY = y
+    }
+
+    fun start(chosen: UsbMode, fan: FrameFan, thermal: Boolean = false): Boolean {
         stopStream()
         if (connection == null) return false
         val pixel = if (chosen.pixel == UsbPixel.Yuyv) USB_PIXEL_YUYV else USB_PIXEL_MJPEG
@@ -159,6 +174,14 @@ class UsbCapture(private val context: Context) {
         sawFrame = false
         lastFrameMs = 0L
         pcmPending = ShortArray(0)
+        thermalMode = thermal
+        passPicture = !thermal
+        thermalGate = if (thermal) ThermalGate(thermalWarmupMs(vendorId, productId)) else null
+        if (thermal) {
+            val start = crosshairStart(chosen.width, chosen.height / 2)
+            crossX = start.first
+            crossY = start.second
+        }
         running = true
         val worker = Thread({ pump(chosen, fan) }, "CameraCastUsb")
         thread = worker
@@ -192,6 +215,11 @@ class UsbCapture(private val context: Context) {
         zoomMax = 0
         zoomValue = -1
         pcmPending = ShortArray(0)
+        vendorId = 0
+        productId = 0
+        thermalMode = false
+        passPicture = true
+        thermalGate = null
         if (UsbNative.available()) {
             try {
                 UsbNative.close()
@@ -219,20 +247,12 @@ class UsbCapture(private val context: Context) {
                 continue
             }
             if (n > 0) {
-                val kind = try {
-                    UsbNative.frameKind()
-                } catch (_: Exception) {
-                    USB_PIXEL_MJPEG
-                }
-                val bitmap = decodeUsbBitmap(chosen, kind, video, n)
-                if (bitmap != null) {
-                    fan.drawBitmap(bitmap)
-                    lastFrameMs = SystemClock.elapsedRealtime()
-                    sawFrame = true
-                }
+                lastFrameMs = SystemClock.elapsedRealtime()
+                sawFrame = true
+                if (thermalMode) deliverThermal(chosen, video, n, fan) else deliverPlain(chosen, video, n, fan)
             }
             val layout = this.layout
-            if (layout != null) {
+            if (passPicture && layout != null) {
                 val audioN = try {
                     UsbNative.takeAudio(audio)
                 } catch (_: Exception) {
@@ -248,6 +268,27 @@ class UsbCapture(private val context: Context) {
                 }
             }
         }
+    }
+
+    private fun deliverPlain(chosen: UsbMode, video: ByteArray, n: Int, fan: FrameFan) {
+        val kind = try {
+            UsbNative.frameKind()
+        } catch (_: Exception) {
+            USB_PIXEL_MJPEG
+        }
+        val bitmap = decodeUsbBitmap(chosen, kind, video, n)
+        if (bitmap != null) fan.drawBitmap(bitmap)
+    }
+
+    private fun deliverThermal(chosen: UsbMode, video: ByteArray, n: Int, fan: FrameFan) {
+        val blank = pictureHalfBlank(video, n, chosen.width, chosen.height)
+        val keep = thermalGate?.keep(lastFrameMs, blank) ?: false
+        if (!keep) return
+        passPicture = true
+        val samples = temperatures(video, n, chosen.width, chosen.height) ?: return
+        val image = composeThermal(samples, chosen.width, chosen.height / 2, crossX, crossY) ?: return
+        fan.drawBitmap(thermalBitmap(image))
+        onTemperature?.invoke(samples)
     }
 
     private fun pushPcm(bytes: ByteArray, length: Int, channels: Int) {

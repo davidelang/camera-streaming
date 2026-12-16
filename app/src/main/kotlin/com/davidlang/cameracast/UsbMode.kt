@@ -29,6 +29,27 @@ fun usbVideoClass(deviceClass: Int, interfaceClasses: IntArray): Boolean {
 }
 
 /**
+ * Tall YUYV mode whose height is twice another YUYV mode of the same width.
+ * Null when the list is not a thermal camera. The capture stick has no such pair.
+ */
+fun thermalTallMode(modes: List<UsbMode>): UsbMode? {
+    val tall = modes.filter { doubleHeightYuyv(it, modes) }
+    if (tall.isEmpty()) return null
+    val largest = tall.maxOf { it.width.toLong() * it.height }
+    val sized = tall.filter { it.width.toLong() * it.height == largest }
+    val at30 = sized.filter { it.fps == 30 }
+    return if (at30.isNotEmpty()) at30.first() else sized.maxBy { it.fps }
+}
+
+fun isThermalModes(modes: List<UsbMode>): Boolean = thermalTallMode(modes) != null
+
+/** Thermal cameras open the tall mode. Every other camera uses [chooseUsbMode]. */
+fun usbOpenMode(modes: List<UsbMode>, cap: FrameSize?): UsbMode? {
+    thermalTallMode(modes)?.let { return it }
+    return chooseUsbMode(modes, cap)
+}
+
+/**
  * Largest MJPEG mode that fits [cap]. A YUYV mode whose height is twice another
  * YUYV mode of the same width is skipped. When no MJPEG mode remains, a remaining
  * picture mode is used. At the chosen size, 30 fps is preferred.

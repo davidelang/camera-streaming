@@ -281,6 +281,14 @@ class SettingsActivity : AppCompatActivity() {
                 Manifest.permission.ACCESS_FINE_LOCATION,
             ))
         }
+        val rawTemperatures = findViewById<MaterialSwitch>(R.id.raw_temperatures)
+        rawTemperatures.text = S("Save raw temperatures")
+        rawTemperatures.isChecked = store.rawTemperatures
+        findViewById<TextView>(R.id.raw_temperatures_note).text =
+            S("Also saves the temperatures from a thermal camera, in a file named with the take.")
+        rawTemperatures.setOnCheckedChangeListener { _, checked ->
+            SettingsStore(this).rawTemperatures = checked
+        }
         findViewById<TextInputLayout>(R.id.orientation_layout).hint = S("Orientation")
         val orientationLabels = listOf(
             S("Landscape (either way)"),

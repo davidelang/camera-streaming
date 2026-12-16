@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -145,6 +146,96 @@ fun readMounts(): String = try {
     File("/proc/mounts").readText()
 } catch (_: Exception) {
     ""
+}
+
+/**
+ * One temperature file, appended a frame at a time. [close] publishes it, or deletes it when
+ * the stretch wrote nothing.
+ */
+class TemperatureSink(
+    val name: String,
+    private val stream: OutputStream,
+    private val finish: (keep: Boolean) -> Unit,
+) {
+    fun write(samples: ShortArray) {
+        if (samples.isEmpty()) return
+        stream.write(encodeTemperatures(listOf(samples)))
+    }
+
+    fun close(keep: Boolean) {
+        try {
+            stream.flush()
+        } catch (_: Exception) {
+        }
+        try {
+            stream.close()
+        } catch (_: Exception) {
+        }
+        try {
+            finish(keep)
+        } catch (_: Exception) {
+        }
+    }
+}
+
+fun openTemperatureSink(context: Context, name: String): TemperatureSink? {
+    if (Build.VERSION.SDK_INT >= 29) {
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/Camera Cast")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = try {
+            context.contentResolver.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        val stream = try {
+            context.contentResolver.openOutputStream(uri)
+        } catch (_: Exception) {
+            null
+        }
+        if (stream == null) {
+            try {
+                context.contentResolver.delete(uri, null, null)
+            } catch (_: Exception) {
+            }
+            return null
+        }
+        return TemperatureSink(name, stream) { keep ->
+            if (!keep) {
+                try {
+                    context.contentResolver.delete(uri, null, null)
+                } catch (_: Exception) {
+                }
+                return@TemperatureSink
+            }
+            val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            try {
+                context.contentResolver.update(uri, done, null, null)
+            } catch (_: Exception) {
+            }
+        }
+    }
+    val dir = moviesDir()
+    if (!dir.exists() && !dir.mkdirs()) return null
+    val dest = File(dir, name)
+    val stream = try {
+        FileOutputStream(dest)
+    } catch (_: Exception) {
+        return null
+    }
+    return TemperatureSink(name, stream) { keep ->
+        if (!keep) {
+            dest.delete()
+            return@TemperatureSink
+        }
+        try {
+            MediaScannerConnection.scanFile(context, arrayOf(dest.absolutePath), null, null)
+        } catch (_: Exception) {
+        }
+    }
 }
 
 fun writeTakeSidecars(context: Context, otioName: String, otio: String, wavName: String, wav: ByteArray) {

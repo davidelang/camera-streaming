@@ -90,6 +90,7 @@ data class SessionSnapshot(
     val directEpoch: Int = 0,
     val usbCameras: List<UsbCameraChoice> = emptyList(),
     val usbPreview: Boolean = false,
+    val thermal: Boolean = false,
 )
 
 /**
@@ -130,6 +131,9 @@ class SessionService : LifecycleService() {
     private var usbId: String = ""
     private var usbMode: UsbMode? = null
     private var usbFrame: FrameSize? = null
+    private var usbThermal = false
+    private var thermalWidth = 0
+    private var thermalHeight = 0
     private val usb = UsbCapture(this)
     private var usbListed: List<UsbCameraChoice> = emptyList()
     private var usbStreamStartedMs = 0L
@@ -955,6 +959,7 @@ class SessionService : LifecycleService() {
     }
 
     fun focusAt(x: Float, y: Float, factory: MeteringPointFactory) {
+        if (usbThermal) return
         val point = factory.createPoint(x, y)
         if (usingCamera2) {
             camera2?.focus(point.x, point.y)
@@ -968,6 +973,14 @@ class SessionService : LifecycleService() {
             camera?.cameraControl?.startFocusAndMetering(action)
         } catch (_: Exception) {
         }
+    }
+
+    /** A tap on the colourised picture. A tap on the scale bar does not move the crosshair. */
+    fun moveThermalCrosshair(nx: Float, ny: Float) {
+        if (!usbThermal) return
+        val image = usbFrame ?: return
+        val hit = crosshairFromTap(nx, ny, thermalWidth, image.width, thermalHeight) ?: return
+        usb.setCrosshair(hit.first, hit.second)
     }
 
     fun snapshot(): SessionSnapshot {
@@ -1007,6 +1020,7 @@ class SessionService : LifecycleService() {
             directEpoch = directEpoch,
             usbCameras = usbListed,
             usbPreview = onUsb && !takeLive && !openingTake && !recording,
+            thermal = usbThermal && onUsb,
         )
     }
 
@@ -2596,16 +2610,27 @@ class SessionService : LifecycleService() {
             publish()
             return
         }
-        val mode = chooseUsbMode(usb.modes(), SettingsStore(this).qualityCap)
+        val listed = usb.modes()
+        val mode = usbOpenMode(listed, SettingsStore(this).qualityCap)
         if (mode == null) {
             usb.close()
             message = S("The camera could not be opened.")
             publish()
             return
         }
+        val thermal = isThermalModes(listed)
         usbId = id
         usbMode = mode
-        usbFrame = FrameSize(mode.width, mode.height)
+        usbThermal = thermal
+        if (thermal) {
+            thermalWidth = mode.width
+            thermalHeight = mode.height / 2
+            usbFrame = thermalOutputSize(mode.width, mode.height)
+        } else {
+            thermalWidth = 0
+            thermalHeight = 0
+            usbFrame = FrameSize(mode.width, mode.height)
+        }
         generation += 1
         switching = true
         try {
@@ -2639,7 +2664,7 @@ class SessionService : LifecycleService() {
             message = S("The USB camera has no audio.")
         }
         if (recording) {
-            switchUsbRecording(FrameSize(mode.width, mode.height))
+            switchUsbRecording(usbFrame ?: FrameSize(mode.width, mode.height))
             return
         }
         generation += 1
@@ -2688,7 +2713,8 @@ class SessionService : LifecycleService() {
         sensorKnown = true
         startDisplayDegrees = displayDegrees(rotation)
         usb.onPcm = { frame -> take?.offerExternalPcm(frame) }
-        if (!usb.start(mode, draw)) {
+        usb.onTemperature = { samples -> take?.offerTemperature(samples) }
+        if (!usb.start(mode, draw, usbThermal)) {
             if (takeLive || openingTake) leaveUsbToBack(removed = false) else failOpen()
             return
         }
@@ -2781,6 +2807,9 @@ class SessionService : LifecycleService() {
             pcmRate = layout?.sampleRate ?: Chirp.SAMPLE_RATE,
             pcmChannels = layout?.channels ?: 1,
             usbAudio = layout != null,
+            saveTemperatures = usbThermal && store.rawTemperatures,
+            temperatureWidth = thermalWidth,
+            temperatureHeight = thermalHeight,
         )
     }
 
@@ -2801,7 +2830,8 @@ class SessionService : LifecycleService() {
         draw.attachPreview(PreviewSink(surface, width, height))
         draw.setTurns(0, 0)
         usb.onPcm = null
-        if (!usb.start(mode, draw)) {
+        usb.onTemperature = null
+        if (!usb.start(mode, draw, usbThermal)) {
             message = S("The camera could not be opened.")
             publish()
             return
@@ -2820,11 +2850,15 @@ class SessionService : LifecycleService() {
 
     private fun closeUsb(keepFan: Boolean) {
         usb.onPcm = null
+        usb.onTemperature = null
         usb.stopStream()
         usb.close()
         usbId = ""
         usbMode = null
         usbFrame = null
+        usbThermal = false
+        thermalWidth = 0
+        thermalHeight = 0
         handler.removeCallbacks(usbStall)
         if (!keepFan && !takeLive && !openingTake) releaseFan()
     }

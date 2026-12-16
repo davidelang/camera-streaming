@@ -25,6 +25,13 @@ fun otioFileName(base: String, stamp: String): String = "${sidecarStem(base, sta
 
 fun syncWavFileName(base: String, stamp: String): String = "${sidecarStem(base, stamp)}-sync.wav"
 
+/** First thermal stretch has no extra number. Later stretches in the same take are -02, -03, …. */
+fun temperatureFileName(base: String, stamp: String, index: Int): String {
+    val stem = sidecarStem(base, stamp)
+    val n = index.coerceAtLeast(1)
+    return if (n == 1) "$stem-temperatures.raw" else "$stem-temperatures-${n.toString().padStart(2, '0')}.raw"
+}
+
 /**
  * 3.9 GiB on FAT, the split setting in decimal GB, and a container ceiling.
  * The fragmented writer has no 4 GiB cap of its own; the caller passes one when a muxer has it.

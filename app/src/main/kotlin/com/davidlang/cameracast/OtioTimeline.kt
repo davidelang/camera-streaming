@@ -15,6 +15,16 @@ data class OtioPart(
     val frameRate: Int,
 )
 
+/** One slice of a thermal stretch's greyscale file. [startUs] is its place in the take. */
+data class OtioTemperature(
+    val fileName: String,
+    val sourceStart: Long,
+    val frames: Long,
+    val availableFrames: Long,
+    val startUs: Long,
+    val frameRate: Int,
+)
+
 fun syncMarkerName(mic: Boolean, estimated: Boolean): String = when {
     !mic -> "Sync chirp (digital, mic off)"
     estimated -> "Sync chirp (estimated)"
@@ -68,6 +78,7 @@ fun otioSyncUrl(fileName: String): String = encodeOtioSegment(fileName)
 /**
  * Standard OTIO only. No GPS. Parts are clips, split pauses and lost spans are gaps,
  * and the sync WAV sits on its own audio track over the chirp (1 s of silence leads the WAV).
+ * A temperature file, when present, is an extra reference for that thermal stretch.
  */
 fun buildOtio(
     name: String,
@@ -76,6 +87,7 @@ fun buildOtio(
     syncOffsetUs: Long,
     api29Plus: Boolean,
     takeStartOfDayUs: Long,
+    temperatures: List<OtioTemperature> = emptyList(),
 ): String {
     val fps = parts.firstOrNull()?.frameRate?.coerceAtLeast(1) ?: 30
     val video = ArrayList<String>()
@@ -110,6 +122,9 @@ fun buildOtio(
     if (syncFileName != null) {
         tracks.add(trackJson("Sync", "Audio", listOf(syncClip(syncFileName, syncOffsetUs, fps))))
     }
+    if (temperatures.isNotEmpty()) {
+        tracks.add(trackJson("Temperature", "Video", temperatureChildren(temperatures)))
+    }
     val global = rational(timecodeFrames(takeStartOfDayUs, fps), fps)
     return "{" +
         "\"OTIO_SCHEMA\":\"Timeline.1\"," +
@@ -126,6 +141,34 @@ fun buildOtio(
         "\"enabled\":true," +
         "\"children\":[${tracks.joinToString(",")}]" +
         "}}"
+}
+
+private fun temperatureChildren(spans: List<OtioTemperature>): List<String> {
+    val out = ArrayList<String>()
+    var cursorUs = 0L
+    for (span in spans) {
+        val rate = span.frameRate.coerceAtLeast(1)
+        val start = span.startUs.coerceAtLeast(0L)
+        val gapUs = (start - cursorUs).coerceAtLeast(0L)
+        if (gapUs > 0L) out.add(gapJson("Pause", usToFrames(gapUs, rate), rate))
+        val duration = span.frames.coerceAtLeast(1L)
+        val available = span.availableFrames.coerceAtLeast(duration)
+        out.add(
+            clipJson(
+                span.fileName,
+                otioSyncUrl(span.fileName),
+                span.sourceStart.coerceAtLeast(0L),
+                duration,
+                0,
+                available,
+                rate,
+                emptyList(),
+            ),
+        )
+        val spanUs = span.frames.coerceAtLeast(0L) * 1_000_000L / rate
+        cursorUs = start + spanUs
+    }
+    return out
 }
 
 private fun syncClip(fileName: String, syncOffsetUs: Long, fps: Int): String {

@@ -41,6 +41,9 @@ data class TakeSpec(
     val pcmRate: Int = Chirp.SAMPLE_RATE,
     val pcmChannels: Int = 1,
     val usbAudio: Boolean = false,
+    val saveTemperatures: Boolean = false,
+    val temperatureWidth: Int = 0,
+    val temperatureHeight: Int = 0,
 )
 
 /**
@@ -139,6 +142,23 @@ class TakeRecorder(
     @Volatile private var acceptStart = true
     private var doneCallback: ((Boolean) -> Unit)? = null
     private val sync = Any()
+    @Volatile private var temperatureAccept = false
+    private var tempGen = 0
+    private var tempPausing = false
+    private var tempOpen = false
+    private var tempSink: TemperatureSink? = null
+    private var tempName = ""
+    private var tempSerial = 0
+    private var tempWidth = 0
+    private var tempHeight = 0
+    private var tempFrameCount = 0L
+    private var tempCursorUs = 0L
+    private var tempPendingGapUs = 0L
+    private var tempSpanLive = false
+    private var tempSpanStartFrame = 0L
+    private var tempSpanStartUs = 0L
+    private var tempSpanRate = 25
+    private val tempSpans = ArrayList<TempSpan>()
 
     fun start(draw: FrameFan, take: TakeSpec): Boolean {
         fan = draw
@@ -179,6 +199,7 @@ class TakeRecorder(
                 latch.countDown()
                 return@post
             }
+            holdTemperatures()
             audioHold = true
             dropQueuedPcm()
             split = if (known) {
@@ -211,6 +232,7 @@ class TakeRecorder(
         val latch = CountDownLatch(1)
         loop.post {
             val gap = pauseUs.coerceAtLeast(0L)
+            resumeTemperatures(gap)
             if (pauseSplit || partClosedForPause) {
                 pauseSplit = false
                 gapForNext = gap
@@ -265,6 +287,7 @@ class TakeRecorder(
                 return@post
             }
             spec = next
+            syncTemperature(next)
             gapForNext = 0L
             lostForNext = false
             beginEnd(rollAfter = true, finishAfter = false, pauseAfter = false)
@@ -292,6 +315,7 @@ class TakeRecorder(
         loop.post {
             val previous = spec
             spec = next
+            syncTemperature(next)
             if (previous != null && previous.usbAudio != next.usbAudio) useExternalPcm(next.usbAudio)
             val note = settingsMarker(
                 videoBps,
@@ -333,6 +357,18 @@ class TakeRecorder(
     }
 
     /** USB packets, or the phone microphone, without mixing the chirp into a USB track. */
+    /** One temperature plane. Ignored while paused and when this stretch is not saving them. */
+    fun offerTemperature(samples: ShortArray) {
+        if (!temperatureAccept || samples.isEmpty()) return
+        val gen = tempGen
+        val copy = samples.copyOf()
+        val loop = handler ?: return
+        loop.post {
+            if (gen != tempGen || !temperatureAccept) return@post
+            writeTemperature(copy)
+        }
+    }
+
     fun offerExternalPcm(frame: ShortArray) {
         if (!externalPcm || frame.isEmpty()) return
         externalHeard = true
@@ -392,6 +428,7 @@ class TakeRecorder(
             releaseCodecs()
             movie?.close()
             stopAudio()
+            finishTemperatures(keep = false)
             latch.countDown()
         }
         latch.await(1500, TimeUnit.MILLISECONDS)
@@ -404,6 +441,7 @@ class TakeRecorder(
     fun encoderName(): String = encoder
 
     private fun beginEncoders(take: TakeSpec) {
+        syncTemperature(take)
         val offered = listHardwareEncoders()
         resolvedCodec = codecOrDefault(take.codec, offered)
         val choice = offered.firstOrNull { it.codec == resolvedCodec }
@@ -1078,6 +1116,7 @@ class TakeRecorder(
         val parts = records.map {
             OtioPart(it.fileName, it.durationUs, it.startOfDayUs, it.gapBeforeUs, it.lost, it.lostReason, it.markers, it.frameRate)
         }
+        val temperatures = finishTemperatures(keep = true)
         val otio = buildOtio(
             sidecarStem(take.base, take.stamp),
             parts,
@@ -1085,6 +1124,7 @@ class TakeRecorder(
             sample * 1_000_000L / Chirp.SAMPLE_RATE,
             android.os.Build.VERSION.SDK_INT >= 29,
             take.startOfDayUs,
+            temperatures,
         )
         val chirp = Chirp.markPcm()
         val lead = Chirp.SAMPLE_RATE.toLong()
@@ -1170,6 +1210,135 @@ class TakeRecorder(
         "cq" -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ
         else -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR
     }
+
+    private fun syncTemperature(take: TakeSpec) {
+        val want = take.saveTemperatures && take.temperatureWidth > 1 && take.temperatureHeight > 1
+        val same = want && tempOpen && tempSink != null &&
+            tempWidth == take.temperatureWidth && tempHeight == take.temperatureHeight
+        if (same) {
+            temperatureAccept = !tempPausing
+            return
+        }
+        if (tempOpen || tempSink != null) closeTemperatureFile(keep = true)
+        tempWidth = take.temperatureWidth
+        tempHeight = take.temperatureHeight
+        if (want) openTemperatureFile(take)
+    }
+
+    private fun openTemperatureFile(take: TakeSpec) {
+        if (tempSink != null) return
+        tempSerial += 1
+        val name = temperatureFileName(take.base, take.stamp, tempSerial)
+        val sink = openTemperatureSink(context, name) ?: return
+        tempName = name
+        tempSink = sink
+        tempOpen = true
+        tempFrameCount = 0L
+        tempSpanLive = false
+        tempCursorUs = timelineUs()
+        tempPendingGapUs = 0L
+        tempGen += 1
+        temperatureAccept = !tempPausing
+    }
+
+    private fun closeTemperatureFile(keep: Boolean) {
+        temperatureAccept = false
+        tempGen += 1
+        closeTempSpan()
+        val frames = tempFrameCount
+        val name = tempName
+        for (span in tempSpans) {
+            if (span.fileName == name) span.available = frames
+        }
+        val sink = tempSink
+        tempSink = null
+        tempOpen = false
+        tempFrameCount = 0L
+        try {
+            sink?.close(keep && frames > 0L)
+        } catch (_: Exception) {
+        }
+        if (frames <= 0L) tempSpans.removeAll { it.fileName == name }
+    }
+
+    private fun finishTemperatures(keep: Boolean): List<OtioTemperature> {
+        if (tempOpen || tempSink != null) closeTemperatureFile(keep)
+        if (!keep) {
+            tempSpans.clear()
+            tempCursorUs = 0L
+            tempPendingGapUs = 0L
+            return emptyList()
+        }
+        return tempSpans.map {
+            OtioTemperature(it.fileName, it.sourceStart, it.frames, it.available, it.startUs, it.frameRate)
+        }
+    }
+
+    private fun holdTemperatures() {
+        tempPausing = true
+        temperatureAccept = false
+        tempGen += 1
+        closeTempSpan()
+    }
+
+    private fun resumeTemperatures(pauseUs: Long) {
+        tempPausing = false
+        if (tempOpen) {
+            tempPendingGapUs += pauseUs.coerceAtLeast(0L)
+            temperatureAccept = true
+        }
+    }
+
+    private fun writeTemperature(samples: ShortArray) {
+        val sink = tempSink ?: return
+        if (!temperatureAccept || tempPausing) return
+        val width = tempWidth
+        val height = tempHeight
+        if (width < 1 || height < 1 || samples.size != width * height) return
+        if (!tempSpanLive) {
+            tempSpanStartFrame = tempFrameCount
+            tempSpanStartUs = tempCursorUs + tempPendingGapUs
+            tempPendingGapUs = 0L
+            tempSpanRate = (spec?.fps ?: 25).coerceAtLeast(1)
+            tempSpanLive = true
+        }
+        try {
+            sink.write(samples)
+        } catch (_: Exception) {
+            return
+        }
+        tempFrameCount += 1
+    }
+
+    private fun closeTempSpan() {
+        if (!tempSpanLive) return
+        val frames = tempFrameCount - tempSpanStartFrame
+        tempSpanLive = false
+        if (frames <= 0L) return
+        tempSpans.add(
+            TempSpan(tempName, tempSpanStartFrame, frames, tempSpanStartUs, tempSpanRate, 0L),
+        )
+        val spanUs = frames * 1_000_000L / tempSpanRate.coerceAtLeast(1)
+        tempCursorUs = tempSpanStartUs + spanUs
+    }
+
+    private fun timelineUs(): Long {
+        var us = 0L
+        for (part in records) us += part.gapBeforeUs + part.durationUs
+        val open = current
+        if (open != null) us += open.gapBeforeUs
+        us += lastVideoPts.coerceAtLeast(0L)
+        return us
+    }
+
+    private class TempSpan(
+        val fileName: String,
+        val sourceStart: Long,
+        val frames: Long,
+        val startUs: Long,
+        val frameRate: Int,
+        var available: Long,
+    )
 
     private class PartRecord(
         val fileName: String,

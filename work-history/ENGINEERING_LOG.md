@@ -175,3 +175,5 @@
 ## 2026-12-16 - Start camera-cast-usb-review-fixes-20261216-1236-plan (dispatcher job 20261216-124404-IMPLEMENT)
 
 ## 2026-12-16 - Start camera-cast-usb-review-fixes-20261216-1236-plan (dispatcher job 20261216-130513-FIX)
+
+## 2026-12-16 - Start camera-cast-thermal-overlay-20261216-0538-plan (dispatcher job 20261216-132817-IMPLEMENT)
