@@ -221,6 +221,9 @@ class MainActivity : AppCompatActivity() {
         applyOrientation()
         hideBars()
         if (gateVisible()) {
+            // addCallback does not report the route already selected, and this return
+            // skips refreshOutput, so the fault screen would otherwise leave on a stale fact.
+            publishOutput(remoteOnly = true)
             if (hasCamera() && !cameraUnusable()) {
                 hideCameraGate()
                 requestNeededPermissions()
@@ -592,6 +595,7 @@ class MainActivity : AppCompatActivity() {
         if (leaving || castStopArmed) return
         val dialog = castDialog
         if (dialog != null && dialog.isShowing) return
+        if (kind == LeaveKind.Gate) publishOutput(remoteOnly = true)
         if (!exitShouldAsk(facts)) {
             when (kind) {
                 LeaveKind.Overlay -> exitApp()
@@ -1460,7 +1464,12 @@ class MainActivity : AppCompatActivity() {
         Choreographer.getInstance().removeFrameCallback(pump)
     }
 
-    private fun publishOutput() {
+    private fun publishOutput(remoteOnly: Boolean = false) {
+        if (remoteOnly) {
+            val remote = remoteLiveRoute()
+            if (facts.remoteLiveRoute != remote) facts = facts.copy(remoteLiveRoute = remote)
+            return
+        }
         val showing = presentation != null && framesCopied > 0
         val next = OutputFacts(
             presentationShowing = showing,
