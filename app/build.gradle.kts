@@ -152,7 +152,9 @@ android {
         minSdk = 23
         targetSdk = 36
         versionCode = versionBase * 10          // digit 0: the Play AAB
-        ndk { abiFilters += abiDigit.keys }
+        if (buildingBundle) {
+            ndk { abiFilters += abiDigit.keys }
+        }
         externalNativeBuild {
             cmake {
                 arguments += listOf("-DANDROID_STL=c++_static")
