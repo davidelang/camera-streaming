@@ -58,4 +58,17 @@ class FramingTest {
         assertTrue(picture.bottom < 2400)
         assertTrue(controlsStayOpen(1080, 2400, picture, 104, fullScreen = false))
     }
+
+    @Test
+    fun wideLeftoverStaysTopRightAtTheLargestFit() {
+        val fullW = 2400
+        val fullH = 1080
+        val picture = framedPicture(fullW, fullH, 4f / 3f)
+        assertEquals(0, picture.top)
+        assertEquals(fullW, picture.right)
+        assertEquals(fullH, picture.height())
+        assertEquals(4f / 3f, picture.width().toFloat() / picture.height(), 0.02f)
+        assertTrue(picture.left > 104 * 2)
+        assertTrue(controlsStayOpen(fullW, fullH, picture, 104, fullScreen = false))
+    }
 }
