@@ -11,6 +11,7 @@ import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraManager
 import android.hardware.display.DisplayManager
 import android.location.Location
@@ -97,6 +98,11 @@ class MainActivity : AppCompatActivity() {
     private var takeSurface: Surface? = null
     private var takeSinkW = 0
     private var takeSinkH = 0
+    private var directSurface: Surface? = null
+    private var directW = 0
+    private var directH = 0
+    private var directEpoch = -1
+    private var directListenerSet = false
     private val fixListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             ForegroundFix.update(location)
@@ -240,7 +246,8 @@ class MainActivity : AppCompatActivity() {
         service?.updateRotation(displayRotation())
         refreshOutput()
         if (presentation != null) startPump()
-        latest?.let { render(it) }
+        val fresh = service?.snapshot()
+        if (fresh != null && fresh.directPreview) render(fresh) else latest?.let { render(it) }
     }
 
     override fun onPause() {
@@ -441,14 +448,19 @@ class MainActivity : AppCompatActivity() {
         } else {
             snapshot.openableIds
         }
+        val eachLens = store.advancedCameras && !store.rearLensesAsOne
         val entries = pickerEntries(
             reported,
             openable,
             described,
-            rearAsOne = !store.advancedCameras || store.rearLensesAsOne,
+            rearAsOne = !eachLens,
             rearIntrinsic = store.rearIntrinsic,
         )
-        val bindable = reported.map { it.id }.filter { it.isNotEmpty() }.toSet()
+        val bindable = if (eachLens) {
+            openable
+        } else {
+            reported.map { it.id }.filter { it.isNotEmpty() }.toSet()
+        }
         return shownCameras(entries, bindable)
     }
 
@@ -918,7 +930,17 @@ class MainActivity : AppCompatActivity() {
         }
         showHint(snapshot)
         applyOrientation()
-        syncTakePreview(snapshot)
+        val recording = snapshot.showingTake ||
+            snapshot.phase == Phase.Recording ||
+            snapshot.phase == Phase.Paused ||
+            snapshot.phase == Phase.Finalizing
+        if (recording) {
+            syncDirectPreview(snapshot)
+            syncTakePreview(snapshot)
+        } else {
+            syncTakePreview(snapshot)
+            syncDirectPreview(snapshot)
+        }
     }
 
     private fun showHint(snapshot: SessionSnapshot) {
@@ -1132,13 +1154,62 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun syncDirectPreview(snapshot: SessionSnapshot) {
+        val view = findViewById<TextureView>(R.id.direct_preview) ?: return
+        if (!snapshot.directPreview) {
+            if (view.visibility != View.GONE) view.visibility = View.GONE
+            return
+        }
+        if (!directListenerSet) {
+            directListenerSet = true
+            view.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
+                    latest?.let { syncDirectPreview(it) }
+                }
+
+                override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
+                    directEpoch = -1
+                    latest?.let { syncDirectPreview(it) }
+                }
+
+                override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
+                    service?.attachDirectPreview(null, 0, 0)
+                    directSurface?.release()
+                    directSurface = null
+                    directEpoch = -1
+                    return true
+                }
+
+                override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
+            }
+        }
+        if (view.visibility != View.VISIBLE) view.visibility = View.VISIBLE
+        val texture = view.surfaceTexture
+        if (texture == null || view.width < 2 || view.height < 2) {
+            view.post { latest?.let { syncDirectPreview(it) } }
+            return
+        }
+        val w = view.width
+        val h = view.height
+        if (directSurface != null && w == directW && h == directH && snapshot.directEpoch == directEpoch) return
+        texture.setDefaultBufferSize(w, h)
+        val surface = Surface(texture)
+        val previous = directSurface
+        directSurface = surface
+        directW = w
+        directH = h
+        directEpoch = snapshot.directEpoch
+        service?.attachDirectPreview(surface, w, h)
+        if (previous != null && previous !== surface) previous.release()
+    }
+
     private fun syncTakePreview(snapshot: SessionSnapshot) {
         if (!snapshot.showingTake) {
             if (takeSurface != null) {
                 service?.attachPhoneSink(null)
                 takeSurface?.release()
                 takeSurface = null
-                attachPreview()
+                if (!snapshot.directPreview) attachPreview()
             }
             return
         }

@@ -76,6 +76,36 @@ class AdvancedCameraTest {
         assertFalse(memory.containsKey(zoomOwner(true, "long", false)))
     }
 
+    @Test
+    fun describedIntrinsicOneDoesNotReplaceTheGroupedRear() {
+        val reported = listOf(
+            BuiltInLens("wide", front = false, intrinsic = 0.6f, physicalIds = listOf("phys")),
+            BuiltInLens("long", front = false, intrinsic = 2f),
+            BuiltInLens("front", front = true, intrinsic = 1f),
+        )
+        val described = mapOf(
+            "phys" to BuiltInLens("phys", front = false, intrinsic = 1f, focalMm = 6f),
+        )
+        val openable = setOf("wide", "long", "front", "phys")
+        val grouped = pickerEntries(reported, openable, described, rearAsOne = true, rearIntrinsic = 1f)
+        assertEquals(listOf("wide", "front"), grouped.map { it.id })
+        val each = pickerEntries(reported, openable, described, rearAsOne = false, rearIntrinsic = 1f)
+        assertTrue(each.any { it.id == "phys" })
+        assertTrue(shownCameras(each, openable).any { it.id == "phys" })
+        assertEquals(2f, intrinsicFromFocal(12f, 6f)!!, 0.001f)
+        assertNull(intrinsicFromFocal(0f, 6f))
+    }
+
+    @Test
+    fun advancedOffKeepsTheFirstFront() {
+        val fronts = listOf(
+            BuiltInLens("main-front", front = true, intrinsic = 1f),
+            BuiltInLens("wide-front", front = true, intrinsic = 0.6f),
+        )
+        assertEquals(listOf("main-front"), orderedFronts(false, fronts).map { it.id })
+        assertEquals(listOf("wide-front", "main-front"), orderedFronts(true, fronts).map { it.id })
+    }
+
     private fun eachLenses(): List<PickerEntry> =
         pickerEntries(sample(), openable(), described(), rearAsOne = false, rearIntrinsic = 1f)
 

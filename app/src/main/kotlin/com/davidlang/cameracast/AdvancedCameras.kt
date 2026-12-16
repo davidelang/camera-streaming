@@ -82,6 +82,25 @@ fun eachLensList(
     return result
 }
 
+/**
+ * Advanced off keeps the first front in CameraX order. On, every front is
+ * listed from the widest intrinsic to the longest.
+ */
+fun orderedFronts(advanced: Boolean, cameraOrder: List<BuiltInLens>): List<BuiltInLens> {
+    if (cameraOrder.isEmpty()) return emptyList()
+    if (!advanced) return listOf(cameraOrder.first())
+    return cameraOrder.sortedWith(
+        compareBy<BuiltInLens> { it.intrinsic }.thenBy { it.focalMm ?: 0f }.thenBy { it.id },
+    )
+}
+
+/** Focal length over the default camera's focal length. Null when either length is missing. */
+fun intrinsicFromFocal(focalMm: Float, defaultFocalMm: Float): Float? {
+    if (!focalMm.isFinite() || !defaultFocalMm.isFinite()) return null
+    if (focalMm <= 0f || defaultFocalMm <= 0f) return null
+    return focalMm / defaultFocalMm
+}
+
 fun pickerEntries(
     reported: List<BuiltInLens>,
     openableIds: Set<String>,
@@ -89,21 +108,24 @@ fun pickerEntries(
     rearAsOne: Boolean,
     rearIntrinsic: Float,
 ): List<PickerEntry> {
-    val open = eachLensList(reported, openableIds, described)
-    val backs = open.filter { !it.front }
-    val backIntrinsics = backs.map { it.intrinsic }
     if (rearAsOne) {
+        // A described physical is not the grouped camera. Its zoom is not the
+        // CameraX zoom that crosses lenses, and a placeholder intrinsic of 1
+        // would otherwise take this slot and then leave the list.
+        val grouped = reported.filter { it.id.isNotEmpty() && it.id in openableIds }
         val list = ArrayList<PickerEntry>()
-        val rear = backs.minByOrNull { abs(it.intrinsic - rearIntrinsic) }
+        val rear = grouped.filter { !it.front }.minByOrNull { abs(it.intrinsic - rearIntrinsic) }
         if (rear != null) {
             list.add(PickerEntry(rear.id, false, rear.intrinsic, null, RearKind.Only, grouped = true))
         }
-        val front = open.filter { it.front }.minByOrNull { abs(it.intrinsic - 1f) }
+        val front = grouped.filter { it.front }.minByOrNull { abs(it.intrinsic - 1f) }
         if (front != null) {
             list.add(PickerEntry(front.id, true, front.intrinsic, null, null, grouped = true))
         }
         return list
     }
+    val open = eachLensList(reported, openableIds, described)
+    val backIntrinsics = open.filter { !it.front }.map { it.intrinsic }
     return cycleOrder(open.map { lens ->
         PickerEntry(
             lens.id,

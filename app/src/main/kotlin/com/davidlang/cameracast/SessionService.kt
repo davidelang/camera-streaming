@@ -86,6 +86,8 @@ data class SessionSnapshot(
     val activeId: String = "",
     val openableIds: Set<String> = emptySet(),
     val described: List<LensChoice> = emptyList(),
+    val directPreview: Boolean = false,
+    val directEpoch: Int = 0,
 )
 
 /**
@@ -114,6 +116,15 @@ class SessionService : LifecycleService() {
     private var fan: FrameFan? = null
     private var camera2: Camera2Session? = null
     private var usingCamera2 = false
+    private var directId: String = ""
+    private var directFront = false
+    private var directIntrinsic = 1f
+    private var directFrame: FrameSize? = null
+    private var directCameraSize: FrameSize? = null
+    private var directSurface: Surface? = null
+    private var directViewW = 0
+    private var directViewH = 0
+    private var directEpoch = 0
     private var takeLive = false
     private var openingTake = false
     private var partEnd: TakeEnd? = null
@@ -287,6 +298,7 @@ class SessionService : LifecycleService() {
             take = null
         }
         releaseFan()
+        releaseCamera2()
         if (accepted) {
             try {
                 provider?.unbindAll()
@@ -330,6 +342,12 @@ class SessionService : LifecycleService() {
         camera = null
         previewUse = null
         pendingSurface = null
+        directSurface = null
+        directCameraSize = null
+        directEpoch += 1
+        releaseCamera2()
+        releaseFan()
+        usingCamera2 = false
         phase = Phase.Idle
         stopForegroundNow()
         stopSelf()
@@ -347,6 +365,10 @@ class SessionService : LifecycleService() {
         if (next == previewLimit) return
         previewLimit = next
         if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) return
+        if (directId.isNotEmpty() && active == null) {
+            retargetDirectPreview()
+            return
+        }
         val info = active ?: return
         if (pendingSurface == null || provider == null) return
         replacePreview(info)
@@ -358,6 +380,10 @@ class SessionService : LifecycleService() {
      */
     fun updateRecordingPreview() {
         if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) return
+        if (directId.isNotEmpty() && active == null) {
+            retargetDirectPreview()
+            return
+        }
         val info = active ?: return
         if (pendingSurface == null || provider == null) return
         replacePreview(info)
@@ -370,12 +396,14 @@ class SessionService : LifecycleService() {
             attachPhoneSink(phoneSink)
             return
         }
+        if (directId.isNotEmpty()) return
         val infos = provider?.availableCameraInfos ?: return
         if (infos.isEmpty()) {
             blockCamera(CameraOpenFault.NoCamera)
             return
         }
         if (camera == null || phase == Phase.Idle) {
+            if (restoreUnreported(infos)) return
             val info = choose(infos)
             if (info == null) {
                 blockCamera(CameraOpenFault.NoCamera)
@@ -400,6 +428,11 @@ class SessionService : LifecycleService() {
     fun updateRotation(rotation: Int) {
         this.rotation = rotation
         val degrees = displayDegrees(rotation)
+        if (directId.isNotEmpty() && active == null && !takeLive && !openingTake) {
+            val turns = videoQuarterTurns(sensorOrientation, degrees, directFront)
+            fan?.setTurns(turns, 0)
+            return
+        }
         if (takeLive || openingTake) {
             val front = active != null && facingOf(active!!) == CameraSelector.LENS_FACING_FRONT
             val previewTurns = videoQuarterTurns(sensorOrientation, degrees, front)
@@ -440,10 +473,12 @@ class SessionService : LifecycleService() {
 
     fun startRecording() {
         if (openingTake || takeLive) return
-        if (phase != Phase.Preview || active == null) return
+        if (phase != Phase.Preview) return
         if (storageDeniesRecording(Build.VERSION.SDK_INT, writeStorageGranted())) return
-        val info = active ?: return
-        val size = recordingSize(info) ?: run {
+        val direct = directId.isNotEmpty() && active == null
+        val info = active
+        if (!direct && info == null) return
+        val size = (if (direct) directRecordingSize(directId) else recordingSize(info!!)) ?: run {
             message = S("The camera could not be opened.")
             publish()
             return
@@ -473,8 +508,14 @@ class SessionService : LifecycleService() {
         takeWallMs = System.currentTimeMillis()
         takeStamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date(takeWallMs))
         takeFix = readFix(store)
+        if (direct) {
+            generation += 1
+            releaseFan()
+            releaseCamera2()
+            usingCamera2 = false
+        }
         openingTake = true
-        rememberSensor(cameraId(info))
+        rememberSensor(if (direct) directId else cameraId(info!!))
         phase = Phase.Recording
         updateForegroundType()
         publish()
@@ -485,9 +526,11 @@ class SessionService : LifecycleService() {
             failOpen()
             return
         }
-        val id = cameraId(info)
+        val id = if (direct) directId else cameraId(info!!)
         val missed = store.misses().contains(missKey(id, size.width, size.height))
-        if (captureDriver(missed) == CaptureDriver.Camera2) openCamera2(info, size) else openCameraX(info, size)
+        if (direct) openCamera2Direct(id, size)
+        else if (captureDriver(missed) == CaptureDriver.Camera2) openCamera2(info!!, size)
+        else openCameraX(info!!, size)
     }
 
     fun pause() {
@@ -573,6 +616,7 @@ class SessionService : LifecycleService() {
             if (id.isNotEmpty()) selectCamera(id, breakSpan)
             return
         }
+        leaveDirect()
         val current = active
         val same = current != null && info != null && matches(current, front, intrinsic)
         if (writingFrames() && !breakSpan && !same) return
@@ -592,7 +636,14 @@ class SessionService : LifecycleService() {
 
     fun selectCamera(id: String, breakSpan: Boolean) {
         if (id.isEmpty()) return
-        val info = provider?.availableCameraInfos?.firstOrNull { cameraId(it) == id } ?: return
+        val info = provider?.availableCameraInfos?.firstOrNull { cameraId(it) == id }
+        if (info == null) {
+            if (!eachLens() || !listedByManager(id)) return
+            val choice = describedChoice(id) ?: return
+            enterDirect(choice, breakSpan)
+            return
+        }
+        leaveDirect()
         val current = active
         val same = current != null && cameraId(current) == id
         if (writingFrames() && !breakSpan && !same) return
@@ -705,10 +756,14 @@ class SessionService : LifecycleService() {
 
     /** The service is the only writer. A reopen does not store 1 over the saved ratio. */
     private fun rememberZoom(ratio: Float) {
-        val info = active ?: return
         if (!ratio.isFinite() || ratio <= 0f) return
         requestedZoom = ratio
         val store = SettingsStore(this)
+        if (directId.isNotEmpty() && active == null) {
+            if (eachLens()) store.putZoomForCamera(directId, ratio)
+            return
+        }
+        val info = active ?: return
         if (eachLens()) {
             store.putZoomForCamera(cameraId(info), ratio)
             return
@@ -818,11 +873,13 @@ class SessionService : LifecycleService() {
 
     fun snapshot(): SessionSnapshot {
         val info = active
-        val front = info != null && facingOf(info) == CameraSelector.LENS_FACING_FRONT
-        val intrinsic = info?.intrinsicZoomRatio ?: 1f
+        val direct = directId.isNotEmpty() && info == null
+        val front = if (direct) directFront else info != null && facingOf(info) == CameraSelector.LENS_FACING_FRONT
+        val intrinsic = if (direct) directIntrinsic else info?.intrinsicZoomRatio ?: 1f
         val frame = displayedFrame()
         val infos = provider?.availableCameraInfos
         val openable = if (infos == null) emptySet() else openableCameraIds(infos)
+        val recording = phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing
         return SessionSnapshot(
             phase = phase,
             zoomRatio = zoomRatio,
@@ -839,14 +896,20 @@ class SessionService : LifecycleService() {
             cameraBlocked = cameraBlocked,
             cameraFault = if (cameraBlocked) cameraFault else null,
             showingTake = takeLive,
-            activeId = info?.let { cameraId(it) } ?: "",
+            activeId = if (direct) directId else info?.let { cameraId(it) } ?: "",
             openableIds = openable,
             described = if (infos == null) emptyList() else describedLenses(infos, openable),
+            directPreview = direct && !takeLive && !openingTake && !recording,
+            directEpoch = directEpoch,
         )
     }
 
     private fun displayedFrame(): Pair<Int, Int> {
         val recorded = takeSize
+        if (directId.isNotEmpty() && active == null && !takeLive && !openingTake) {
+            val frame = directFrame
+            if (frame != null && frame.width > 0 && frame.height > 0) return frame.width to frame.height
+        }
         if ((takeLive || openingTake) && recorded != null) {
             val front = active != null && facingOf(active!!) == CameraSelector.LENS_FACING_FRONT
             val frame = recordingDisplayFrame(
@@ -893,6 +956,21 @@ class SessionService : LifecycleService() {
         partEnd = null
         recordAudio = false
         takeSize = null
+        if (directId.isNotEmpty()) {
+            active = null
+            camera = null
+            previewUse = null
+            directCameraSize = null
+            directFrame = directPreviewSize(directId)
+            phase = if (directFrame != null && !cameraBlocked) Phase.Preview else Phase.Idle
+            updateForegroundType()
+            publish()
+            updateNotification()
+            val exit = exitListener
+            exitListener = null
+            exit?.invoke()
+            return
+        }
         val info = active
         val surface = pendingSurface
         if (info != null && surface != null && provider != null && !cameraBlocked) {
@@ -1117,6 +1195,10 @@ class SessionService : LifecycleService() {
     }
 
     fun recordingChoice(): Pair<FrameSize, Int>? {
+        if (directId.isNotEmpty() && active == null) {
+            val size = directRecordingSize(directId) ?: return null
+            return size to fpsFor(directId)
+        }
         val info = active ?: return null
         val size = recordingSize(info) ?: return null
         return size to fpsFor(cameraId(info))
@@ -1428,11 +1510,20 @@ class SessionService : LifecycleService() {
 
     private fun choices(infos: List<CameraInfo>): List<LensChoice> {
         val backs = infos.filter { facingOf(it) == CameraSelector.LENS_FACING_BACK }.sortedBy { it.intrinsicZoomRatio }
-        val fronts = infos.filter { facingOf(it) == CameraSelector.LENS_FACING_FRONT }.sortedBy { it.intrinsicZoomRatio }
+        val fronts = infos.filter { facingOf(it) == CameraSelector.LENS_FACING_FRONT }
         val values = backs.map { it.intrinsicZoomRatio }
         val list = ArrayList<LensChoice>()
         for (info in backs) list.add(choiceFor(info, rearLabel(info.intrinsicZoomRatio, values)))
-        for (info in fronts) list.add(choiceFor(info, S("Front")))
+        val advanced = SettingsStore(this).advancedCameras
+        val order = orderedFronts(advanced, fronts.map { BuiltInLens(cameraId(it), true, it.intrinsicZoomRatio) })
+        val used = HashSet<CameraInfo>()
+        for (lens in order) {
+            val info = fronts.firstOrNull {
+                it !in used && cameraId(it) == lens.id && it.intrinsicZoomRatio == lens.intrinsic
+            } ?: continue
+            used.add(info)
+            list.add(choiceFor(info, S("Front")))
+        }
         return list
     }
 
@@ -1474,13 +1565,423 @@ class SessionService : LifecycleService() {
         return out
     }
 
+    private fun leaveDirect() {
+        if (directId.isEmpty()) return
+        val recording = takeLive || openingTake ||
+            phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing
+        directId = ""
+        directFrame = null
+        directCameraSize = null
+        if (!recording) {
+            directSurface = null
+            releaseFan()
+            releaseCamera2()
+            usingCamera2 = false
+            publish()
+        }
+    }
+
+    private fun listedByManager(id: String): Boolean = try {
+        val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        id in manager.cameraIdList
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun restoreUnreported(infos: List<CameraInfo>): Boolean {
+        if (!eachLens()) return false
+        val id = SettingsStore(this).selectedCameraId
+        if (id.isEmpty() || infos.any { cameraId(it) == id } || !listedByManager(id)) return false
+        val choice = describedChoice(id) ?: return false
+        enterDirect(choice, breakSpan = true)
+        return true
+    }
+
+    private fun enterDirect(choice: LensChoice, breakSpan: Boolean) {
+        val id = choice.id
+        if (id.isEmpty()) return
+        val same = directId == id && active == null
+        val recording = phase == Phase.Recording || phase == Phase.Paused || takeLive || openingTake
+        if (recording && !breakSpan && !same) return
+        if (same) {
+            publish()
+            return
+        }
+        val size = if (recording) directRecordingSize(id) else directPreviewSize(id)
+        if (size == null) {
+            message = S("The camera could not be opened.")
+            publish()
+            return
+        }
+        SettingsStore(this).selectedCameraId = id
+        directFront = choice.front
+        directIntrinsic = choice.intrinsic
+        directId = id
+        active = null
+        directEpoch += 1
+        if (recording) {
+            switchDirectRecording(size)
+            return
+        }
+        directFrame = size
+        directCameraSize = null
+        try {
+            provider?.unbindAll()
+        } catch (_: Exception) {
+        }
+        camera = null
+        previewUse = null
+        generation += 1
+        releaseCamera2()
+        releaseFan()
+        usingCamera2 = false
+        phase = Phase.Preview
+        publish()
+    }
+
+    private fun switchDirectRecording(size: FrameSize) {
+        partEnd = TakeEnd.Switch
+        val previous = takeSize
+        if (sameRecordingSize(previous, size)) {
+            take?.markSettings(specForDirect(directId, size))
+            take?.beginReopen()
+            rememberSensor(directId)
+            publish()
+            reopenDirect(size)
+            return
+        }
+        take?.beginReopen()
+        take?.rollForSize(specForDirect(directId, size))
+        takeSize = size
+        rememberSensor(directId)
+        publish()
+        reopenDirect(size)
+    }
+
+    private fun reopenDirect(size: FrameSize) {
+        releaseTakeCamera()
+        openCamera2Direct(directId, size)
+    }
+
+    /** Preview for a camera CameraX does not report. The activity owns [surface]. */
+    fun attachDirectPreview(surface: Surface?, width: Int, height: Int) {
+        val recording = takeLive || openingTake ||
+            phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing
+        if (directId.isEmpty() || recording) {
+            if (surface == null) directSurface = null
+            return
+        }
+        if (surface == null) {
+            directSurface = null
+            directViewW = 0
+            directViewH = 0
+            directCameraSize = null
+            releaseFan()
+            releaseCamera2()
+            usingCamera2 = false
+            return
+        }
+        directSurface = surface
+        directViewW = width
+        directViewH = height
+        if (width < 2 || height < 2) return
+        val size = directFrame ?: directPreviewSize(directId) ?: return
+        if (directCameraSize == size && usingCamera2 && fan != null) {
+            fan?.attachPreview(PreviewSink(surface, width, height))
+            val turns = videoQuarterTurns(sensorOrientation, displayDegrees(rotation), directFront)
+            fan?.setTurns(turns, 0)
+            return
+        }
+        openDirectPreview(surface, width, height, size)
+    }
+
+    private fun retargetDirectPreview() {
+        directFrame = directPreviewSize(directId)
+        directCameraSize = null
+        directEpoch += 1
+        val surface = directSurface
+        if (surface == null || directViewW < 2 || directViewH < 2) {
+            publish()
+            return
+        }
+        val size = directFrame ?: return
+        openDirectPreview(surface, directViewW, directViewH, size)
+    }
+
+    private fun openDirectPreview(surface: Surface, viewW: Int, viewH: Int, size: FrameSize) {
+        generation += 1
+        val gen = generation
+        releaseFan()
+        releaseCamera2()
+        usingCamera2 = false
+        val draw = FrameFan()
+        if (!draw.start()) {
+            directOpenFailed()
+            return
+        }
+        fan = draw
+        val input = draw.openInput(size.width, size.height)
+        if (input == null) {
+            directOpenFailed()
+            return
+        }
+        draw.attachPreview(PreviewSink(surface, viewW, viewH))
+        val session = camera2Session()
+        if (!session.supports(directId, size)) {
+            directOpenFailed()
+            return
+        }
+        usingCamera2 = true
+        directCameraSize = size
+        directFrame = size
+        val zoom = SettingsStore(this).zoomForCamera(directId)
+        requestedZoom = zoom
+        zoomRatio = zoom
+        val id = directId
+        session.open(id, size, input, fpsFor(id), zoom, object : Camera2Session.Callbacks {
+            override fun onOpened(sensor: Int, front: Boolean, flash: Boolean, min: Float, max: Float) {
+                mainExecutor().execute {
+                    if (gen != generation || directId != id) return@execute
+                    rememberSensor(id)
+                    minZoom = min
+                    maxZoom = max
+                    val ratio = camera2?.zoomRatio() ?: zoom
+                    requestedZoom = zoom
+                    zoomRatio = ratio
+                    linearZoom = camera2?.linearZoom() ?: linearFromRatio(ratio, min, max)
+                    val turns = videoQuarterTurns(sensorOrientation, displayDegrees(rotation), directFront)
+                    fan?.setTurns(turns, 0)
+                    if (phase != Phase.Recording && phase != Phase.Paused && phase != Phase.Finalizing) {
+                        phase = Phase.Preview
+                    }
+                    publish()
+                }
+            }
+
+            override fun onFailed() {
+                mainExecutor().execute {
+                    if (gen != generation) return@execute
+                    directOpenFailed()
+                }
+            }
+
+            override fun onDisconnected() {
+                mainExecutor().execute {
+                    if (gen != generation) return@execute
+                    if (phase == Phase.Recording || phase == Phase.Paused) {
+                        message = S("The camera was lost. The recording was saved.")
+                        stopRecording()
+                    } else {
+                        directOpenFailed()
+                    }
+                }
+            }
+        })
+    }
+
+    private fun directOpenFailed() {
+        if (takeLive || openingTake || phase == Phase.Recording || phase == Phase.Paused) {
+            failOpen()
+            return
+        }
+        directCameraSize = null
+        message = S("The camera could not be opened.")
+        releaseFan()
+        releaseCamera2()
+        usingCamera2 = false
+        publish()
+    }
+
+    private fun openCamera2Direct(id: String, size: FrameSize) {
+        val session = camera2Session()
+        if (!session.supports(id, size)) {
+            failOpen()
+            return
+        }
+        try {
+            provider?.unbindAll()
+        } catch (_: Exception) {
+        }
+        camera = null
+        previewUse = null
+        usingCamera2 = true
+        val zoom = SettingsStore(this).zoomForCamera(id)
+        requestedZoom = zoom
+        zoomRatio = zoom
+        val input = fan?.openInput(size.width, size.height) ?: run {
+            failOpen()
+            return
+        }
+        session.open(id, size, input, fpsFor(id), zoom, object : Camera2Session.Callbacks {
+            override fun onOpened(sensor: Int, front: Boolean, flash: Boolean, min: Float, max: Float) {
+                mainExecutor().execute {
+                    rememberSensor(id)
+                    minZoom = min
+                    maxZoom = max
+                    val ratio = camera2?.zoomRatio() ?: zoom
+                    requestedZoom = zoom
+                    zoomRatio = ratio
+                    linearZoom = camera2?.linearZoom() ?: linearFromRatio(ratio, min, max)
+                    onSizeAcceptedDirect(size)
+                }
+            }
+
+            override fun onFailed() {
+                mainExecutor().execute { failOpen() }
+            }
+
+            override fun onDisconnected() {
+                mainExecutor().execute {
+                    if (phase == Phase.Recording || phase == Phase.Paused) {
+                        message = S("The camera was lost. The recording was saved.")
+                        stopRecording()
+                    }
+                }
+            }
+        })
+    }
+
+    private fun onSizeAcceptedDirect(size: FrameSize) {
+        if (phase == Phase.Finalizing) return
+        if (takeLive) {
+            take?.endReopen()
+            publish()
+            return
+        }
+        if (!openingTake && phase != Phase.Recording) return
+        takeSize = size
+        io.execute {
+            val started = startMuxDirect(size)
+            mainExecutor().execute {
+                if (phase == Phase.Finalizing || !openingTake) {
+                    val orphan = take
+                    take = null
+                    orphan?.abort()
+                    return@execute
+                }
+                if (!started) {
+                    failOpen()
+                    return@execute
+                }
+                takeLive = true
+                openingTake = false
+                phase = Phase.Recording
+                beginMark(SystemClock.elapsedRealtime())
+                take?.noteMark(markOffsetMs)
+                handler.removeCallbacks(storageTick)
+                handler.postDelayed(storageTick, 5_000)
+                publish()
+                updateNotification()
+            }
+        }
+    }
+
+    private fun startMuxDirect(size: FrameSize): Boolean {
+        val draw = fan ?: return false
+        val store = SettingsStore(this)
+        rememberSensor(directId)
+        startDisplayDegrees = displayDegrees(rotation)
+        val turns = videoQuarterTurns(sensorOrientation, startDisplayDegrees, directFront)
+        draw.setTurns(turns, 0)
+        val spec = specForDirect(directId, size)
+        val recorder = TakeRecorder(
+            this,
+            onPaddingEncoder = { name -> SettingsStore(this).rememberPadding(name) },
+            onPartUri = { uri -> SettingsStore(this).rememberOpenPart(uri) },
+            onNextSpec = { current -> freshSpec(current) },
+            endOfTake = { partEnd },
+        )
+        store.takeInterrupted = true
+        val ok = recorder.start(draw, spec)
+        if (!ok) {
+            recorder.abort()
+            return false
+        }
+        take = recorder
+        takeFps = spec.fps
+        return true
+    }
+
+    private fun specForDirect(id: String, size: FrameSize): TakeSpec {
+        val store = SettingsStore(this)
+        val front = directFront
+        val backs = provider?.availableCameraInfos.orEmpty()
+            .filter { facingOf(it) == CameraSelector.LENS_FACING_BACK }
+            .map { it.intrinsicZoomRatio }
+            .toMutableList()
+        if (!front) backs.add(directIntrinsic)
+        val kind = lensKind(front, directIntrinsic, backs)
+        val (focal, equiv) = focalLengths(id)
+        val lens = lensNote(kind, focal, equiv)
+        val degrees = videoQuarterTurns(sensorOrientation, startDisplayDegrees, front) * 90
+        val zone = java.util.TimeZone.getDefault()
+        val local = takeWallMs + zone.getOffset(takeWallMs)
+        val startOfDayUs = (local % (24L * 60L * 60L * 1000L)) * 1000L
+        return TakeSpec(
+            size = size,
+            fps = fpsFor(id),
+            rotationDegrees = degrees,
+            codec = store.videoCodec,
+            bitrateMode = store.videoBitrateMode,
+            customMbps = store.videoBitrateMbps,
+            rateControl = store.rateControl,
+            audioKbps = store.audioBitrateKbps,
+            mic = recordAudio,
+            base = store.fileBase,
+            stamp = takeStamp,
+            splitGb = store.splitGigabytes,
+            latitude = takeFix?.first,
+            longitude = takeFix?.second,
+            lens = lens,
+            wallMs = takeWallMs,
+            startOfDayUs = startOfDayUs,
+            paddingEncoders = store.paddingEncoders(),
+        )
+    }
+
+    private fun defaultFocal(front: Boolean): Float? {
+        val same = provider?.availableCameraInfos.orEmpty().filter {
+            (facingOf(it) == CameraSelector.LENS_FACING_FRONT) == front
+        }
+        val best = same.minByOrNull { abs(it.intrinsicZoomRatio - 1f) } ?: return null
+        return focalLengths(cameraId(best)).first
+    }
+
+    private fun directRecordingSize(id: String): FrameSize? {
+        val sizes = streamSizes(id) ?: return null
+        return selectRecordingSize(sizes, SettingsStore(this).qualityCap)
+    }
+
+    private fun directPreviewSize(id: String): FrameSize? {
+        val sizes = streamSizes(id) ?: return null
+        val recording = directRecordingSize(id) ?: return sizes.maxByOrNull { it.pixels }
+        return previewSizeForRecording(sizes, recording, previewLimit)
+    }
+
+    private fun streamSizes(id: String): List<FrameSize>? {
+        val chars = characteristics(id) ?: return null
+        val map = chars.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP) ?: return null
+        val texture = map.getOutputSizes(android.graphics.SurfaceTexture::class.java)
+            ?.map { FrameSize(it.width, it.height) }
+            ?.filter { it.width > 0 && it.height > 0 }
+            .orEmpty()
+        if (texture.isEmpty()) return null
+        val video = map.getOutputSizes(android.media.MediaRecorder::class.java)
+            ?.map { FrameSize(it.width, it.height) }
+            ?.filter { frame -> texture.any { it.width == frame.width && it.height == frame.height } }
+            .orEmpty()
+        return if (video.isNotEmpty()) video else texture
+    }
+
     private fun describedChoice(id: String): LensChoice? {
         val chars = characteristics(id) ?: return null
         val facing = chars.get(CameraCharacteristics.LENS_FACING) ?: return null
         val front = facing == CameraCharacteristics.LENS_FACING_FRONT
         if (!front && facing != CameraCharacteristics.LENS_FACING_BACK) return null
         val focal = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
-        return LensChoice(front, 1f, "", id, focal, emptyList())
+        val ratio = if (focal == null) null else intrinsicFromFocal(focal, defaultFocal(front) ?: 0f)
+        val intrinsic = ratio ?: 1f
+        return LensChoice(front, intrinsic, "", id, focal, emptyList())
     }
 
     private fun physicalIdsOf(id: String): List<String> {
