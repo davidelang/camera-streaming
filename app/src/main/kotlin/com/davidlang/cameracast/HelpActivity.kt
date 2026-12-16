@@ -22,7 +22,7 @@ class HelpActivity : AppCompatActivity() {
         }
         wire(R.id.tip_start, S("Record"), S("The circle starts or resumes. Two bars pause."))
         wire(R.id.tip_stop, S("Stop"), S("The square finishes the movie and stays on the preview."))
-        wire(R.id.tip_exit, S("Exit"), S("Exit saves an open movie, then leaves the app."))
+        wire(R.id.tip_exit, S("Exit"), S("Exit saves an open movie, then leaves. A wireless cast asks whether to stop it. If the cast stays on, confirm that it is continuing. A phone-wide mirror keeps showing the phone."))
         wire(R.id.tip_zoom, S("Zoom"), S("-- and ++ zoom faster than - and +. The bar shows the zoom."))
         wire(R.id.tip_lens, S("Lens circle"), S("A circle at the edge means another lens."))
         wire(

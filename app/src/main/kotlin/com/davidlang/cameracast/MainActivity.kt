@@ -79,6 +79,12 @@ class MainActivity : AppCompatActivity() {
     private var presentationMode: FrameSize? = null
     private var leaving = false
     private var exitPending = false
+    private var finishRemovesTask = false
+    private var castStopArmed = false
+    private var castDialogCancelable = false
+    private var castDialog: AlertDialog? = null
+    private var castLeave: LeaveKind? = null
+    private val castStopTimeout = Runnable { settleCastStop() }
     private var serviceBound = false
     private var tipShowing = false
     private var laidFrameW = -1
@@ -169,15 +175,21 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.root).setOnTouchListener { _, event -> onRootTouch(event) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (castStopArmed) return
+                val dialog = castDialog
+                if (dialog != null && dialog.isShowing) {
+                    if (castDialogCancelable) dialog.cancel()
+                    return
+                }
                 if (gateVisible()) {
-                    exitFromGate()
+                    beginLeave(LeaveKind.Gate)
                     return
                 }
                 val phase = service?.snapshot()?.phase
                 if (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing) {
                     moveTaskToBack(true)
                 } else {
-                    finish()
+                    beginLeave(LeaveKind.Back)
                 }
             }
         })
@@ -247,6 +259,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        castStopArmed = false
+        handler.removeCallbacks(castStopTimeout)
+        dismissCastDialog()
         stopPump()
         closePresentation()
         val root = findViewById<View>(R.id.root)
@@ -360,7 +375,7 @@ class MainActivity : AppCompatActivity() {
         }
         compact(findViewById(R.id.exit)).apply {
             text = S("Exit")
-            setOnClickListener { exitApp() }
+            setOnClickListener { beginLeave(LeaveKind.Overlay) }
         }
         findViewById<Button>(R.id.camera_allow).apply {
             isAllCaps = false
@@ -369,7 +384,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.camera_exit).apply {
             isAllCaps = false
             text = S("Exit")
-            setOnClickListener { exitFromGate() }
+            setOnClickListener { beginLeave(LeaveKind.Gate) }
         }
     }
 
@@ -571,6 +586,112 @@ class MainActivity : AppCompatActivity() {
         serviceBound = false
     }
 
+    private enum class LeaveKind { Overlay, Back, Gate }
+
+    private fun beginLeave(kind: LeaveKind) {
+        if (leaving || castStopArmed) return
+        val dialog = castDialog
+        if (dialog != null && dialog.isShowing) return
+        if (!exitShouldAsk(facts)) {
+            when (kind) {
+                LeaveKind.Overlay -> exitApp()
+                LeaveKind.Back -> finish()
+                LeaveKind.Gate -> exitFromGate()
+            }
+            return
+        }
+        askStopCast(kind)
+    }
+
+    private fun askStopCast(kind: LeaveKind) {
+        castLeave = kind
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setMessage(S("Stop casting before leaving?"))
+            .setPositiveButton(S("Stop casting")) { _, _ ->
+                dismissCastDialog()
+                stopCastThenLeave(kind)
+            }
+            .setNegativeButton(S("Keep casting")) { _, _ ->
+                dismissCastDialog()
+                commitLeave(kind)
+            }
+            .setOnCancelListener { castDialog = null }
+            .create()
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnShowListener {
+            val stop = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            val keep = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+            stop.isAllCaps = false
+            keep.isAllCaps = false
+            stop.isFocusableInTouchMode = true
+            if (Build.VERSION.SDK_INT >= 26) stop.isFocusedByDefault = true
+            stop.post { stop.requestFocus() }
+        }
+        castDialogCancelable = true
+        castDialog = dialog
+        dialog.show()
+    }
+
+    private fun stopCastThenLeave(kind: LeaveKind) {
+        castLeave = kind
+        castStopArmed = true
+        handler.postDelayed(castStopTimeout, 1_000L)
+        val router = mediaRouter()
+        try {
+            router.selectRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO, router.defaultRoute)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun settleCastStop() {
+        if (!castStopArmed) return
+        castStopArmed = false
+        handler.removeCallbacks(castStopTimeout)
+        publishOutput()
+        val kind = castLeave ?: return
+        when (exitFollowUp(facts)) {
+            ExitFollowUp.Leave -> commitLeave(kind)
+            ExitFollowUp.Acknowledge -> showCastContinuing(kind)
+        }
+    }
+
+    private fun showCastContinuing(kind: LeaveKind) {
+        if (isFinishing) return
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setMessage(S("The cast is continuing."))
+            .setPositiveButton(S("OK")) { _, _ ->
+                dismissCastDialog()
+                commitLeave(kind)
+            }
+            .setCancelable(false)
+            .create()
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isAllCaps = false
+        }
+        castDialogCancelable = false
+        castDialog = dialog
+        dialog.show()
+    }
+
+    private fun commitLeave(kind: LeaveKind) {
+        dismissCastDialog()
+        castStopArmed = false
+        handler.removeCallbacks(castStopTimeout)
+        finishRemovesTask = kind == LeaveKind.Gate
+        exitApp()
+    }
+
+    private fun dismissCastDialog() {
+        val dialog = castDialog ?: return
+        castDialog = null
+        try {
+            dialog.setOnCancelListener(null)
+            dialog.dismiss()
+        } catch (_: Exception) {
+        }
+    }
+
     private fun exitApp() {
         if (leaving) return
         leaving = true
@@ -585,7 +706,7 @@ class MainActivity : AppCompatActivity() {
         val connected = bindService(Intent(this, SessionService::class.java), connection, 0)
         if (!connected) {
             exitPending = false
-            finish()
+            closeAfterExit()
             return
         }
         serviceBound = true
@@ -596,8 +717,12 @@ class MainActivity : AppCompatActivity() {
         bound.shutdown {
             unbindSession()
             stopService(Intent(this, SessionService::class.java))
-            finish()
+            closeAfterExit()
         }
+    }
+
+    private fun closeAfterExit() {
+        if (finishRemovesTask) finishAndRemoveTask() else finish()
     }
 
     private val hideFlash = Runnable {
@@ -1212,8 +1337,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val routeCallback = object : MediaRouter.Callback() {
-        override fun onRouteSelected(router: MediaRouter, type: Int, info: MediaRouter.RouteInfo) = refreshOutput()
-        override fun onRouteUnselected(router: MediaRouter, type: Int, info: MediaRouter.RouteInfo) = refreshOutput()
+        override fun onRouteSelected(router: MediaRouter, type: Int, info: MediaRouter.RouteInfo) = noteRoute()
+        override fun onRouteUnselected(router: MediaRouter, type: Int, info: MediaRouter.RouteInfo) = noteRoute()
         override fun onRouteAdded(router: MediaRouter, info: MediaRouter.RouteInfo) = Unit
         override fun onRouteRemoved(router: MediaRouter, info: MediaRouter.RouteInfo) = refreshOutput()
         override fun onRouteChanged(router: MediaRouter, info: MediaRouter.RouteInfo) = refreshOutput()
@@ -1221,6 +1346,12 @@ class MainActivity : AppCompatActivity() {
         override fun onRouteUngrouped(router: MediaRouter, info: MediaRouter.RouteInfo, group: MediaRouter.RouteGroup) = Unit
         override fun onRouteVolumeChanged(router: MediaRouter, info: MediaRouter.RouteInfo) = Unit
         override fun onRoutePresentationDisplayChanged(router: MediaRouter, info: MediaRouter.RouteInfo) = refreshOutput()
+    }
+
+    /** Route selection changed. A stop attempt re-reads here, not on every output refresh. */
+    private fun noteRoute() {
+        refreshOutput()
+        if (castStopArmed) handler.post { settleCastStop() }
     }
 
     private val pump: Choreographer.FrameCallback = Choreographer.FrameCallback { frameTime ->
@@ -1336,6 +1467,7 @@ class MainActivity : AppCompatActivity() {
             wirelessRouteSelected = wirelessRouteSelected(),
             externalWithoutPresentation = externalWithoutPresentation(),
             presentationFailed = failedDisplayId != null && presentation == null,
+            remoteLiveRoute = remoteLiveRoute(),
         )
         val mode = if (showing) presentation?.display?.let { modeOf(it) } else null
         val changed = next != facts || mode != presentationMode
@@ -1377,6 +1509,12 @@ class MainActivity : AppCompatActivity() {
         if (route.playbackType != MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE) return false
         if ((route.supportedTypes and MediaRouter.ROUTE_TYPE_LIVE_VIDEO) == 0) return false
         return route.presentationDisplay == null
+    }
+
+    private fun remoteLiveRoute(): Boolean {
+        val route = mediaRouter().getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO) ?: return false
+        if (route.playbackType != MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE) return false
+        return (route.supportedTypes and MediaRouter.ROUTE_TYPE_LIVE_VIDEO) != 0
     }
 
     private fun externalWithoutPresentation(): Boolean {

@@ -159,3 +159,5 @@
 ## 2026-12-11 - Start camera-cast-test-cleanup-20261210-2106-plan (dispatcher job 20261211-120058-IMPLEMENT)
 
 ## 2026-12-11 - Start camera-cast-test-cleanup-20261210-2106-plan (dispatcher job 20261211-163206-IMPLEMENT)
+
+## 2026-12-16 - Start camera-cast-exit-stop-cast-20261216-0424-plan (dispatcher job 20261216-043602-IMPLEMENT)

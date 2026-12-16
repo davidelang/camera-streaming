@@ -17,7 +17,18 @@ data class OutputFacts(
     val wirelessRouteSelected: Boolean,
     val externalWithoutPresentation: Boolean,
     val presentationFailed: Boolean,
+    /** Selected live-video route is remote, including when that route has a presentation display. */
+    val remoteLiveRoute: Boolean = false,
 )
+
+/** Ask on the way out only when a remote live-video route is selected. A cable display does not ask. */
+fun exitShouldAsk(facts: OutputFacts): Boolean = facts.remoteLiveRoute
+
+enum class ExitFollowUp { Leave, Acknowledge }
+
+/** Leave when the route is no longer remote. Acknowledge when it is still remote. */
+fun exitFollowUp(facts: OutputFacts): ExitFollowUp =
+    if (facts.remoteLiveRoute) ExitFollowUp.Acknowledge else ExitFollowUp.Leave
 
 fun chooseOutput(facts: OutputFacts): OutputCase {
     if (facts.presentationShowing) return OutputCase.SeparatePicture
