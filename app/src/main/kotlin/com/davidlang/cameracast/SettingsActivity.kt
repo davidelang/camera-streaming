@@ -71,7 +71,7 @@ class SettingsActivity : AppCompatActivity() {
             service = (binder as? SessionService.LocalBinder)?.service()
             applyFrontEnabled()
             refreshRecordingChoices()
-            wireMicrophones(SettingsStore(this))
+            wireMicrophones(SettingsStore(this@SettingsActivity))
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
