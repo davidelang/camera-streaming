@@ -62,7 +62,9 @@ Video codec defaults to H.264. HEVC and AV1 appear when the phone has a hardware
 
 Location in video is off. Turn it on and the phone asks to use location while Camera Cast is open. If you refuse, the setting turns off. A recent fix is stored in the movie file. It is not stored in the timeline. The location travels with the file when you share it.
 
-Record audio is on. If you deny the microphone, Camera Cast still records the movie and warns you once. The movie still has an audio track. That track is silent except for the chirp. When a USB camera's audio opens, that audio is the movie's one track. When it does not, the phone microphone is used and the status says so. The chirp file is unchanged. The chirp is not mixed into the USB track.
+Record audio is on. The movie has one audio track. With no explicit choice, that track is the phone microphone, or the USB camera's own audio when that camera is selected and its audio opens. You can choose any microphone the phone lists, and the USB camera's audio when that camera is open. If the one you chose cannot be opened, the movie uses the phone microphone and the status says so. If you deny the microphone, Camera Cast still records the movie and warns you once. The track is then silent except for the chirp. The chirp file is unchanged. The chirp is not mixed into a USB track or any other microphone that is not the phone's built-in microphone.
+
+Record other microphones is off, and it is separate from advanced cameras. Turn it on and each chosen microphone other than the movie's is saved as its own file, named with the take. Those files are not inside the movie. A pause writes silence into each of them for the blank span. One that cannot be opened is skipped, and the status names it. The movie keeps recording. A change applies to the next recording. With record audio off, those extra files are not written.
 
 Save raw temperatures is off. Turn it on before recording and a thermal camera also stores the temperatures in a separate file named with the take. The colour movie is still saved. A pause does not store temperatures for the blank part. With the setting off, only the colour movie is written.
 

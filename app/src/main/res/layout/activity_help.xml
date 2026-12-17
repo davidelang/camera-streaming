@@ -90,6 +90,13 @@
                     android:layout_marginTop="12dp" />
 
                 <include
+                    android:id="@+id/tip_mics"
+                    layout="@layout/item_help_tip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" />
+
+                <include
                     android:id="@+id/tip_thermal"
                     layout="@layout/item_help_tip"
                     android:layout_width="match_parent"

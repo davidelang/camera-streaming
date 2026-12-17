@@ -15,6 +15,9 @@ data class OtioPart(
     val frameRate: Int,
 )
 
+/** One extra microphone WAV. [durationUs] is how much of the take it covers, from the start. */
+data class OtioMicFile(val fileName: String, val durationUs: Long, val label: String)
+
 /** One slice of a thermal stretch's greyscale file. [startUs] is its place in the take. */
 data class OtioTemperature(
     val fileName: String,
@@ -79,6 +82,8 @@ fun otioSyncUrl(fileName: String): String = encodeOtioSegment(fileName)
  * Standard OTIO only. No GPS. Parts are clips, split pauses and lost spans are gaps,
  * and the sync WAV sits on its own audio track over the chirp (1 s of silence leads the WAV).
  * A temperature file, when present, is an extra reference for that thermal stretch.
+ * Each extra microphone WAV is its own audio track for the span it recorded.
+ * Movie parts stay the references whose timing ffprobe must match.
  */
 fun buildOtio(
     name: String,
@@ -88,6 +93,7 @@ fun buildOtio(
     api29Plus: Boolean,
     takeStartOfDayUs: Long,
     temperatures: List<OtioTemperature> = emptyList(),
+    mics: List<OtioMicFile> = emptyList(),
 ): String {
     val fps = parts.firstOrNull()?.frameRate?.coerceAtLeast(1) ?: 30
     val video = ArrayList<String>()
@@ -124,6 +130,9 @@ fun buildOtio(
     }
     if (temperatures.isNotEmpty()) {
         tracks.add(trackJson("Temperature", "Video", temperatureChildren(temperatures)))
+    }
+    for (mic in mics) {
+        tracks.add(trackJson(mic.label, "Audio", listOf(micClip(mic))))
     }
     val global = rational(timecodeFrames(takeStartOfDayUs, fps), fps)
     return "{" +
@@ -169,6 +178,11 @@ private fun temperatureChildren(spans: List<OtioTemperature>): List<String> {
         cursorUs = start + spanUs
     }
     return out
+}
+
+private fun micClip(mic: OtioMicFile): String {
+    val samples = (mic.durationUs.coerceAtLeast(0L) * Chirp.SAMPLE_RATE / 1_000_000L).coerceAtLeast(1L)
+    return clipJson(mic.fileName, otioSyncUrl(mic.fileName), 0, samples, 0, samples, Chirp.SAMPLE_RATE, emptyList())
 }
 
 private fun syncClip(fileName: String, syncOffsetUs: Long, fps: Int): String {

@@ -25,6 +25,12 @@ fun otioFileName(base: String, stamp: String): String = "${sidecarStem(base, sta
 
 fun syncWavFileName(base: String, stamp: String): String = "${sidecarStem(base, stamp)}-sync.wav"
 
+/** Extra microphones, in the order they were opened. Not a track inside the movie. */
+fun micWavFileName(base: String, stamp: String, index: Int): String {
+    val n = index.coerceAtLeast(1)
+    return "${sidecarStem(base, stamp)}-mic-${n.toString().padStart(2, '0')}.wav"
+}
+
 /** First thermal stretch has no extra number. Later stretches in the same take are -02, -03, …. */
 fun temperatureFileName(base: String, stamp: String, index: Int): String {
     val stem = sidecarStem(base, stamp)

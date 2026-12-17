@@ -36,6 +36,11 @@ class HelpActivity : AppCompatActivity() {
             S("Cast opens the system display settings."),
         )
         wire(
+            R.id.tip_mics,
+            S("Microphones"),
+            S("The movie uses one microphone you choose. Record other microphones saves each extra one as its own file, named with the take."),
+        )
+        wire(
             R.id.tip_thermal,
             S("Thermal camera"),
             S("A thermal camera shows a colour picture with a scale and a crosshair. A tap moves the crosshair. It does not focus. Save raw temperatures also keeps the temperatures in a file."),

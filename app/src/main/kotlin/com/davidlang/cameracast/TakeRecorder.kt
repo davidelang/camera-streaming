@@ -1,12 +1,10 @@
 package com.davidlang.cameracast
 
 import android.content.Context
-import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
-import android.media.MediaRecorder
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -41,6 +39,9 @@ data class TakeSpec(
     val pcmRate: Int = Chirp.SAMPLE_RATE,
     val pcmChannels: Int = 1,
     val usbAudio: Boolean = false,
+    val chirpInTrack: Boolean = true,
+    val movieDeviceId: Int = 0,
+    val extraMics: List<ExtraMic> = emptyList(),
     val saveTemperatures: Boolean = false,
     val temperatureWidth: Int = 0,
     val temperatureHeight: Int = 0,
@@ -57,6 +58,7 @@ class TakeRecorder(
     private val onPartUri: (String) -> Unit,
     private val onNextSpec: (TakeSpec) -> TakeSpec,
     private val endOfTake: () -> TakeEnd?,
+    private val onMicEvent: (MicEvent) -> Unit = {},
 ) {
     private val frameUs: Long
         get() = 1_000_000L / fps.coerceAtLeast(1)
@@ -96,6 +98,10 @@ class TakeRecorder(
     @Volatile private var audioRun = false
     @Volatile private var externalPcm = false
     @Volatile private var externalHeard = false
+    @Volatile private var chirpSearch = true
+    private var micFellBack = false
+    private var extraRecorder: ExtraMicRecorder? = null
+    private var extraFiles: List<OtioMicFile> = emptyList()
     @Volatile private var pcmRate = Chirp.SAMPLE_RATE
     @Volatile private var pcmChannels = 1
     @Volatile private var audioHold = false
@@ -201,6 +207,7 @@ class TakeRecorder(
             }
             holdTemperatures()
             audioHold = true
+            extraRecorder?.hold()
             dropQueuedPcm()
             split = if (known) {
                 pauseSplit = true
@@ -232,6 +239,7 @@ class TakeRecorder(
         val latch = CountDownLatch(1)
         loop.post {
             val gap = pauseUs.coerceAtLeast(0L)
+            extraRecorder?.resume(gap)
             resumeTemperatures(gap)
             if (pauseSplit || partClosedForPause) {
                 pauseSplit = false
@@ -377,16 +385,26 @@ class TakeRecorder(
         }
     }
 
+    fun offerExtraUsb(frame: ShortArray, channels: Int, rate: Int) {
+        extraRecorder?.offerUsb(frame, channels, rate)
+    }
+
+    fun endExtraUsb() {
+        extraRecorder?.endUsb()
+    }
+
     fun useExternalPcm(on: Boolean) {
         externalPcm = on
         if (on) {
             externalHeard = false
             micSearch = false
+            chirpSearch = false
             releaseMic()
             return
         }
         val take = spec
-        micSearch = take?.mic == true
+        chirpSearch = take?.chirpInTrack != false || micFellBack
+        micSearch = take?.mic == true && chirpSearch
         if (take?.mic == true) ensureMic()
     }
 
@@ -483,7 +501,9 @@ class TakeRecorder(
         pcmChannels = nextChannels
         externalPcm = take.usbAudio
         if (!take.usbAudio) externalHeard = false
+        chirpSearch = (take.chirpInTrack || micFellBack) && !take.usbAudio
         if (take.usbAudio) releaseMic() else if (take.mic) ensureMic()
+        ensureExtras(take)
         val format = MediaFormat.createAudioFormat("audio/mp4a-latm", pcmRate, pcmChannels)
         format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
         format.setInteger(MediaFormat.KEY_BIT_RATE, audioBps)
@@ -941,7 +961,8 @@ class TakeRecorder(
     private fun startAudio(take: TakeSpec, digital: Boolean) {
         audioRun = true
         externalPcm = take.usbAudio
-        micSearch = !digital && !take.usbAudio
+        if (!take.usbAudio) chirpSearch = take.chirpInTrack || micFellBack
+        micSearch = !digital && chirpSearch && !take.usbAudio
         if (!digital && !take.usbAudio) ensureMic()
         val worker = Thread({
             val frame = ShortArray(1024)
@@ -981,24 +1002,36 @@ class TakeRecorder(
 
     private fun ensureMic() {
         if (audioRecord != null) return
-        val min = AudioRecord.getMinBufferSize(
-            Chirp.SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-        )
-        val record = AudioRecord(
-            MediaRecorder.AudioSource.MIC,
-            Chirp.SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            maxOf(min, 8192),
-        )
-        if (record.state != AudioRecord.STATE_INITIALIZED) {
-            record.release()
+        val deviceId = spec?.movieDeviceId ?: 0
+        val opened = openMonoRecord(context, deviceId)
+        if (opened != null) {
+            audioRecord = opened
             return
         }
-        record.startRecording()
-        audioRecord = record
+        if (deviceId != 0) {
+            val builtin = openMonoRecord(context, 0)
+            if (builtin != null) {
+                audioRecord = builtin
+                chirpSearch = true
+                micSearch = true
+                micFellBack = true
+                onMicEvent(MicEvent.Fallback)
+            }
+        }
+    }
+
+    private fun ensureExtras(take: TakeSpec) {
+        if (extraRecorder != null || take.extraMics.isEmpty()) return
+        val recorder = ExtraMicRecorder(
+            context,
+            take.extraMics,
+            take.base,
+            take.stamp,
+            onSkip = { label -> onMicEvent(MicEvent.Skipped(label)) },
+            onEnd = { label -> onMicEvent(MicEvent.Ended(label)) },
+        )
+        extraRecorder = recorder
+        recorder.start()
     }
 
     private fun releaseMic() {
@@ -1097,26 +1130,30 @@ class TakeRecorder(
         val (heardCopy, heardN, expected) = synchronized(sync) {
             Triple(heard.copyOf(heardCount), heardCount, expectedHeard)
         }
-        val found = if (take.mic && !take.usbAudio && heardN > 0 && expected >= 0) {
+        val recorded = take.mic || take.usbAudio
+        val found = if (chirpSearch && take.mic && !take.usbAudio && heardN > 0 && expected >= 0) {
             Chirp.findChirpStart(heardCopy, expected)
         } else {
             null
         }
-        val (sample, estimated) = if (take.usbAudio) {
+        val (sample, estimated) = if (chirpSearch && !take.usbAudio) {
+            syncPlacement(take.mic, found, expected, markOffsetMs)
+        } else if (recorded) {
             syncPlacement(true, null, expected, markOffsetMs)
         } else {
-            syncPlacement(take.mic, found, expected, markOffsetMs)
+            syncPlacement(false, null, expected, markOffsetMs)
         }
         first.markers.add(
             OtioMarker(
                 sample * fps / Chirp.SAMPLE_RATE,
-                syncMarkerName(if (take.usbAudio) true else take.mic, estimated),
+                syncMarkerName(if (chirpSearch) take.mic else recorded, estimated),
             ),
         )
         val parts = records.map {
             OtioPart(it.fileName, it.durationUs, it.startOfDayUs, it.gapBeforeUs, it.lost, it.lostReason, it.markers, it.frameRate)
         }
         val temperatures = finishTemperatures(keep = true)
+        val mics = finishExtras()
         val otio = buildOtio(
             sidecarStem(take.base, take.stamp),
             parts,
@@ -1125,6 +1162,7 @@ class TakeRecorder(
             android.os.Build.VERSION.SDK_INT >= 29,
             take.startOfDayUs,
             temperatures,
+            mics,
         )
         val chirp = Chirp.markPcm()
         val lead = Chirp.SAMPLE_RATE.toLong()
@@ -1165,8 +1203,18 @@ class TakeRecorder(
         audio = null
     }
 
+    private fun finishExtras(): List<OtioMicFile> {
+        if (extraFiles.isNotEmpty()) return extraFiles
+        val done = extraRecorder?.finish() ?: emptyList()
+        extraRecorder = null
+        extraFiles = done
+        return done
+    }
+
     private fun stopAudio() {
         audioRun = false
+        extraRecorder?.discard()
+        extraRecorder = null
         try {
             audioRecord?.stop()
         } catch (_: Exception) {

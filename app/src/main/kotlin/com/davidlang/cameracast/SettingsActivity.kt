@@ -10,6 +10,7 @@ import android.os.IBinder
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,6 +71,7 @@ class SettingsActivity : AppCompatActivity() {
             service = (binder as? SessionService.LocalBinder)?.service()
             applyFrontEnabled()
             refreshRecordingChoices()
+            wireMicrophones(SettingsStore(this))
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -96,6 +98,7 @@ class SettingsActivity : AppCompatActivity() {
         audio.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).recordAudio = checked
         }
+        wireMicrophones(store)
         val bump = findViewById<MaterialSwitch>(R.id.volume_bump)
         bump.text = S("Raise the volume for the sync mark")
         bump.isChecked = store.volumeBump
@@ -170,6 +173,61 @@ class SettingsActivity : AppCompatActivity() {
             if (position !in caps.indices) return@setOnItemClickListener
             SettingsStore(this@SettingsActivity).qualityCap = caps[position]
             service?.updateRecordingPreview()
+        }
+    }
+
+    private fun wireMicrophones(store: SettingsStore) {
+        val choices = service?.microphoneChoices() ?: micChoices(inputMics(this), false, S("USB camera"))
+        val ids = ArrayList<String>()
+        val labels = ArrayList<String>()
+        ids.add(MIC_DEFAULT)
+        labels.add(S("Default"))
+        for (choice in choices) {
+            if (choice.id in ids) continue
+            ids.add(choice.id)
+            labels.add(choice.label)
+        }
+        val stored = store.movieMic
+        if (stored.isNotEmpty() && stored !in ids) {
+            ids.add(stored)
+            labels.add(if (stored == MIC_USB) S("USB camera") else stored)
+        }
+        findViewById<TextInputLayout>(R.id.movie_mic_layout).hint = S("Microphone")
+        val dropdown = findViewById<MaterialAutoCompleteTextView>(R.id.movie_mic)
+        val index = ids.indexOf(stored).let { if (it < 0) 0 else it }
+        setDropdownChoices(dropdown, labels, index)
+        dropdown.setOnItemClickListener { _, _, position, _ ->
+            if (position !in ids.indices) return@setOnItemClickListener
+            SettingsStore(this).movieMic = ids[position]
+        }
+        val multi = findViewById<MaterialSwitch>(R.id.multi_mic)
+        multi.text = S("Record other microphones")
+        multi.isChecked = store.multiMic
+        findViewById<TextView>(R.id.multi_mic_note).text =
+            S("Each other microphone is saved as its own file, named with the take. They are not in the movie.")
+        val extras = findViewById<LinearLayout>(R.id.extra_mics)
+        fun showExtras(on: Boolean) {
+            extras.visibility = if (on) View.VISIBLE else View.GONE
+            if (!on) return
+            extras.removeAllViews()
+            val selected = SettingsStore(this).extraMicIds()
+            for (choice in choices) {
+                val row = MaterialSwitch(this)
+                row.text = choice.label
+                row.isChecked = choice.id in selected
+                row.setOnCheckedChangeListener { _, checked ->
+                    val prefs = SettingsStore(this)
+                    val next = HashSet(prefs.extraMicIds())
+                    if (checked) next.add(choice.id) else next.remove(choice.id)
+                    prefs.putExtraMicIds(next)
+                }
+                extras.addView(row)
+            }
+        }
+        showExtras(store.multiMic)
+        multi.setOnCheckedChangeListener { _, checked ->
+            SettingsStore(this).multiMic = checked
+            showExtras(checked)
         }
     }
 

@@ -148,6 +148,13 @@ class SessionService : LifecycleService() {
     private var onScreenFrame: FrameSize? = null
     private var startDisplayDegrees = 0
     private var recordAudio = false
+    private var snapRecord = false
+    private var snapPhone = false
+    private var snapExplicit = ""
+    private var snapMulti = false
+    private var snapExtras = emptyList<String>()
+    private val skippedMicNames = ArrayList<String>()
+    private var movieMicFellBack = false
     private var volumeBump = true
     private var markOffsetMs = 0L
     private var markWallClockMs = 0L
@@ -531,15 +538,25 @@ class SessionService : LifecycleService() {
         partEnd = null
         val mic = hasMic()
         val usbSound = usbOpen && usb.audioLayout() != null
-        recordAudio = store.recordAudio && mic
+        snapshotMics(store, mic)
+        val route = audioRoute(usbSound)
+        recordAudio = route.usesPhoneMic
+        movieMicFellBack = route.fallback
+        skippedMicNames.clear()
+        skippedMicNames.addAll(route.skipped)
         if (message == saveFailureSentence()) message = null
-        if (usbOpen && !usbSound && store.recordAudio && mic) {
-            message = S("The phone microphone is being used.")
-        } else if (usbOpen && !usbSound) {
-            message = S("The USB camera has no audio.")
-        } else if (store.recordAudio && !mic && !store.micWarned) {
-            store.micWarned = true
-            message = S("Recording without microphone audio.")
+        when {
+            store.recordAudio && !mic && !route.usbAudio && !store.micWarned -> {
+                store.micWarned = true
+                message = S("Recording without microphone audio.")
+            }
+            route.fallback || route.skipped.isNotEmpty() -> showMicStatus()
+            usbOpen && !usbSound && store.recordAudio && mic && store.movieMic.isEmpty() -> {
+                message = S("The phone microphone is being used.")
+            }
+            usbOpen && !usbSound && store.movieMic.isEmpty() -> {
+                message = S("The USB camera has no audio.")
+            }
         }
         volumeBump = store.volumeBump
         takeSize = size
@@ -1306,6 +1323,7 @@ class SessionService : LifecycleService() {
             onPartUri = { uri -> SettingsStore(this).rememberOpenPart(uri) },
             onNextSpec = { current -> freshSpec(current) },
             endOfTake = { partEnd },
+            onMicEvent = { event -> noteMic(event) },
         )
         store.takeInterrupted = true
         val ok = recorder.start(draw, spec)
@@ -1328,7 +1346,7 @@ class SessionService : LifecycleService() {
             customMbps = store.videoBitrateMbps,
             rateControl = store.rateControl,
             audioKbps = store.audioBitrateKbps,
-            mic = if (current.usbAudio) false else recordAudio,
+            mic = current.mic,
             base = store.fileBase,
             splitGb = store.splitGigabytes,
             latitude = if (store.gpsInVideo) fix?.first ?: current.latitude else null,
@@ -1380,7 +1398,7 @@ class SessionService : LifecycleService() {
             wallMs = takeWallMs,
             startOfDayUs = startOfDayUs,
             paddingEncoders = store.paddingEncoders(),
-        )
+        ).withAudio(false, null)
     }
 
     private fun reopen(info: CameraInfo, size: FrameSize) {
@@ -2044,6 +2062,7 @@ class SessionService : LifecycleService() {
             onPartUri = { uri -> SettingsStore(this).rememberOpenPart(uri) },
             onNextSpec = { current -> freshSpec(current) },
             endOfTake = { partEnd },
+            onMicEvent = { event -> noteMic(event) },
         )
         store.takeInterrupted = true
         val ok = recorder.start(draw, spec)
@@ -2090,7 +2109,7 @@ class SessionService : LifecycleService() {
             wallMs = takeWallMs,
             startOfDayUs = startOfDayUs,
             paddingEncoders = store.paddingEncoders(),
-        )
+        ).withAudio(false, null)
     }
 
     private fun defaultFocal(front: Boolean): Float? {
@@ -2245,6 +2264,75 @@ class SessionService : LifecycleService() {
 
     private fun hasMic(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    fun microphoneChoices(): List<MicInput> = micChoices(inputMics(this), usbId.isNotEmpty(), usbMicLabel())
+
+    private fun usbMicLabel(): String {
+        val name = usbListed.firstOrNull { it.id == usbId }?.productName?.trim().orEmpty()
+        return if (name.isEmpty()) S("USB camera") else name
+    }
+
+    private fun snapshotMics(store: SettingsStore, phone: Boolean) {
+        snapRecord = store.recordAudio
+        snapPhone = phone
+        snapExplicit = store.movieMic
+        snapMulti = store.multiMic
+        snapExtras = store.extraMicIds().toList()
+    }
+
+    private fun audioRoute(usbAudioOpen: Boolean): AudioRoute = routeAudio(
+        recordSetting = snapRecord,
+        phoneMicAllowed = snapPhone,
+        explicit = snapExplicit,
+        multiMic = snapMulti,
+        extraIds = snapExtras,
+        usbAudioOpen = usbAudioOpen,
+        inputs = inputMics(this),
+        usbLabel = usbMicLabel(),
+    )
+
+    private fun TakeSpec.withAudio(usbAudioOpen: Boolean, layout: UsbAudioLayout?): TakeSpec {
+        val route = audioRoute(usbAudioOpen)
+        val rate = if (route.usbAudio) layout?.sampleRate ?: Chirp.SAMPLE_RATE else Chirp.SAMPLE_RATE
+        val channels = if (route.usbAudio) layout?.channels ?: 1 else 1
+        return copy(
+            mic = route.mic,
+            usbAudio = route.usbAudio,
+            pcmRate = rate,
+            pcmChannels = channels,
+            chirpInTrack = route.chirpInTrack,
+            movieDeviceId = route.deviceId,
+            extraMics = route.extras,
+        )
+    }
+
+    private fun noteMic(event: MicEvent) {
+        mainExecutor().execute {
+            when (event) {
+                MicEvent.Fallback -> movieMicFellBack = true
+                is MicEvent.Skipped -> if (event.label !in skippedMicNames) skippedMicNames.add(event.label)
+                is MicEvent.Ended -> {
+                    message = S("%1\$s stopped.", event.label)
+                    publish()
+                    return@execute
+                }
+            }
+            showMicStatus()
+            publish()
+        }
+    }
+
+    private fun showMicStatus() {
+        val names = skippedMicNames.joinToString(", ")
+        message = when {
+            movieMicFellBack && names.isNotEmpty() ->
+                S("The phone microphone is being used. %1\$s was not recorded.", names)
+            movieMicFellBack ->
+                S("The chosen microphone could not be opened. The phone microphone is being used.")
+            names.isNotEmpty() -> S("%1\$s was not recorded.", names)
+            else -> message
+        }
+    }
 
     private fun cameraPermitted(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -2683,7 +2771,6 @@ class SessionService : LifecycleService() {
             spec.pcmChannels,
         )
         if (sameRecordingSize(takeSize, size) && !changed) {
-            take?.useExternalPcm(spec.usbAudio)
             take?.markSettings(spec)
             take?.beginReopen()
             publish()
@@ -2712,7 +2799,11 @@ class SessionService : LifecycleService() {
         sensorOrientation = displayDegrees(rotation)
         sensorKnown = true
         startDisplayDegrees = displayDegrees(rotation)
-        usb.onPcm = { frame -> take?.offerExternalPcm(frame) }
+        usb.onPcm = { frame ->
+            take?.offerExternalPcm(frame)
+            val layout = usb.audioLayout()
+            if (layout != null) take?.offerExtraUsb(frame, layout.channels, layout.sampleRate)
+        }
         usb.onTemperature = { samples -> take?.offerTemperature(samples) }
         if (!usb.start(mode, draw, usbThermal)) {
             if (takeLive || openingTake) leaveUsbToBack(removed = false) else failOpen()
@@ -2764,6 +2855,7 @@ class SessionService : LifecycleService() {
             onPartUri = { uri -> SettingsStore(this).rememberOpenPart(uri) },
             onNextSpec = { current -> freshSpec(current) },
             endOfTake = { partEnd },
+            onMicEvent = { event -> noteMic(event) },
         )
         store.takeInterrupted = true
         val ok = recorder.start(draw, spec)
@@ -2810,7 +2902,7 @@ class SessionService : LifecycleService() {
             saveTemperatures = usbThermal && store.rawTemperatures,
             temperatureWidth = thermalWidth,
             temperatureHeight = thermalHeight,
-        )
+        ).withAudio(layout != null, layout)
     }
 
     private fun startUsbPreview(
@@ -2865,6 +2957,7 @@ class SessionService : LifecycleService() {
 
     private fun leaveUsbToBack(removed: Boolean) {
         if (usbId.isEmpty()) return
+        take?.endExtraUsb()
         val recording = takeLive || openingTake ||
             phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing
         closeUsb(keepFan = recording)

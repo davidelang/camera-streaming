@@ -83,6 +83,25 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(AUDIO, value).commit()
         }
 
+    /** Empty keeps the built-in mic, or USB audio when that camera's audio is open. */
+    var movieMic: String
+        get() = prefs.getString(MOVIE_MIC, "") ?: ""
+        set(value) {
+            prefs.edit().putString(MOVIE_MIC, value).commit()
+        }
+
+    var multiMic: Boolean
+        get() = prefs.getBoolean(MULTI_MIC, false)
+        set(value) {
+            prefs.edit().putBoolean(MULTI_MIC, value).commit()
+        }
+
+    fun extraMicIds(): Set<String> = HashSet(prefs.getStringSet(EXTRA_MICS, emptySet()) ?: emptySet())
+
+    fun putExtraMicIds(ids: Set<String>) {
+        prefs.edit().putStringSet(EXTRA_MICS, HashSet(ids)).commit()
+    }
+
     var volumeBump: Boolean
         get() = prefs.getBoolean(VOLUME_BUMP, true)
         set(value) {
@@ -327,6 +346,9 @@ class SettingsStore(context: Context) {
         const val FRONT_ZOOM = "front_zoom"
         const val BACK_ZOOM = "back_zoom"
         const val AUDIO = "record_audio"
+        const val MOVIE_MIC = "movie_mic"
+        const val MULTI_MIC = "multi_mic"
+        const val EXTRA_MICS = "extra_mics"
         const val VOLUME_BUMP = "volume_bump"
         const val BLANK = "blank_preview"
         const val PREVIEW_CAP = "cap_preview_to_display"

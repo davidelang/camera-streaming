@@ -187,3 +187,10 @@
 - Before any Gradle speed edit, `./build_app --unit-test` took 29.59s cold (`app/build` removed first; 68 tests) and 8.93s warm (the next run, up to date). `org.gradle.daemon` stayed false.
 - With `org.gradle.configuration-cache=true`, the same pair took 30.16s cold and 8.81s warm. The edit is not kept: cold was longer, and the warm tenth of a second is not a shorter run. `./build_app` passes `--no-configuration-cache`, so that property does not change the timed command. It is false again.
 - `generateI18nStrings` stays on the unit-test graph. Main code calls `S()`, so the unit-test compile needs that generated source.
+
+## 2026-12-16 - Start camera-cast-mic-sources-20261216-2153-plan (dispatcher job 20261216-221826-IMPLEMENT)
+
+## 2026-12-16 - Choose the movie microphone and record extra mics
+
+- The movie still has one audio track. With no explicit choice it is the built-in microphone, or the open USB camera's audio. An explicit choice overrides that, and a source that cannot be opened falls back to the built-in microphone.
+- Multi-mic stays off by default. On, each other chosen source is its own 48 kHz mono 16-bit WAV named with the take, referenced on its own timeline audio track, with silence written for a pause.
