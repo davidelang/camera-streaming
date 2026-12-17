@@ -11,6 +11,8 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 
 class AboutActivity : AppCompatActivity() {
+    private var tips: TipSection? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -31,6 +33,17 @@ class AboutActivity : AppCompatActivity() {
             text = S("Manual")
             setOnClickListener { startActivity(Intent(this@AboutActivity, ManualActivity::class.java)) }
         }
+        // Optional tips (DESIGN F32, F33): Play Billing in the Play build, PayPal and Zelle
+        // elsewhere. Each store flavor's TipSection decides whether the section shows.
+        findViewById<TextView>(R.id.tip_heading).text = TipText.heading()
+        findViewById<TextView>(R.id.tip_body).text = TipText.body()
+        tips = TipSection(this)
+    }
+
+    override fun onDestroy() {
+        tips?.destroy()
+        tips = null
+        super.onDestroy()
     }
 
     private fun versionName(): String {

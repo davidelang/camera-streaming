@@ -24,3 +24,5 @@
 # It does not look up a class.
 # Notification actions are string constants on SessionService, compared in that same class.
 # This app does not depend on Media3. No CameraX, Media3, or AndroidX keep rules.
+# The play flavor's Play Billing library ships its own consumer rules. TipSection calls it
+# directly, with no reflection. No billing keep rules.

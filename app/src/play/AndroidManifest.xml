@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play build only (DESIGN F32): INTERNET is used only by Play Billing for the optional tip.
+     The billing library merges com.android.vending.BILLING. Builds outside Google Play declare no INTERNET. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

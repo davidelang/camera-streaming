@@ -41,6 +41,8 @@ class CameraCastApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppStrings.install(this)
+        // Play build: reconnects to Google Play only to finish a tip started and not finished.
+        TipSection.finishStartedTip(this)
         DynamicColors.applyToActivitiesIfAvailable(
             this,
             DynamicColorsOptions.Builder()

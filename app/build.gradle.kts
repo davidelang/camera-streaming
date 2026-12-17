@@ -208,6 +208,16 @@ android {
             }
         }
     }
+    // Store flavors (DESIGN F32, F33). play: the Google Play AAB, with optional Play Billing tips
+    // and INTERNET (src/play). sideload: F-Droid, GitHub and sideload APKs, with PayPal and Zelle
+    // tips, no billing library and no INTERNET (src/sideload). Same applicationId and versionCode
+    // policy for both. The play flavor is for the release bundle only (debug disabled below), so
+    // the standard debug build stays one APK per ABI.
+    flavorDimensions += "store"
+    productFlavors {
+        create("sideload") { dimension = "store" }
+        create("play") { dimension = "store" }
+    }
     // One APK per ABI (no universal APK); the AAB keeps base*10.
     splits {
         abi {
@@ -288,6 +298,7 @@ val generateI18nStrings = tasks.register<GenerateI18nStrings>("generateI18nStrin
 }
 
 androidComponents {
+    beforeVariants(selector().withFlavor("store" to "play").withBuildType("debug")) { it.enable = false }
     onVariants { variant ->
         variant.outputs.forEach { output ->
             val abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
@@ -316,5 +327,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.lifecycle:lifecycle-service:2.8.7")
+    add("playImplementation", "com.android.billingclient:billing-ktx:8.0.0")
     testImplementation("junit:junit:4.13.2")
 }
