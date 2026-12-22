@@ -149,15 +149,34 @@ internal fun savedWpaId(saved: List<CastSavedNetwork>, ssid: String): Int? {
 
 internal fun setupSsidMatchesDevice(ssid: String, deviceName: String): Boolean {
     if (ssid.isEmpty() || deviceName.isEmpty()) return false
-    return ssid == deviceName || ssid.startsWith(deviceName)
+    return ssid == deviceName || ssid == deviceName + ".m,"
 }
 
 internal fun findSetupSsid(nearby: List<String>, deviceName: String): String? {
     return nearby.firstOrNull { setupSsidMatchesDevice(it, deviceName) }
 }
 
-internal fun lanJoinConfirmed(state: CastJoinState, targetSsid: String): Boolean {
-    return state.connected && state.ssid == targetSsid
+internal fun lanDeviceMatchesSetup(
+    deviceName: String,
+    deviceAddress: String,
+    expectedName: String,
+    expectedAddress: String,
+): Boolean {
+    if (expectedAddress.isNotEmpty() && deviceAddress == expectedAddress) return true
+    if (expectedName.isNotEmpty() && deviceName == expectedName) return true
+    return false
+}
+
+internal fun lanJoinConfirmed(
+    state: CastJoinState,
+    targetSsid: String,
+    expectedName: String,
+    reachedAddress: String,
+    expectedAddress: String,
+): Boolean {
+    if (!state.connected || state.ssid != targetSsid) return false
+    if (expectedName.isNotEmpty()) return state.name == expectedName
+    return expectedAddress.isNotEmpty() && reachedAddress == expectedAddress
 }
 
 internal fun canWatchSetupSsid(hasScanPermission: Boolean): Boolean = hasScanPermission

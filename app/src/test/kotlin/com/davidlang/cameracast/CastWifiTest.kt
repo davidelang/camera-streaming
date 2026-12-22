@@ -104,6 +104,64 @@ class CastWifiTest {
         assertFalse(saveWifiAcknowledged(500))
     }
 
+    @Test
+    fun setupSsidIsTheDeviceName() {
+        assertTrue(setupSsidMatchesDevice("dlang", "dlang"))
+        assertEquals("dlang", findSetupSsid(listOf("home", "dlang"), "dlang"))
+    }
+
+    @Test
+    fun setupSsidIsTheDeviceNamePlusUltraSuffix() {
+        assertTrue(setupSsidMatchesDevice("dlang.m,", "dlang"))
+        assertEquals("dlang.m,", findSetupSsid(listOf("home", "dlang.m,"), "dlang"))
+    }
+
+    @Test
+    fun homeSsidThatOnlyStartsWithTheNameIsNotTheSetupNetwork() {
+        assertFalse(setupSsidMatchesDevice("dlang-phone2", "dlang"))
+        assertNull(findSetupSsid(listOf("dlang-phone2", "home"), "dlang"))
+    }
+
+    @Test
+    fun lanConfirmationRejectsADifferentChromecastOnTheTargetSsid() {
+        val other = CastJoinState("other-cast", true, "DDJP5", "192.168.1.50", 0, "")
+        assertFalse(
+            lanJoinConfirmed(
+                other,
+                "DDJP5",
+                expectedName = "Living Room",
+                reachedAddress = "192.168.1.50",
+                expectedAddress = "192.168.1.20",
+            ),
+        )
+        val ours = CastJoinState("Living Room", true, "DDJP5", "192.168.1.40", 0, "")
+        assertTrue(
+            lanJoinConfirmed(
+                ours,
+                "DDJP5",
+                expectedName = "Living Room",
+                reachedAddress = "192.168.1.40",
+                expectedAddress = "192.168.1.20",
+            ),
+        )
+        assertFalse(
+            lanDeviceMatchesSetup(
+                deviceName = "other-cast",
+                deviceAddress = "192.168.1.50",
+                expectedName = "Living Room",
+                expectedAddress = "192.168.1.20",
+            ),
+        )
+        assertTrue(
+            lanDeviceMatchesSetup(
+                deviceName = "Living Room",
+                deviceAddress = "192.168.1.40",
+                expectedName = "Living Room",
+                expectedAddress = "192.168.1.20",
+            ),
+        )
+    }
+
     private fun rsaPair() = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
 
     private fun pkcs1Der(modulus: BigInteger, exponent: BigInteger): ByteArray {

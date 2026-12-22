@@ -484,6 +484,13 @@ class CastSetupActivity : AppCompatActivity() {
         status(S("Asking the Chromecast to join %1\$s.", resolved.ssid))
         worker.execute {
             val savedBefore = current.readConfiguredNetworks()
+            if (!hotspotPath && savedBefore == null) {
+                runOnUiThread {
+                    if (generation != setupGeneration) return@runOnUiThread
+                    status(S("The saved networks could not be read."))
+                }
+                return@execute
+            }
             val join = current.readJoinState() ?: snapshot?.join
             val publicKey = join?.publicKey.orEmpty()
             val enc = if (resolved.secured) {
@@ -600,30 +607,41 @@ class CastSetupActivity : AppCompatActivity() {
             }
             return
         }
-        val confirmed = confirmOnReachableNetwork(target)
-        if (confirmed != null) {
-            val saver = CastSetupClient(confirmed.first, confirmed.second)
-            saver.ensurePort()
-            lanSaveAcknowledged = saveWifiAcknowledged(saver.saveWifi().status) || lanSaveAcknowledged
-            val after = saver.readJoinState()
-            runOnUiThread {
-                if (generation != setupGeneration) return@runOnUiThread
-                client = saver
-                host = confirmed.first
-                boundNetwork = confirmed.second
-                hotspotPath = false
-                val address = after?.ipAddress.orEmpty().ifEmpty { confirmed.first }
-                if (lanSaveAcknowledged) {
-                    status(S("The Chromecast joined %1\$s at %2\$s.", target, address))
-                } else {
-                    status(S("The Chromecast joined %1\$s, but the network was not saved.", target))
-                }
-                applyNameAfterSave()
+        val setupName = snapshot?.info?.name.orEmpty()
+        val setupAddress = host.orEmpty()
+        val canWatch = ensureScanPermissionToWatch()
+        val deadline = System.currentTimeMillis() + CAST_LAN_SETUP_WATCH_MS
+        var foundSsid: String? = null
+        while (System.currentTimeMillis() < deadline) {
+            if (generation != setupGeneration) return
+            val confirmed = confirmOnReachableNetwork(target, setupName, setupAddress)
+            if (confirmed != null) {
+                finishConfirmedLanJoin(confirmed, target, generation)
+                return
             }
+            if (canWatch) {
+                foundSsid = findSetupSsid(hotspot.nearbySsids(), setupName)
+                if (foundSsid != null) {
+                    recoverFailedLanJoin(target, foundSsid, savedBefore, generation)
+                    return
+                }
+            }
+            try {
+                Thread.sleep(CAST_POLL_MS)
+            } catch (_: InterruptedException) {
+                return
+            }
+        }
+        if (generation != setupGeneration) return
+        val confirmed = confirmOnReachableNetwork(target, setupName, setupAddress)
+        if (confirmed != null) {
+            finishConfirmedLanJoin(confirmed, target, generation)
             return
         }
-        val watch = watchForSetupSsid(snapshot?.info?.name.orEmpty(), generation)
-        if (generation != setupGeneration) return
+        if (canWatch && foundSsid == null) {
+            foundSsid = findSetupSsid(hotspot.nearbySsids(), setupName)
+        }
+        val watch = setupSsidWatchResult(hasScanPermission = canWatch, foundSsid = foundSsid)
         if (watch.ssid != null) {
             recoverFailedLanJoin(target, watch.ssid, savedBefore, generation)
             return
@@ -648,12 +666,42 @@ class CastSetupActivity : AppCompatActivity() {
         }
     }
 
-    private fun confirmOnReachableNetwork(target: String, searchLanAnyway: Boolean = false): Pair<String, Network?>? {
+    private fun finishConfirmedLanJoin(
+        confirmed: Pair<String, Network?>,
+        target: String,
+        generation: Int,
+    ) {
+        val saver = CastSetupClient(confirmed.first, confirmed.second)
+        saver.ensurePort()
+        lanSaveAcknowledged = saveWifiAcknowledged(saver.saveWifi().status)
+        val after = saver.readJoinState()
+        runOnUiThread {
+            if (generation != setupGeneration) return@runOnUiThread
+            client = saver
+            host = confirmed.first
+            boundNetwork = confirmed.second
+            hotspotPath = false
+            val address = after?.ipAddress.orEmpty().ifEmpty { confirmed.first }
+            if (lanSaveAcknowledged) {
+                status(S("The Chromecast joined %1\$s at %2\$s.", target, address))
+            } else {
+                status(S("The Chromecast joined %1\$s, but the network was not saved.", target))
+            }
+            applyNameAfterSave()
+        }
+    }
+
+    private fun confirmOnReachableNetwork(
+        target: String,
+        setupName: String,
+        setupAddress: String,
+        searchLanAnyway: Boolean = false,
+    ): Pair<String, Network?>? {
         val currentHost = host
         val currentNet = boundNetwork
         if (currentHost != null) {
             val state = CastSetupClient(currentHost, currentNet).readJoinState()
-            if (state != null && lanJoinConfirmed(state, target)) {
+            if (state != null && lanJoinConfirmed(state, target, setupName, currentHost, setupAddress)) {
                 return currentHost to currentNet
             }
         }
@@ -661,11 +709,11 @@ class CastSetupActivity : AppCompatActivity() {
         if (!searchLanAnyway && phoneSsid != target && phoneSsid != "<unknown ssid>") {
             return null
         }
-        val name = snapshot?.info?.name.orEmpty()
-        val found = waitForLanDevice(name)
+        val found = waitForLanDevice(setupName, setupAddress)
         for (device in found) {
+            if (!lanDeviceMatchesSetup(device.name, device.address, setupName, setupAddress)) continue
             val state = CastSetupClient(device.address, null).readJoinState()
-            if (state != null && lanJoinConfirmed(state, target)) {
+            if (state != null && lanJoinConfirmed(state, target, setupName, device.address, setupAddress)) {
                 return device.address to null
             }
         }
@@ -680,7 +728,7 @@ class CastSetupActivity : AppCompatActivity() {
         val deadline = System.currentTimeMillis() + 20_000L
         while (System.currentTimeMillis() < deadline) {
             if (address.isNotEmpty()) {
-                val reached = loadIfJoined(address, target)
+                val reached = loadIfJoined(address, target, deviceName)
                 if (reached != null) return reached
             }
             try {
@@ -689,30 +737,30 @@ class CastSetupActivity : AppCompatActivity() {
                 return null
             }
         }
-        val found = waitForLanDevice(deviceName)
+        val found = waitForLanDevice(deviceName, address)
         for (device in found) {
-            if (deviceName.isNotEmpty() && device.name != deviceName && device.address != address) continue
-            val reached = loadIfJoined(device.address, target)
+            if (!lanDeviceMatchesSetup(device.name, device.address, deviceName, address)) continue
+            val reached = loadIfJoined(device.address, target, deviceName)
             if (reached != null) return reached
         }
         if (address.isNotEmpty()) {
-            return loadIfJoined(address, target)
+            return loadIfJoined(address, target, deviceName)
         }
         return null
     }
 
-    private fun loadIfJoined(address: String, target: String): HotspotSaveReach? {
+    private fun loadIfJoined(address: String, target: String, deviceName: String): HotspotSaveReach? {
         return try {
             val next = CastSetupClient(address, null)
             val state = next.readJoinState() ?: return null
-            if (!lanJoinConfirmed(state, target)) return null
+            if (!lanJoinConfirmed(state, target, deviceName, address, address)) return null
             HotspotSaveReach(address, next, next.load())
         } catch (_: Exception) {
             null
         }
     }
 
-    private fun waitForLanDevice(name: String): List<CastLanDevice> {
+    private fun waitForLanDevice(name: String, address: String): List<CastLanDevice> {
         val found = ArrayList<CastLanDevice>()
         val done = Object()
         discovery.start { devices ->
@@ -725,7 +773,7 @@ class CastSetupActivity : AppCompatActivity() {
         val deadline = System.currentTimeMillis() + 12_000L
         synchronized(done) {
             while (System.currentTimeMillis() < deadline) {
-                if (found.any { name.isEmpty() || it.name == name }) break
+                if (found.any { lanDeviceMatchesSetup(it.name, it.address, name, address) }) break
                 val left = deadline - System.currentTimeMillis()
                 if (left <= 0) break
                 try {
@@ -737,29 +785,6 @@ class CastSetupActivity : AppCompatActivity() {
         }
         discovery.stop()
         return found.toList()
-    }
-
-    private fun watchForSetupSsid(deviceName: String, generation: Int): CastSetupSsidWatchResult {
-        if (!ensureScanPermissionToWatch()) {
-            return setupSsidWatchResult(hasScanPermission = false, foundSsid = null)
-        }
-        val deadline = System.currentTimeMillis() + CAST_LAN_SETUP_WATCH_MS
-        while (System.currentTimeMillis() < deadline) {
-            if (generation != setupGeneration) {
-                return setupSsidWatchResult(hasScanPermission = true, foundSsid = null)
-            }
-            val match = findSetupSsid(hotspot.nearbySsids(), deviceName)
-            if (match != null) return setupSsidWatchResult(hasScanPermission = true, foundSsid = match)
-            try {
-                Thread.sleep(CAST_POLL_MS)
-            } catch (_: InterruptedException) {
-                return setupSsidWatchResult(hasScanPermission = true, foundSsid = null)
-            }
-        }
-        return setupSsidWatchResult(
-            hasScanPermission = true,
-            foundSsid = findSetupSsid(hotspot.nearbySsids(), deviceName),
-        )
     }
 
     private fun ensureScanPermissionToWatch(): Boolean {
@@ -801,7 +826,8 @@ class CastSetupActivity : AppCompatActivity() {
             if (generation != setupGeneration) return@runOnUiThread
             status(S("The Chromecast could not join %1\$s and reappeared as %2\$s.", target, setupSsid))
         }
-        val joined = joinSetupAndWait(setupSsid)
+        val joined = joinSetupAndWait(setupSsid, generation)
+        if (generation != setupGeneration) return
         if (!joined) {
             pendingFailedTarget = target
             pendingFailedSavedBefore = savedBefore
@@ -878,8 +904,9 @@ class CastSetupActivity : AppCompatActivity() {
         }
     }
 
-    private fun joinSetupAndWait(ssid: String): Boolean {
+    private fun joinSetupAndWait(ssid: String, generation: Int): Boolean {
         val done = Object()
+        var finished = false
         var ok = false
         val start = {
             hotspot.join(
@@ -887,12 +914,14 @@ class CastSetupActivity : AppCompatActivity() {
                 onReady = {
                     synchronized(done) {
                         ok = true
+                        finished = true
                         done.notifyAll()
                     }
                 },
                 onFail = {
                     synchronized(done) {
                         ok = false
+                        finished = true
                         done.notifyAll()
                     }
                 },
@@ -904,13 +933,16 @@ class CastSetupActivity : AppCompatActivity() {
             start()
         }
         synchronized(done) {
-            try {
-                done.wait(20_000L)
-            } catch (_: InterruptedException) {
-                return false
+            while (!finished) {
+                if (generation != setupGeneration) return false
+                try {
+                    done.wait(CAST_POLL_MS)
+                } catch (_: InterruptedException) {
+                    return false
+                }
             }
         }
-        return ok || hotspot.currentHotspotNetwork() != null
+        return ok
     }
 
     private fun confirmLanJoin() {
@@ -918,26 +950,44 @@ class CastSetupActivity : AppCompatActivity() {
         pendingConfirmSsid = null
         findViewById<MaterialButton>(R.id.confirm_join).visibility = View.GONE
         val generation = setupGeneration
+        val setupName = snapshot?.info?.name.orEmpty()
+        val setupAddress = host.orEmpty()
         worker.execute {
-            val confirmed = confirmOnReachableNetwork(target, searchLanAnyway = true)
+            var confirmed: Pair<String, Network?>? = null
+            val deadline = System.currentTimeMillis() + 20_000L
+            while (confirmed == null && System.currentTimeMillis() < deadline) {
+                if (generation != setupGeneration) return@execute
+                confirmed = confirmOnReachableNetwork(
+                    target,
+                    setupName,
+                    setupAddress,
+                    searchLanAnyway = true,
+                )
+                if (confirmed != null) break
+                try {
+                    Thread.sleep(CAST_POLL_MS)
+                } catch (_: InterruptedException) {
+                    return@execute
+                }
+            }
             var saver: CastSetupClient? = null
+            var saved = false
             if (confirmed != null) {
                 saver = CastSetupClient(confirmed.first, confirmed.second)
                 saver.ensurePort()
-                lanSaveAcknowledged = saveWifiAcknowledged(saver.saveWifi().status) || lanSaveAcknowledged
-            } else if (!lanSaveAcknowledged) {
-                val current = client
-                if (current != null) {
-                    lanSaveAcknowledged = saveWifiAcknowledged(current.saveWifi().status)
-                }
+                saved = saveWifiAcknowledged(saver.saveWifi().status)
+                lanSaveAcknowledged = saved
+            } else {
+                lanSaveAcknowledged = false
             }
-            val saved = lanSaveAcknowledged
+            val reached = confirmed
+            val saverClient = saver
             runOnUiThread {
                 if (generation != setupGeneration) return@runOnUiThread
-                if (confirmed != null && saver != null) {
-                    client = saver
-                    host = confirmed.first
-                    boundNetwork = confirmed.second
+                if (reached != null && saverClient != null) {
+                    client = saverClient
+                    host = reached.first
+                    boundNetwork = reached.second
                     hotspotPath = false
                 }
                 if (saved) {
@@ -1014,24 +1064,44 @@ class CastSetupActivity : AppCompatActivity() {
     }
 
     private fun rejoinRenamedHotspot(name: String, generation: Int) {
-        val nearby = if (hotspot.hasScanPermission()) hotspot.nearbySsids() else emptyList()
-        val ssid = findSetupSsid(nearby, name) ?: name
-        val joined = joinSetupAndWait(ssid)
-        if (!joined) {
+        var showedManual = false
+        while (generation == setupGeneration) {
+            val nearby = if (hotspot.hasScanPermission()) hotspot.nearbySsids() else emptyList()
+            val ssid = findSetupSsid(nearby, name)
+            if (ssid == null) {
+                if (!showedManual) {
+                    showedManual = true
+                    runOnUiThread {
+                        if (generation != setupGeneration) return@runOnUiThread
+                        showManualSteps()
+                    }
+                }
+                try {
+                    Thread.sleep(CAST_POLL_MS)
+                } catch (_: InterruptedException) {
+                    return
+                }
+                continue
+            }
+            val joined = joinSetupAndWait(ssid, generation)
+            if (generation != setupGeneration) return
+            if (!joined) {
+                runOnUiThread {
+                    if (generation != setupGeneration) return@runOnUiThread
+                    showManualSteps()
+                    status(S("The Chromecast was renamed. Reconnect to %1\$s and continue.", ssid))
+                }
+                return
+            }
+            val network = hotspot.bound ?: hotspot.currentHotspotNetwork()
+            val address = hotspot.addressOn(network)
             runOnUiThread {
                 if (generation != setupGeneration) return@runOnUiThread
-                showManualSteps()
-                status(S("The Chromecast was renamed. Reconnect to %1\$s and continue.", ssid))
+                status(S("The Chromecast was renamed. Setup continues on %1\$s.", ssid))
+                pendingName = null
+                reach(address, network, hotspotPath = true)
             }
             return
-        }
-        val network = hotspot.bound ?: hotspot.currentHotspotNetwork()
-        val address = hotspot.addressOn(network)
-        runOnUiThread {
-            if (generation != setupGeneration) return@runOnUiThread
-            status(S("The Chromecast was renamed. Setup continues on %1\$s.", ssid))
-            pendingName = null
-            reach(address, network, hotspotPath = true)
         }
     }
 

@@ -246,3 +246,11 @@
 - A failed LAN join that reappears on the setup SSID still forgets a newly added network when the app's hotspot join fails and the person connects to that hotspot by hand.
 - Without Wi-Fi scan permission the LAN path asks again before watching for the setup SSID, and it does not offer the success confirm when that watch cannot run.
 - On the LAN path, save_wifi is sent soon after connect_wifi, and confirming success saves the join on the new address when the phone can reach it, or retries the old address when the first save got no reply.
+
+## 2026-12-21 - Chromecast LAN setup confirms the device being set up
+
+- A LAN join now waits for the saved list from before the attempt, and it does not start when that list cannot be read.
+- While the phone waits, setup keeps trying to reach the Chromecast being set up, identified by the name and address already read, and it sends save_wifi to that device on the target network.
+- A setup SSID is the device name or that name followed by `.m,`. The setup join wait lasts until the join succeeds, fails, or the person leaves setup. A rename rejoin uses a scanned setup SSID and does not join the bare device name when the scan misses the renamed network.
+- After the person confirms the Chromecast works, save_wifi goes to the device that answers on the target network. The old address is not retried after it already gave no reply.
+- DESIGN F32 records the repeated LAN check, device identity, setup-SSID match, join wait, rename rejoin, save after confirm, and the refusal to start without the saved list.
