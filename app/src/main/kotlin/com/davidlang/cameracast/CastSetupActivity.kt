@@ -265,7 +265,11 @@ class CastSetupActivity : AppCompatActivity() {
                 runOnUiThread { showSnapshot(snapshot) }
             } catch (_: Exception) {
                 runOnUiThread {
-                    if (this.hotspotPath) hotspot.release()
+                    val screenStillOpen = !isFinishing && !isDestroyed
+                    if (!screenStillOpen) return@runOnUiThread
+                    if (failedCastReadReleasesHotspot(this.hotspotPath, screenStillOpen)) {
+                        hotspot.release()
+                    }
                     status(S("The Chromecast did not answer."))
                 }
             }

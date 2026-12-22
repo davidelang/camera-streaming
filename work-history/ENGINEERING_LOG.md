@@ -227,3 +227,8 @@
 - After a specifier join, the Chromecast address is the gateway of that joined link, or 192.168.255.249 when the link has no gateway yet. The previous network's Wi-Fi DHCP server is not used.
 - Recreating the setup screen, including on rotation, keeps the WifiNetworkSpecifier request, the hotspot join, and the process bind. The recreated screen uses that join. Closing the screen releases the join and the bind.
 - DESIGN F31 records that a recreated setup screen keeps the hotspot join and that the hotspot address is not taken from the previous network.
+
+## 2026-12-21 - Chromecast setup join survives a failed specifier request and a destroyed screen
+
+- A failed WifiNetworkSpecifier join now unregisters that request, so rotating the setup screen after a failed join does not wait on Joining with no new fail callback.
+- A failed Chromecast read on a setup screen that is finishing or already destroyed no longer releases the hotspot join the recreated screen is keeping.

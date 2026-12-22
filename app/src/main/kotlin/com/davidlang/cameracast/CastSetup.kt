@@ -54,6 +54,11 @@ internal fun hotspotScanStillCurrent(scanGeneration: Int, currentGeneration: Int
     return scanGeneration == currentGeneration
 }
 
+/** A destroyed or finishing setup screen leaves the hotspot join for the screen that replaced it. */
+internal fun failedCastReadReleasesHotspot(hotspotPath: Boolean, screenStillOpen: Boolean): Boolean {
+    return hotspotPath && screenStillOpen
+}
+
 internal fun looksLikeIpv4(value: String): Boolean {
     val parts = value.split('.')
     if (parts.size != 4) return false

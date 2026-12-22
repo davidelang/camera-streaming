@@ -165,15 +165,21 @@ internal class CastHotspot(private val context: Context) {
             }
 
             override fun onUnavailable() {
-                onJoinFail?.invoke()
+                failSpecifierJoin(this)
             }
         }
         callback = next
         try {
             connectivity.requestNetwork(request, next)
         } catch (_: Exception) {
-            onJoinFail?.invoke()
+            failSpecifierJoin(next)
         }
+    }
+
+    private fun failSpecifierJoin(failed: ConnectivityManager.NetworkCallback) {
+        if (callback !== failed) return
+        releaseCallbackOnly()
+        onJoinFail?.invoke()
     }
 
     @Suppress("DEPRECATION")

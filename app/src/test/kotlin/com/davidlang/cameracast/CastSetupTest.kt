@@ -78,4 +78,11 @@ class CastSetupTest {
             chromecastAddressOnJoinedLink("", "10.0.0.1"),
         )
     }
+
+    @Test
+    fun destroyedSetupScreenDoesNotReleaseHotspotOnFailedRead() {
+        assertTrue(failedCastReadReleasesHotspot(hotspotPath = true, screenStillOpen = true))
+        assertFalse(failedCastReadReleasesHotspot(hotspotPath = true, screenStillOpen = false))
+        assertFalse(failedCastReadReleasesHotspot(hotspotPath = false, screenStillOpen = true))
+    }
 }
