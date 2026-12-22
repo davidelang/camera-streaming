@@ -85,4 +85,22 @@ class CastSetupTest {
         assertFalse(failedCastReadReleasesHotspot(hotspotPath = true, screenStillOpen = false))
         assertFalse(failedCastReadReleasesHotspot(hotspotPath = false, screenStillOpen = true))
     }
+
+    @Test
+    fun scanResultsKeepWpaAuthAndCipher() {
+        val scanned = parseScanResults(
+            """
+            [
+              {"ssid":"DDJP5","wpa_auth":7,"wpa_cipher":4,"signal_level":-40},
+              {"ssid":"guest","wpa_auth":1,"wpa_cipher":1,"signal_level":-70}
+            ]
+            """.trimIndent(),
+        )
+        assertEquals(7, scanned[0].wpaAuth)
+        assertEquals(4, scanned[0].wpaCipher)
+        assertTrue(scanned[0].secured)
+        assertEquals(1, scanned[1].wpaAuth)
+        assertEquals(1, scanned[1].wpaCipher)
+        assertFalse(scanned[1].secured)
+    }
 }

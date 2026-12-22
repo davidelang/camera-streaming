@@ -23,6 +23,7 @@ internal data class CastSetupSnapshot(
     val info: CastDeviceInfo,
     val scanned: List<CastScanNetwork>,
     val saved: List<CastSavedNetwork>,
+    val join: CastJoinState,
 )
 
 /**
@@ -37,22 +38,21 @@ internal class CastSetupClient(
     var port: Int = CAST_SETUP_HTTPS_PORT
         private set
     private var cleartext = false
+    private var portReady = false
 
     fun load(): CastSetupSnapshot {
         val probe = probeHttps()
         port = chooseCastSetupPort(probe)
         cleartext = port == CAST_SETUP_HTTP_PORT
+        portReady = true
         return readSnapshot()
     }
 
     private fun readSnapshot(): CastSetupSnapshot {
-        var info = get("/setup/eureka_info?params=name,cast_build_revision,build_version,device_info")
+        var info = get("/setup/eureka_info")
         if (info.status == 403 && !cleartext) {
             port = CAST_SETUP_HTTP_PORT
             cleartext = true
-            info = get("/setup/eureka_info?params=name,cast_build_revision,build_version,device_info")
-        }
-        if (info.status !in 200..299) {
             info = get("/setup/eureka_info")
         }
         post("/setup/scan_wifi")
@@ -73,8 +73,50 @@ internal class CastSetupClient(
             info = parseEurekaInfo(info.body),
             scanned = if (scan.status in 200..299) parseScanResults(scan.body) else emptyList(),
             saved = if (saved.status in 200..299) parseConfiguredNetworks(saved.body) else emptyList(),
+            join = parseCastJoinState(info.body),
         )
     }
+
+    fun ensurePort() {
+        if (portReady) return
+        val probe = probeHttps()
+        port = chooseCastSetupPort(probe)
+        cleartext = port == CAST_SETUP_HTTP_PORT
+        portReady = true
+    }
+
+    fun readJoinState(): CastJoinState? {
+        ensurePort()
+        val info = getAllowFail("/setup/eureka_info")
+        if (info.status !in 200..299) return null
+        return parseCastJoinState(info.body)
+    }
+
+    fun readConfiguredNetworks(): List<CastSavedNetwork>? {
+        ensurePort()
+        val saved = getAllowFail("/setup/configured_networks")
+        if (saved.status !in 200..299) return null
+        return parseConfiguredNetworks(saved.body)
+    }
+
+    fun rescan(): List<CastScanNetwork> {
+        ensurePort()
+        postJson("/setup/scan_wifi", "")
+        try {
+            Thread.sleep(1500)
+        } catch (_: InterruptedException) {
+        }
+        val scan = getAllowFail("/setup/scan_results")
+        return if (scan.status in 200..299) parseScanResults(scan.body) else emptyList()
+    }
+
+    fun connectWifi(body: String): CastHttpReply = postJson("/setup/connect_wifi", body, writeTimeout = true)
+
+    fun saveWifi(): CastHttpReply = postJson("/setup/save_wifi", saveWifiBody(), writeTimeout = true)
+
+    fun forgetWifi(wpaId: Int): CastHttpReply = postJson("/setup/forget_wifi", forgetWifiBody(wpaId), writeTimeout = true)
+
+    fun setName(name: String): CastHttpReply = postJson("/setup/set_eureka_info", renameBody(name), writeTimeout = true)
 
     private fun probeHttps(): CastHttpsProbe {
         val statuses = ArrayList<Int>()
@@ -103,15 +145,31 @@ internal class CastSetupClient(
         return if (cleartext) socketHttp("GET", path, null) else https("GET", path, null)
     }
 
-    private fun post(path: String): CastHttpReply {
+    private fun getAllowFail(path: String): CastHttpReply {
         return try {
-            if (cleartext) socketHttp("POST", path, "") else https("POST", path, "")
+            get(path)
         } catch (_: Exception) {
             CastHttpReply(0, "")
         }
     }
 
-    private fun https(method: String, path: String, body: String?): CastHttpReply {
+    private fun post(path: String): CastHttpReply {
+        return postJson(path, "")
+    }
+
+    private fun postJson(path: String, body: String, writeTimeout: Boolean = false): CastHttpReply {
+        return try {
+            if (cleartext) {
+                socketHttp("POST", path, body, writeTimeout)
+            } else {
+                https("POST", path, body, writeTimeout)
+            }
+        } catch (_: Exception) {
+            CastHttpReply(0, "")
+        }
+    }
+
+    private fun https(method: String, path: String, body: String?, writeTimeout: Boolean = false): CastHttpReply {
         val url = URL("https://$host:$CAST_SETUP_HTTPS_PORT$path")
         val raw = if (network != null) network.openConnection(url) else url.openConnection()
         val conn = raw as HttpsURLConnection
@@ -120,7 +178,7 @@ internal class CastSetupClient(
         conn.sslSocketFactory = ssl.socketFactory
         conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
         conn.connectTimeout = 4000
-        conn.readTimeout = 8000
+        conn.readTimeout = if (writeTimeout) 15000 else 8000
         conn.requestMethod = method
         conn.instanceFollowRedirects = false
         if (body != null) {
@@ -135,9 +193,14 @@ internal class CastSetupClient(
         return CastHttpReply(status, text)
     }
 
-    private fun socketHttp(method: String, path: String, body: String?): CastHttpReply {
+    private fun socketHttp(
+        method: String,
+        path: String,
+        body: String?,
+        writeTimeout: Boolean = false,
+    ): CastHttpReply {
         val socket = if (network != null) network.socketFactory.createSocket() else Socket()
-        socket.soTimeout = 8000
+        socket.soTimeout = if (writeTimeout) 15000 else 8000
         socket.connect(InetSocketAddress(host, CAST_SETUP_HTTP_PORT), 4000)
         val payload = body ?: ""
         val request = StringBuilder()

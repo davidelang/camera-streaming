@@ -38,7 +38,7 @@ class HelpActivity : AppCompatActivity() {
         wire(
             R.id.tip_chromecast,
             S("Chromecast setup"),
-            S("Chromecast setup is in Settings. Stay on the Chromecast setup network when Android warns that it has no internet."),
+            S("Chromecast setup is in Settings. Stay on the Chromecast setup network when Android warns that it has no internet. You can rename the Chromecast, join a Wi-Fi network, and forget a saved network. If a rename drops the setup network, reconnect to the renamed network and continue."),
         )
         wire(
             R.id.tip_mics,

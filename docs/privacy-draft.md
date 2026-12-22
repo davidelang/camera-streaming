@@ -16,7 +16,7 @@ There is no telemetry, analytics, or cloud service.
 
 Chromecast setup talks only to the Chromecast on its local setup network, or to a Chromecast already on the phone's current network.
 
-A Wi-Fi password entered for the Chromecast is encrypted to that Chromecast and is not stored.
+A Wi-Fi password entered for setup is encrypted to the Chromecast and is not stored.
 
 ## Wi-Fi permissions
 

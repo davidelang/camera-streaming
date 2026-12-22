@@ -19,6 +19,17 @@ internal data class CastScanNetwork(
     val ssid: String,
     val signal: Int,
     val secured: Boolean,
+    val wpaAuth: Int = 1,
+    val wpaCipher: Int = 1,
+)
+
+internal data class CastJoinState(
+    val name: String,
+    val connected: Boolean,
+    val ssid: String,
+    val ipAddress: String,
+    val setupState: Int,
+    val publicKey: String,
 )
 
 internal data class CastSavedNetwork(
@@ -88,10 +99,25 @@ internal fun parseScanResults(json: String): List<CastScanNetwork> {
         if (ssid.isEmpty()) continue
         val signal = jsonInt(obj["signal_level"]) ?: jsonInt(obj["rssi"]) ?: 0
         val auth = jsonInt(obj["wpa_auth"])
+        val cipher = jsonInt(obj["wpa_cipher"])
         val secured = if (auth != null) auth != 1 else jsonString(obj["wpa_auth"]).isNotEmpty()
-        out.add(CastScanNetwork(ssid, signal, secured))
+        val wpaAuth = auth ?: if (secured) 7 else 1
+        val wpaCipher = cipher ?: if (secured) 4 else 1
+        out.add(CastScanNetwork(ssid, signal, secured, wpaAuth, wpaCipher))
     }
     return out
+}
+
+internal fun parseCastJoinState(json: String): CastJoinState {
+    val root = parseJson(json) as? Map<*, *> ?: return CastJoinState("", false, "", "", 0, "")
+    val wifi = root["wifi"] as? Map<*, *>
+    val name = jsonString(root["name"])
+    val connected = jsonBool(root["connected"])
+    val ssid = jsonString(root["ssid"]).ifEmpty { jsonString(wifi?.get("ssid")) }
+    val ip = jsonString(root["ip_address"]).ifEmpty { jsonString(wifi?.get("ip_address")) }
+    val setupState = jsonInt(root["setup_state"]) ?: 0
+    val publicKey = jsonString(root["public_key"])
+    return CastJoinState(name, connected, ssid, ip, setupState, publicKey)
 }
 
 internal fun parseConfiguredNetworks(json: String): List<CastSavedNetwork> {
@@ -126,6 +152,13 @@ private fun jsonInt(value: Any?): Int? = when (value) {
     is Double -> value.toInt()
     is String -> value.toIntOrNull()
     else -> null
+}
+
+private fun jsonBool(value: Any?): Boolean = when (value) {
+    is Boolean -> value
+    is String -> value.equals("true", ignoreCase = true)
+    is Number -> value.toInt() != 0
+    else -> false
 }
 
 private class JsonReader(private val text: String) {

@@ -232,3 +232,10 @@
 
 - A failed WifiNetworkSpecifier join now unregisters that request, so rotating the setup screen after a failed join does not wait on Joining with no new fail callback.
 - A failed Chromecast read on a setup screen that is finishing or already destroyed no longer releases the hotspot join the recreated screen is keeping.
+
+## 2026-12-21 - Chromecast setup can rename, join Wi-Fi, and forget a network
+
+- From Chromecast setup the person can rename the device, join a scanned or hidden network, and forget a saved network. A secured network asks for its password, including one that is already saved. The password is encrypted to the Chromecast public_key and is not stored, logged, or shown after entry.
+- On the setup hotspot the app waits until the Chromecast is connected on the target network, then saves. On the LAN path a missing reply from the old address is not the result. A failed join that returns on the setup SSID is reported, and a network added by that failed attempt is forgotten.
+- A rename after a successful save is sent when the Chromecast can still be reached. A hotspot rename that drops Wi-Fi is treated as a reconnect. If this phone is casting to that Chromecast, setup warns that changing its Wi-Fi drops the cast.
+- DESIGN F32, Help, the manual, and docs/privacy-draft.md describe rename, joining, the no-internet hotspot, reconnect after a rename, forgetting a saved network, and that the setup password is not stored.

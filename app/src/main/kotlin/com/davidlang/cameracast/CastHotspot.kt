@@ -99,6 +99,16 @@ internal class CastHotspot(private val context: Context) {
         }
     }
 
+    @Suppress("DEPRECATION")
+    fun currentSsid(): String {
+        return try {
+            val raw = wifi.connectionInfo?.ssid?.trim().orEmpty()
+            raw.removePrefix("\"").removeSuffix("\"")
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
     fun currentHotspotNetwork(): Network? {
         for (network in connectivity.allNetworks) {
             val caps = connectivity.getNetworkCapabilities(network) ?: continue
