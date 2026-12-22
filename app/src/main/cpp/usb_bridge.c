@@ -510,9 +510,8 @@ static int start_audio(void) {
 
 static void stop_video(void) {
     if (streaming && uvc_dev != NULL) {
-        uvc_error_t result = uvc_stop_streaming(uvc_dev);
-        if (result != UVC_SUCCESS) LOGE("stream stop %d", (int)result);
-        else LOGI("stream stop");
+        uvc_stop_streaming(uvc_dev);
+        LOGI("stream stop");
     }
     streaming = 0;
     logged_raw = 0;
