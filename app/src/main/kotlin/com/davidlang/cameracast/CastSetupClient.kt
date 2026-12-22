@@ -112,6 +112,10 @@ internal class CastSetupClient(
 
     fun connectWifi(body: String): CastHttpReply = postJson("/setup/connect_wifi", body, writeTimeout = true)
 
+    /** LAN join: return quickly so save_wifi can still go to the old address. */
+    fun connectWifiLan(body: String): CastHttpReply =
+        postJson("/setup/connect_wifi", body, writeTimeout = true, readTimeoutMs = 3000)
+
     fun saveWifi(): CastHttpReply = postJson("/setup/save_wifi", saveWifiBody(), writeTimeout = true)
 
     fun forgetWifi(wpaId: Int): CastHttpReply = postJson("/setup/forget_wifi", forgetWifiBody(wpaId), writeTimeout = true)
@@ -157,19 +161,30 @@ internal class CastSetupClient(
         return postJson(path, "")
     }
 
-    private fun postJson(path: String, body: String, writeTimeout: Boolean = false): CastHttpReply {
+    private fun postJson(
+        path: String,
+        body: String,
+        writeTimeout: Boolean = false,
+        readTimeoutMs: Int? = null,
+    ): CastHttpReply {
         return try {
             if (cleartext) {
-                socketHttp("POST", path, body, writeTimeout)
+                socketHttp("POST", path, body, writeTimeout, readTimeoutMs)
             } else {
-                https("POST", path, body, writeTimeout)
+                https("POST", path, body, writeTimeout, readTimeoutMs)
             }
         } catch (_: Exception) {
             CastHttpReply(0, "")
         }
     }
 
-    private fun https(method: String, path: String, body: String?, writeTimeout: Boolean = false): CastHttpReply {
+    private fun https(
+        method: String,
+        path: String,
+        body: String?,
+        writeTimeout: Boolean = false,
+        readTimeoutMs: Int? = null,
+    ): CastHttpReply {
         val url = URL("https://$host:$CAST_SETUP_HTTPS_PORT$path")
         val raw = if (network != null) network.openConnection(url) else url.openConnection()
         val conn = raw as HttpsURLConnection
@@ -178,7 +193,7 @@ internal class CastSetupClient(
         conn.sslSocketFactory = ssl.socketFactory
         conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
         conn.connectTimeout = 4000
-        conn.readTimeout = if (writeTimeout) 15000 else 8000
+        conn.readTimeout = readTimeoutMs ?: if (writeTimeout) 15000 else 8000
         conn.requestMethod = method
         conn.instanceFollowRedirects = false
         if (body != null) {
@@ -198,9 +213,10 @@ internal class CastSetupClient(
         path: String,
         body: String?,
         writeTimeout: Boolean = false,
+        readTimeoutMs: Int? = null,
     ): CastHttpReply {
         val socket = if (network != null) network.socketFactory.createSocket() else Socket()
-        socket.soTimeout = if (writeTimeout) 15000 else 8000
+        socket.soTimeout = readTimeoutMs ?: if (writeTimeout) 15000 else 8000
         socket.connect(InetSocketAddress(host, CAST_SETUP_HTTP_PORT), 4000)
         val payload = body ?: ""
         val request = StringBuilder()

@@ -160,6 +160,26 @@ internal fun lanJoinConfirmed(state: CastJoinState, targetSsid: String): Boolean
     return state.connected && state.ssid == targetSsid
 }
 
+internal fun canWatchSetupSsid(hasScanPermission: Boolean): Boolean = hasScanPermission
+
+internal fun saveWifiAcknowledged(status: Int): Boolean = status in 200..299
+
+internal data class CastSetupSsidWatchResult(
+    val watched: Boolean,
+    val ssid: String?,
+)
+
+internal fun setupSsidWatchResult(hasScanPermission: Boolean, foundSsid: String?): CastSetupSsidWatchResult {
+    if (!canWatchSetupSsid(hasScanPermission)) {
+        return CastSetupSsidWatchResult(watched = false, ssid = null)
+    }
+    return CastSetupSsidWatchResult(watched = true, ssid = foundSsid)
+}
+
+internal fun lanJoinMayOfferSuccessConfirm(watch: CastSetupSsidWatchResult): Boolean {
+    return watch.watched && watch.ssid == null
+}
+
 internal fun forgottenNetworkInUse(savedSsid: String, currentSsid: String): Boolean {
     return savedSsid.isNotEmpty() && savedSsid == currentSsid
 }

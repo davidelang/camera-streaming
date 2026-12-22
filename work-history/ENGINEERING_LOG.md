@@ -239,3 +239,10 @@
 - On the setup hotspot the app waits until the Chromecast is connected on the target network, then saves. On the LAN path a missing reply from the old address is not the result. A failed join that returns on the setup SSID is reported, and a network added by that failed attempt is forgotten.
 - A rename after a successful save is sent when the Chromecast can still be reached. A hotspot rename that drops Wi-Fi is treated as a reconnect. If this phone is casting to that Chromecast, setup warns that changing its Wi-Fi drops the cast.
 - DESIGN F32, Help, the manual, and docs/privacy-draft.md describe rename, joining, the no-internet hotspot, reconnect after a rename, forgetting a saved network, and that the setup password is not stored.
+
+## 2026-12-21 - Chromecast setup leaves the hotspot after save and finishes LAN cleanup
+
+- After a hotspot join is saved, setup releases the hotspot bind and reaches the Chromecast at its new LAN address, so a changed name can be sent when the phone can reach the device.
+- A failed LAN join that reappears on the setup SSID still forgets a newly added network when the app's hotspot join fails and the person connects to that hotspot by hand.
+- Without Wi-Fi scan permission the LAN path asks again before watching for the setup SSID, and it does not offer the success confirm when that watch cannot run.
+- On the LAN path, save_wifi is sent soon after connect_wifi, and confirming success saves the join on the new address when the phone can reach it, or retries the old address when the first save got no reply.

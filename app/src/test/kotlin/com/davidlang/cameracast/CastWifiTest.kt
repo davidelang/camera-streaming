@@ -81,6 +81,29 @@ class CastWifiTest {
         assertEquals(CastRequestFate.Answered, lanRequestFate(200, lostConnection = false))
     }
 
+    @Test
+    fun setupSsidWatchNeedsScanPermissionBeforeSuccessConfirm() {
+        assertFalse(canWatchSetupSsid(false))
+        assertTrue(canWatchSetupSsid(true))
+        val skipped = setupSsidWatchResult(hasScanPermission = false, foundSsid = null)
+        assertFalse(skipped.watched)
+        assertFalse(lanJoinMayOfferSuccessConfirm(skipped))
+        val absent = setupSsidWatchResult(hasScanPermission = true, foundSsid = null)
+        assertTrue(absent.watched)
+        assertTrue(lanJoinMayOfferSuccessConfirm(absent))
+        val found = setupSsidWatchResult(hasScanPermission = true, foundSsid = "Chromecast.m,")
+        assertEquals("Chromecast.m,", found.ssid)
+        assertFalse(lanJoinMayOfferSuccessConfirm(found))
+    }
+
+    @Test
+    fun saveWifiCountsOnlyWhenTheChromecastAcknowledges() {
+        assertTrue(saveWifiAcknowledged(200))
+        assertTrue(saveWifiAcknowledged(204))
+        assertFalse(saveWifiAcknowledged(0))
+        assertFalse(saveWifiAcknowledged(500))
+    }
+
     private fun rsaPair() = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
 
     private fun pkcs1Der(modulus: BigInteger, exponent: BigInteger): ByteArray {
