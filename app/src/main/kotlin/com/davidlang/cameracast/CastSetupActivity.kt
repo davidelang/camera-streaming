@@ -35,6 +35,8 @@ class CastSetupActivity : AppCompatActivity() {
     private var pendingName: String? = null
     private var hotspotPath = false
     private var waitingForManualHotspot = false
+    @Volatile
+    private var renameKeepLooking = false
     private var setupGeneration = 0
     private var askedScanForJoin = false
     private var lanSaveAcknowledged = false
@@ -129,6 +131,7 @@ class CastSetupActivity : AppCompatActivity() {
             val network = hotspot.currentHotspotNetwork()
             if (network != null) {
                 waitingForManualHotspot = false
+                renameKeepLooking = false
                 hotspot.bind(network)
                 val failedTarget = pendingFailedTarget
                 if (failedTarget != null) {
@@ -1065,43 +1068,51 @@ class CastSetupActivity : AppCompatActivity() {
 
     private fun rejoinRenamedHotspot(name: String, generation: Int) {
         var showedManual = false
-        while (generation == setupGeneration) {
-            val nearby = if (hotspot.hasScanPermission()) hotspot.nearbySsids() else emptyList()
-            val ssid = findSetupSsid(nearby, name)
-            if (ssid == null) {
-                if (!showedManual) {
-                    showedManual = true
+        try {
+            while (generation == setupGeneration) {
+                if (showedManual && !renameKeepLooking) return
+                val nearby = if (hotspot.hasScanPermission()) hotspot.nearbySsids() else emptyList()
+                if (showedManual && !renameKeepLooking) return
+                val ssid = findSetupSsid(nearby, name)
+                if (ssid == null) {
+                    if (!showedManual) {
+                        showedManual = true
+                        renameKeepLooking = true
+                        runOnUiThread {
+                            if (generation != setupGeneration) return@runOnUiThread
+                            showManualSteps()
+                        }
+                    }
+                    try {
+                        Thread.sleep(CAST_POLL_MS)
+                    } catch (_: InterruptedException) {
+                        return
+                    }
+                    continue
+                }
+                val joined = joinSetupAndWait(ssid, generation)
+                if (generation != setupGeneration) return
+                if (!joined) {
                     runOnUiThread {
                         if (generation != setupGeneration) return@runOnUiThread
                         showManualSteps()
+                        status(S("The Chromecast was renamed. Reconnect to %1\$s and continue.", ssid))
                     }
-                }
-                try {
-                    Thread.sleep(CAST_POLL_MS)
-                } catch (_: InterruptedException) {
                     return
                 }
-                continue
-            }
-            val joined = joinSetupAndWait(ssid, generation)
-            if (generation != setupGeneration) return
-            if (!joined) {
+                val network = hotspot.bound ?: hotspot.currentHotspotNetwork()
+                val address = hotspot.addressOn(network)
                 runOnUiThread {
                     if (generation != setupGeneration) return@runOnUiThread
-                    showManualSteps()
-                    status(S("The Chromecast was renamed. Reconnect to %1\$s and continue.", ssid))
+                    hideManualSteps()
+                    status(S("The Chromecast was renamed. Setup continues on %1\$s.", ssid))
+                    pendingName = null
+                    reach(address, network, hotspotPath = true)
                 }
                 return
             }
-            val network = hotspot.bound ?: hotspot.currentHotspotNetwork()
-            val address = hotspot.addressOn(network)
-            runOnUiThread {
-                if (generation != setupGeneration) return@runOnUiThread
-                status(S("The Chromecast was renamed. Setup continues on %1\$s.", ssid))
-                pendingName = null
-                reach(address, network, hotspotPath = true)
-            }
-            return
+        } finally {
+            renameKeepLooking = false
         }
     }
 
@@ -1187,6 +1198,7 @@ class CastSetupActivity : AppCompatActivity() {
 
     private fun hideManualSteps() {
         waitingForManualHotspot = false
+        renameKeepLooking = false
         findViewById<TextView>(R.id.manual_steps).visibility = View.GONE
         findViewById<MaterialButton>(R.id.open_wifi).visibility = View.GONE
     }

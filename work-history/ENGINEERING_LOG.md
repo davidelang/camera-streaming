@@ -254,3 +254,8 @@
 - A setup SSID is the device name or that name followed by `.m,`. The setup join wait lasts until the join succeeds, fails, or the person leaves setup. A rename rejoin uses a scanned setup SSID and does not join the bare device name when the scan misses the renamed network.
 - After the person confirms the Chromecast works, save_wifi goes to the device that answers on the target network. The old address is not retried after it already gave no reply.
 - DESIGN F32 records the repeated LAN check, device identity, setup-SSID match, join wait, rename rejoin, save after confirm, and the refusal to start without the saved list.
+
+## 2026-12-21 - Chromecast rename keep-looking yields when the phone returns on the hotspot
+
+- After a rename rejoin shows the manual steps and keeps looking, returning on that hotspot now stops the worker loop, so the queued Chromecast read can run.
+- If that keep-looking later finds the renamed setup SSID and the join succeeds, the manual steps are hidden and waitingForManualHotspot is cleared.
