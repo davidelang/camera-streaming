@@ -68,14 +68,16 @@ class UsbStallTest {
         val frame = started + 100L
         val gate = ThermalGate(3_300L)
         assertFalse(gate.keep(frame, blank = true))
+        val during = frame + 3_000L
+        assertFalse(gate.keep(during, blank = true))
         assertEquals(
             UsbStallDecision.None,
             usbStallDecision(
-                nowMs = frame + 3_000L,
+                nowMs = during,
                 streamStartedMs = started,
                 warmupMs = 3_300L,
-                rawFrameMs = frame,
-                decodedFrameMs = frame,
+                rawFrameMs = during,
+                decodedFrameMs = during,
             ),
         )
         assertEquals(
