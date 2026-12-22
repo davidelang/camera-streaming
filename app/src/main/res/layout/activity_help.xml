@@ -83,6 +83,13 @@
                     android:layout_marginTop="12dp" />
 
                 <include
+                    android:id="@+id/tip_chromecast"
+                    layout="@layout/item_help_tip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" />
+
+                <include
                     android:id="@+id/tip_cameras"
                     layout="@layout/item_help_tip"
                     android:layout_width="match_parent"

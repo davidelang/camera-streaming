@@ -12,7 +12,7 @@ import com.google.android.material.button.MaterialButton
 
 /**
  * Builds outside Google Play (F-Droid, GitHub, sideload; DESIGN F33): tips by PayPal and Zelle.
- * No billing library and no INTERNET; PayPal opens in the browser. A blank value hides its
+ * No billing library; PayPal opens in the browser. INTERNET is for local Chromecast setup. A blank value hides its
  * line, and with both blank the whole section stays hidden.
  */
 internal class TipSection(private val activity: AppCompatActivity) {

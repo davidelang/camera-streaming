@@ -36,6 +36,11 @@ class HelpActivity : AppCompatActivity() {
             S("Cast opens the system display settings."),
         )
         wire(
+            R.id.tip_chromecast,
+            S("Chromecast setup"),
+            S("Chromecast setup is in Settings. Stay on the Chromecast setup network when Android warns that it has no internet."),
+        )
+        wire(
             R.id.tip_mics,
             S("Microphones"),
             S("The movie uses one microphone you choose. Record other microphones saves each extra one as its own file, named with the take."),

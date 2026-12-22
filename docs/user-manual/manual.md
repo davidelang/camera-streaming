@@ -52,6 +52,8 @@ With that setting off, the phone and a separate camera screen both stay live. Wi
 
 Open Settings from the overlay.
 
+Chromecast setup is in Settings. Use it to join a Chromecast setup network, or to find a Chromecast already on this phone's network. If Android says the setup network has no internet, stay connected.
+
 Orientation defaults to Landscape (either way). The list is Landscape, Landscape locked while live, Portrait, Portrait locked while live, Any, Any locked while live, and Match the external display. Live means recording or sending a picture to another screen. The movie’s orientation is fixed when you start.
 
 File name defaults to CameraCast. The saved file adds the date and a part number. Spaces are allowed. A change applies to the next recording.

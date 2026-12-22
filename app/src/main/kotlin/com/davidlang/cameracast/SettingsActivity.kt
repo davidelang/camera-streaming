@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
@@ -89,6 +90,10 @@ class SettingsActivity : AppCompatActivity() {
             title = S("Settings")
             navigationContentDescription = S("Close")
             setNavigationOnClickListener { finish() }
+        }
+        findViewById<MaterialButton>(R.id.chromecast_setup).apply {
+            text = S("Set up a Chromecast")
+            setOnClickListener { startActivity(Intent(this@SettingsActivity, CastSetupActivity::class.java)) }
         }
         findViewById<TextInputLayout>(R.id.quality_layout).hint = S("Recording size")
         wireRecordingSettings(store)

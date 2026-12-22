@@ -209,10 +209,10 @@ android {
         }
     }
     // Store flavors (DESIGN F32, F33). play: the Google Play AAB, with optional Play Billing tips
-    // and INTERNET (src/play). sideload: F-Droid, GitHub and sideload APKs, with PayPal and Zelle
-    // tips, no billing library and no INTERNET (src/sideload). Same applicationId and versionCode
-    // policy for both. The play flavor is for the release bundle only (debug disabled below), so
-    // the standard debug build stays one APK per ABI.
+    // and INTERNET (src/play) for the tip and for local Chromecast setup. sideload: F-Droid, GitHub
+    // and sideload APKs, with PayPal and Zelle tips, no billing library, and INTERNET for that local
+    // Chromecast setup. Same applicationId and versionCode policy for both. The play flavor is for
+    // the release bundle only (debug disabled below), so the standard debug build stays one APK per ABI.
     flavorDimensions += "store"
     productFlavors {
         create("sideload") { dimension = "store" }
