@@ -206,3 +206,10 @@
 - Stopping a USB take before it is live, failing to open, or detaching the preview drops the stall watch after the stream stops, so a stopped camera is not reopened and then sent to the back camera.
 - A reopen checks the fan before it opens the camera. With no fan it closes, so the audio driver is attached again, and the log does not call that a failed open.
 - The pump is joined until its current decode finishes. A decode from a stream that has already stopped cannot write the decoded-frame clock, end the black cover, or reset the two reopen tries.
+
+## 2026-12-21 - Chromecast setup reach from Settings
+
+- Settings opens Chromecast setup. The app can join the open setup hotspot, or follow the Wi-Fi settings steps when it cannot, and it binds setup traffic to that Wi-Fi until setup ends, is cancelled, or fails.
+- The same screen finds Chromecasts on the phone's current network by the Cast advertisement, and a typed address reaches one when discovery does not. The screen shows name, model, firmware, scanned networks, and saved networks.
+- One client tries HTTPS 8443 first and uses an HTTP 8008 socket to that Chromecast only when 8443 is unreachable or the setup endpoints return 403. The Chromecast certificate is accepted only on that setup connection.
+- INTERNET is declared for sideload and Play builds, with the Wi-Fi permissions the join and scan need. Help, the manual, DESIGN F31, and docs/privacy-draft.md describe the Settings entry, staying on the no-internet hotspot, and the permission text.
