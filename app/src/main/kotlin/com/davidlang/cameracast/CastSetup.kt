@@ -42,6 +42,18 @@ internal fun chromecastAddressFromLink(shown: String?): String {
     return CAST_HOTSPOT_ADDRESS
 }
 
+/** Joined-link gateway, or the default hotspot address. A previous network's DHCP server is not used. */
+internal fun chromecastAddressOnJoinedLink(
+    joinedLinkGateway: String?,
+    @Suppress("UNUSED_PARAMETER") previousNetworkDhcpServer: String?,
+): String {
+    return chromecastAddressFromLink(joinedLinkGateway)
+}
+
+internal fun hotspotScanStillCurrent(scanGeneration: Int, currentGeneration: Int): Boolean {
+    return scanGeneration == currentGeneration
+}
+
 internal fun looksLikeIpv4(value: String): Boolean {
     val parts = value.split('.')
     if (parts.size != 4) return false

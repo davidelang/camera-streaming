@@ -24,8 +24,23 @@ internal class CastHotspot(private val context: Context) {
     private val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     private val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     private var callback: ConnectivityManager.NetworkCallback? = null
+    private var onJoinReady: ((Network) -> Unit)? = null
+    private var onJoinFail: (() -> Unit)? = null
     var bound: Network? = null
         private set
+
+    fun hasSpecifierRequest(): Boolean = callback != null
+
+    fun listenForJoin(onReady: (Network) -> Unit, onFail: () -> Unit) {
+        onJoinReady = onReady
+        onJoinFail = onFail
+        bound?.let(onReady)
+    }
+
+    fun clearJoinListeners() {
+        onJoinReady = null
+        onJoinFail = null
+    }
 
     fun hasScanPermission(): Boolean {
         if (ContextCompat.checkSelfPermission(
@@ -99,8 +114,7 @@ internal class CastHotspot(private val context: Context) {
         val gateway = link?.routes
             ?.mapNotNull { route -> (route.gateway as? Inet4Address)?.hostAddress }
             ?.firstOrNull { it != "0.0.0.0" }
-        val dhcp = dhcpServer()
-        return chromecastAddressFromLink(gateway ?: dhcp)
+        return chromecastAddressOnJoinedLink(gateway, previousNetworkDhcpServer = null)
     }
 
     fun bind(network: Network) {
@@ -116,6 +130,8 @@ internal class CastHotspot(private val context: Context) {
             }
         }
         callback = null
+        onJoinReady = null
+        onJoinFail = null
         if (bound != null) {
             connectivity.bindProcessToNetwork(null)
             bound = null
@@ -123,14 +139,16 @@ internal class CastHotspot(private val context: Context) {
     }
 
     fun join(ssid: String, onReady: (Network) -> Unit, onFail: () -> Unit) {
+        onJoinReady = onReady
+        onJoinFail = onFail
         if (Build.VERSION.SDK_INT >= 29) {
-            joinSpecifier(ssid, onReady, onFail)
+            joinSpecifier(ssid)
         } else {
-            joinLegacy(ssid, onReady, onFail)
+            joinLegacy(ssid)
         }
     }
 
-    private fun joinSpecifier(ssid: String, onReady: (Network) -> Unit, onFail: () -> Unit) {
+    private fun joinSpecifier(ssid: String) {
         releaseCallbackOnly()
         val specifier = WifiNetworkSpecifier.Builder()
             .setSsid(ssid)
@@ -143,23 +161,23 @@ internal class CastHotspot(private val context: Context) {
         val next = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 bind(network)
-                onReady(network)
+                onJoinReady?.invoke(network)
             }
 
             override fun onUnavailable() {
-                onFail()
+                onJoinFail?.invoke()
             }
         }
         callback = next
         try {
             connectivity.requestNetwork(request, next)
         } catch (_: Exception) {
-            onFail()
+            onJoinFail?.invoke()
         }
     }
 
     @Suppress("DEPRECATION")
-    private fun joinLegacy(ssid: String, onReady: (Network) -> Unit, onFail: () -> Unit) {
+    private fun joinLegacy(ssid: String) {
         try {
             val quoted = "\"$ssid\""
             val existing = wifi.configuredNetworks?.firstOrNull { it.SSID == quoted }
@@ -170,7 +188,7 @@ internal class CastHotspot(private val context: Context) {
                 },
             )
             if (id < 0) {
-                onFail()
+                onJoinFail?.invoke()
                 return
             }
             wifi.disconnect()
@@ -178,13 +196,13 @@ internal class CastHotspot(private val context: Context) {
             wifi.reconnect()
             val network = waitForHotspot()
             if (network == null) {
-                onFail()
+                onJoinFail?.invoke()
                 return
             }
             bind(network)
-            onReady(network)
+            onJoinReady?.invoke(network)
         } catch (_: Exception) {
-            onFail()
+            onJoinFail?.invoke()
         }
     }
 
@@ -209,16 +227,19 @@ internal class CastHotspot(private val context: Context) {
         }
         callback = null
     }
+}
 
-    @Suppress("DEPRECATION")
-    private fun dhcpServer(): String? {
-        return try {
-            val server = wifi.dhcpInfo?.serverAddress ?: return null
-            if (server == 0) return null
-            ipv4FromLittleEndian(server)
-        } catch (_: Exception) {
-            null
-        }
+internal object CastHotspotSession {
+    private var held: CastHotspot? = null
+
+    fun obtain(context: Context): CastHotspot {
+        held?.let { return it }
+        return CastHotspot(context.applicationContext).also { held = it }
+    }
+
+    fun release() {
+        held?.release()
+        held = null
     }
 }
 
@@ -229,6 +250,3 @@ internal fun linkLooksLikeHotspot(link: LinkProperties): Boolean {
     }
 }
 
-internal fun ipv4FromLittleEndian(value: Int): String {
-    return "${value and 0xff}.${value shr 8 and 0xff}.${value shr 16 and 0xff}.${value shr 24 and 0xff}"
-}

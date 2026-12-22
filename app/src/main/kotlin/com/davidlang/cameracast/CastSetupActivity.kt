@@ -25,6 +25,7 @@ class CastSetupActivity : AppCompatActivity() {
     private var host: String? = null
     private var hotspotPath = false
     private var waitingForManualHotspot = false
+    private var setupGeneration = 0
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
@@ -40,7 +41,7 @@ class CastSetupActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_cast_setup)
         padForSystemBars(findViewById(R.id.app_bar), findViewById(R.id.content))
-        hotspot = CastHotspot(this)
+        hotspot = CastHotspotSession.obtain(this)
         discovery = CastDiscovery(this)
         findViewById<MaterialToolbar>(R.id.close).apply {
             title = S("Chromecast setup")
@@ -70,6 +71,7 @@ class CastSetupActivity : AppCompatActivity() {
             S("Open Wi-Fi settings, connect to the Chromecast setup network, and stay connected if Android says it has no internet. Then return here.")
         findViewById<TextView>(R.id.scanned_heading).text = S("Networks the Chromecast sees")
         findViewById<TextView>(R.id.saved_heading).text = S("Saved networks")
+        resumeHeldHotspot()
     }
 
     override fun onResume() {
@@ -86,12 +88,44 @@ class CastSetupActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         discovery.stop()
-        hotspot.release()
+        if (isChangingConfigurations) {
+            hotspot.clearJoinListeners()
+        } else {
+            CastHotspotSession.release()
+        }
         worker.shutdownNow()
         super.onDestroy()
     }
 
+    private fun resumeHeldHotspot() {
+        val held = hotspot.bound
+        if (held != null) {
+            hotspotPath = true
+            hotspot.bind(held)
+            reach(hotspot.addressOn(held), held, hotspotPath = true)
+            return
+        }
+        if (!hotspot.hasSpecifierRequest()) return
+        hotspotPath = true
+        status(S("Joining the Chromecast setup network."))
+        hotspot.listenForJoin(
+            onReady = { network ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    reach(hotspot.addressOn(network), network, hotspotPath = true)
+                }
+            },
+            onFail = {
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    showManualSteps()
+                }
+            },
+        )
+    }
+
     private fun beginHotspot() {
+        setupGeneration++
         discovery.stop()
         hotspotPath = true
         hideManualSteps()
@@ -115,10 +149,12 @@ class CastSetupActivity : AppCompatActivity() {
     }
 
     private fun startHotspotJoin() {
+        val scanGeneration = setupGeneration
         worker.execute {
             val ssids = hotspot.nearbySsids()
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                if (!hotspotScanStillCurrent(scanGeneration, setupGeneration)) return@runOnUiThread
                 val list = findViewById<LinearLayout>(R.id.ssid_list)
                 list.removeAllViews()
                 findViewById<LinearLayout>(R.id.lan_list).removeAllViews()
@@ -138,6 +174,7 @@ class CastSetupActivity : AppCompatActivity() {
     }
 
     private fun joinSsid(ssid: String) {
+        setupGeneration++
         status(S("Joining the Chromecast setup network."))
         findViewById<LinearLayout>(R.id.ssid_list).removeAllViews()
         val start = {
@@ -145,11 +182,15 @@ class CastSetupActivity : AppCompatActivity() {
                 ssid,
                 onReady = { network ->
                     runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
                         reach(hotspot.addressOn(network), network, hotspotPath = true)
                     }
                 },
                 onFail = {
-                    runOnUiThread { showManualSteps() }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        showManualSteps()
+                    }
                 },
             )
         }
@@ -161,6 +202,7 @@ class CastSetupActivity : AppCompatActivity() {
     }
 
     private fun beginLan() {
+        setupGeneration++
         hotspot.release()
         hotspotPath = false
         waitingForManualHotspot = false
@@ -193,6 +235,7 @@ class CastSetupActivity : AppCompatActivity() {
     }
 
     private fun reachTypedAddress() {
+        setupGeneration++
         val typed = findViewById<TextInputEditText>(R.id.address).text?.toString()?.trim().orEmpty()
         if (typed.isEmpty()) {
             status(S("Type the Chromecast address."))

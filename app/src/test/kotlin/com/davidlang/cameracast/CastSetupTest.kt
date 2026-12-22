@@ -1,6 +1,7 @@
 package com.davidlang.cameracast
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,6 +58,24 @@ class CastSetupTest {
                 ]
                 """.trimIndent(),
             ),
+        )
+    }
+
+    @Test
+    fun hotspotScanThatIsNoLongerCurrentDoesNotApply() {
+        assertTrue(hotspotScanStillCurrent(1, 1))
+        assertFalse(hotspotScanStillCurrent(1, 2))
+    }
+
+    @Test
+    fun joinedLinkWithoutGatewayIgnoresPreviousDhcpServer() {
+        assertEquals(
+            CAST_HOTSPOT_ADDRESS,
+            chromecastAddressOnJoinedLink(null, "192.168.1.1"),
+        )
+        assertEquals(
+            CAST_HOTSPOT_ADDRESS,
+            chromecastAddressOnJoinedLink("", "10.0.0.1"),
         )
     }
 }

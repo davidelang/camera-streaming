@@ -220,3 +220,10 @@
 - The hotspot scan waits for scan results before listing SSIDs, so the first join attempt can see the Chromecast setup network.
 - LAN discovery resolves one Cast advertisement at a time and continues after a failed resolve, so a second Chromecast is not dropped while another resolve is active.
 - After HTTPS 8443 has answered the setup endpoints, a later HTTPS error stays on 8443. HTTP 8008 is still used when 8443 is unreachable or those endpoints return 403.
+
+## 2026-12-21 - Chromecast setup keeps the LAN list, hotspot address, and join
+
+- A hotspot Wi-Fi scan updates the setup screen only while that join is still the current action, so a late scan after Find on this network leaves the LAN list in place and does not show the manual hotspot steps.
+- After a specifier join, the Chromecast address is the gateway of that joined link, or 192.168.255.249 when the link has no gateway yet. The previous network's Wi-Fi DHCP server is not used.
+- Recreating the setup screen, including on rotation, keeps the WifiNetworkSpecifier request, the hotspot join, and the process bind. The recreated screen uses that join. Closing the screen releases the join and the bind.
+- DESIGN F31 records that a recreated setup screen keeps the hotspot join and that the hotspot address is not taken from the previous network.
