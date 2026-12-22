@@ -1105,6 +1105,7 @@ class SessionService : LifecycleService() {
             camera = null
             previewUse = null
             usb.stopStream()
+            disarmUsbStall()
             phase = if (usbFrame != null && !cameraBlocked) Phase.Preview else Phase.Idle
             directEpoch += 1
             updateForegroundType()
@@ -2627,6 +2628,7 @@ class SessionService : LifecycleService() {
         if (usbId.isEmpty() || recording) return
         if (surface == null) {
             usb.stopStream()
+            disarmUsbStall()
             releaseFan()
             return
         }
@@ -2652,7 +2654,7 @@ class SessionService : LifecycleService() {
 
     private val usbStall = object : Runnable {
         override fun run() {
-            if (usbId.isEmpty() || phase == Phase.Finalizing) return
+            if (usbId.isEmpty() || phase == Phase.Finalizing || usbStreamStartedMs == 0L) return
             val now = SystemClock.elapsedRealtime()
             val decision = usbStallDecision(
                 nowMs = now,
@@ -2980,6 +2982,11 @@ class SessionService : LifecycleService() {
         handler.postDelayed(usbStall, 500)
     }
 
+    private fun disarmUsbStall() {
+        usbStreamStartedMs = 0L
+        handler.removeCallbacks(usbStall)
+    }
+
     private fun closeUsb(keepFan: Boolean) {
         usb.onPcm = null
         usb.onTemperature = null
@@ -2994,8 +3001,7 @@ class SessionService : LifecycleService() {
         usbRecoveries = 0
         usbWarmupMs = 0L
         usbMuxStarting = false
-        usbStreamStartedMs = 0L
-        handler.removeCallbacks(usbStall)
+        disarmUsbStall()
         if (!keepFan && !takeLive && !openingTake) releaseFan()
     }
 
@@ -3007,17 +3013,23 @@ class SessionService : LifecycleService() {
             armUsbStall()
             return
         }
+        val draw = fan
+        if (draw == null) {
+            Log.e(USB_LOG, "reopen no fan")
+            usb.close()
+            armUsbStall()
+            return
+        }
         val recording = takeLive || openingTake ||
             phase == Phase.Recording || phase == Phase.Paused
         if (recording) take?.beginReopen()
-        val draw = fan
         usb.close()
         val opened = try {
             usb.open(id)
         } catch (_: Exception) {
             false
         }
-        if (!opened || draw == null) {
+        if (!opened) {
             Log.e(USB_LOG, "reopen open failed")
             armUsbStall()
             return

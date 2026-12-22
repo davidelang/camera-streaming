@@ -42,6 +42,9 @@ class UsbCapture(private val context: Context) {
     private var layout: UsbAudioLayout? = null
     private var thread: Thread? = null
     @Volatile private var running = false
+    /** Bumped on stop so a decode still in flight cannot publish on the next open. */
+    @Volatile private var streamGeneration = 0
+    private val clockLock = Any()
     @Volatile var lastFrameMs: Long = 0L
     @Volatile var sawFrame: Boolean = false
     @Volatile var rawFrameMs: Long = 0L
@@ -174,10 +177,12 @@ class UsbCapture(private val context: Context) {
     fun holdbackMs(): Long = thermalWarmupMs(vendorId, productId)
 
     fun clearStallClocks() {
-        sawFrame = false
-        lastFrameMs = 0L
-        rawFrameMs = 0L
-        decodedFrameMs = 0L
+        synchronized(clockLock) {
+            sawFrame = false
+            lastFrameMs = 0L
+            rawFrameMs = 0L
+            decodedFrameMs = 0L
+        }
     }
 
     fun start(chosen: UsbMode, fan: FrameFan, thermal: Boolean = false): Boolean {
@@ -207,8 +212,9 @@ class UsbCapture(private val context: Context) {
             crossX = start.first
             crossY = start.second
         }
+        val generation = streamGeneration
         running = true
-        val worker = Thread({ pump(chosen, fan) }, "CameraCastUsb")
+        val worker = Thread({ pump(chosen, fan, generation) }, "CameraCastUsb")
         thread = worker
         worker.start()
         return true
@@ -216,12 +222,19 @@ class UsbCapture(private val context: Context) {
 
     fun stopStream() {
         running = false
+        synchronized(clockLock) {
+            streamGeneration += 1
+        }
         val worker = thread
         thread = null
         if (worker != null && Thread.currentThread() !== worker) {
-            try {
-                worker.join(500)
-            } catch (_: Exception) {
+            while (worker.isAlive) {
+                try {
+                    worker.join()
+                } catch (_: InterruptedException) {
+                    continue
+                }
+                break
             }
         }
         if (connection != null) {
@@ -261,24 +274,24 @@ class UsbCapture(private val context: Context) {
         connection = null
     }
 
-    private fun pump(chosen: UsbMode, fan: FrameFan) {
+    private fun pump(chosen: UsbMode, fan: FrameFan, generation: Int) {
         var video = ByteArray(256 * 1024)
         var audio = ByteArray(16 * 1024)
-        while (running) {
+        while (running && generation == streamGeneration) {
             val n = try {
                 UsbNative.takeFrame(video)
             } catch (_: Exception) {
                 0
             }
+            if (generation != streamGeneration) break
             if (n < 0) {
                 video = ByteArray(-n)
             } else if (n > 0) {
                 val now = SystemClock.elapsedRealtime()
-                lastFrameMs = now
-                rawFrameMs = now
-                sawFrame = true
-                if (thermalMode) deliverThermal(chosen, video, n, fan) else deliverPlain(chosen, video, n, fan)
+                if (!markRaw(generation, now)) break
+                if (thermalMode) deliverThermal(chosen, video, n, fan, generation) else deliverPlain(chosen, video, n, fan, generation)
             }
+            if (generation != streamGeneration) break
             val layout = this.layout
             if (layout != null) {
                 if (passPicture) {
@@ -311,34 +324,48 @@ class UsbCapture(private val context: Context) {
         }
     }
 
-    private fun deliverPlain(chosen: UsbMode, video: ByteArray, n: Int, fan: FrameFan) {
+    private fun deliverPlain(chosen: UsbMode, video: ByteArray, n: Int, fan: FrameFan, generation: Int) {
         val kind = try {
             UsbNative.frameKind()
         } catch (_: Exception) {
             USB_PIXEL_MJPEG
         }
         val bitmap = decodeUsbBitmap(chosen, kind, video, n)
-        if (bitmap == null) {
-            noteDecodeFail()
+        if (generation != streamGeneration) {
+            bitmap?.recycle()
             return
         }
-        noteDecoded()
+        if (bitmap == null) {
+            noteDecodeFail(generation)
+            return
+        }
+        if (!noteDecoded(generation)) {
+            bitmap.recycle()
+            return
+        }
         fan.drawBitmap(bitmap)
     }
 
-    private fun deliverThermal(chosen: UsbMode, video: ByteArray, n: Int, fan: FrameFan) {
+    private fun deliverThermal(chosen: UsbMode, video: ByteArray, n: Int, fan: FrameFan, generation: Int) {
         val samples = temperatures(video, n, chosen.width, chosen.height)
+        if (generation != streamGeneration) return
         if (samples == null) {
-            noteDecodeFail()
+            noteDecodeFail(generation)
             return
         }
-        noteDecoded()
+        if (!noteDecoded(generation)) return
         val blank = pictureHalfBlank(video, n, chosen.width, chosen.height)
         val keep = thermalGate?.keep(lastFrameMs, blank) ?: false
         if (!keep) return
+        if (generation != streamGeneration) return
         passPicture = true
         val image = composeThermal(samples, chosen.width, chosen.height / 2, crossX, crossY) ?: return
-        fan.drawBitmap(thermalBitmap(image))
+        val bitmap = thermalBitmap(image)
+        if (generation != streamGeneration) {
+            bitmap.recycle()
+            return
+        }
+        fan.drawBitmap(bitmap)
         onTemperature?.invoke(samples)
     }
 
@@ -360,17 +387,33 @@ class UsbCapture(private val context: Context) {
         pcmPending = if (offset == 0) combined else combined.copyOfRange(offset, combined.size)
     }
 
-    private fun noteDecoded() {
-        val now = lastFrameMs
-        if (now == 0L) return
-        decodedFrameMs = now
-        if (!loggedDecoded) {
-            loggedDecoded = true
-            Log.i(TAG, "decoded frame")
+    /** False when this decode belongs to a stream that has already stopped. */
+    private fun noteDecoded(generation: Int): Boolean {
+        synchronized(clockLock) {
+            if (generation != streamGeneration) return false
+            val now = lastFrameMs
+            if (now == 0L) return false
+            decodedFrameMs = now
+            if (!loggedDecoded) {
+                loggedDecoded = true
+                Log.i(TAG, "decoded frame")
+            }
+            return true
         }
     }
 
-    private fun noteDecodeFail() {
+    private fun markRaw(generation: Int, now: Long): Boolean {
+        synchronized(clockLock) {
+            if (generation != streamGeneration) return false
+            lastFrameMs = now
+            rawFrameMs = now
+            sawFrame = true
+            return true
+        }
+    }
+
+    private fun noteDecodeFail(generation: Int) {
+        if (generation != streamGeneration) return
         decodeFails += 1
         val now = SystemClock.elapsedRealtime()
         if (decodeFails == 1 || now - decodeFailLogMs >= 1_000L) {
