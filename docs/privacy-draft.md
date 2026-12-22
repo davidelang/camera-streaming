@@ -29,4 +29,4 @@ Camera Cast declares these Wi-Fi permissions for Chromecast setup:
 - CHANGE_WIFI_MULTICAST_STATE
 - NEARBY_WIFI_DEVICES, and that permission is not used for location
 
-On Android 12L and earlier, a Wi-Fi scan may use the location permission the app already has for optional GPS in the movie. That scan does not turn on location in the video.
+A Wi-Fi scan uses the fine location permission the app already has for optional GPS in the movie, including on Android 13 and later, because the scan APIs still require it. That scan does not turn on location in the video.

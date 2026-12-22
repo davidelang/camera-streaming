@@ -213,3 +213,10 @@
 - The same screen finds Chromecasts on the phone's current network by the Cast advertisement, and a typed address reaches one when discovery does not. The screen shows name, model, firmware, scanned networks, and saved networks.
 - One client tries HTTPS 8443 first and uses an HTTP 8008 socket to that Chromecast only when 8443 is unreachable or the setup endpoints return 403. The Chromecast certificate is accepted only on that setup connection.
 - INTERNET is declared for sideload and Play builds, with the Wi-Fi permissions the join and scan need. Help, the manual, DESIGN F31, and docs/privacy-draft.md describe the Settings entry, staying on the no-internet hotspot, and the permission text.
+
+## 2026-12-21 - Chromecast setup scan, discovery, and HTTPS fallback
+
+- Setup now asks for fine location on every Android version, and for nearby Wi-Fi devices on API 33 and later, because startScan and getScanResults still need fine location. A coarse-only grant no longer counts as enough to scan.
+- The hotspot scan waits for scan results before listing SSIDs, so the first join attempt can see the Chromecast setup network.
+- LAN discovery resolves one Cast advertisement at a time and continues after a failed resolve, so a second Chromecast is not dropped while another resolve is active.
+- After HTTPS 8443 has answered the setup endpoints, a later HTTPS error stays on 8443. HTTP 8008 is still used when 8443 is unreachable or those endpoints return 403.

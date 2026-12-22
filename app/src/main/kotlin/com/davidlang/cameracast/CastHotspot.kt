@@ -1,7 +1,10 @@
 package com.davidlang.cameracast
 
 import android.Manifest
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.LinkProperties
@@ -14,6 +17,8 @@ import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
 import androidx.core.content.ContextCompat
 import java.net.Inet4Address
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 internal class CastHotspot(private val context: Context) {
     private val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -22,33 +27,44 @@ internal class CastHotspot(private val context: Context) {
     var bound: Network? = null
         private set
 
-    fun scanPermission(): String {
-        return if (Build.VERSION.SDK_INT >= 33) {
-            Manifest.permission.NEARBY_WIFI_DEVICES
-        } else {
-            Manifest.permission.ACCESS_FINE_LOCATION
-        }
-    }
-
     fun hasScanPermission(): Boolean {
-        val needed = scanPermission()
-        if (ContextCompat.checkSelfPermission(context, needed) == PackageManager.PERMISSION_GRANTED) {
-            return true
+        if (ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
         }
-        if (Build.VERSION.SDK_INT < 33) {
+        if (Build.VERSION.SDK_INT >= 33) {
             return ContextCompat.checkSelfPermission(
                 context,
-                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.NEARBY_WIFI_DEVICES,
             ) == PackageManager.PERMISSION_GRANTED
         }
-        return false
+        return true
     }
 
     fun nearbySsids(): List<String> {
         if (!hasScanPermission()) return emptyList()
+        val app = context.applicationContext
+        val done = CountDownLatch(1)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                done.countDown()
+            }
+        }
         return try {
+            ContextCompat.registerReceiver(
+                app,
+                receiver,
+                IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
             @Suppress("DEPRECATION")
-            wifi.startScan()
+            val started = wifi.startScan()
+            if (started) {
+                done.await(8, TimeUnit.SECONDS)
+            }
             wifi.scanResults
                 .mapNotNull { result ->
                     val ssid = result.SSID?.trim().orEmpty()
@@ -57,6 +73,14 @@ internal class CastHotspot(private val context: Context) {
                 .distinct()
         } catch (_: SecurityException) {
             emptyList()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            emptyList()
+        } finally {
+            try {
+                app.unregisterReceiver(receiver)
+            } catch (_: Exception) {
+            }
         }
     }
 

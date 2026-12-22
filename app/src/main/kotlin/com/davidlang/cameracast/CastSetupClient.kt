@@ -42,14 +42,7 @@ internal class CastSetupClient(
         val probe = probeHttps()
         port = chooseCastSetupPort(probe)
         cleartext = port == CAST_SETUP_HTTP_PORT
-        return try {
-            readSnapshot()
-        } catch (error: Exception) {
-            if (cleartext) throw error
-            port = CAST_SETUP_HTTP_PORT
-            cleartext = true
-            readSnapshot()
-        }
+        return readSnapshot()
     }
 
     private fun readSnapshot(): CastSetupSnapshot {

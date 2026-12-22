@@ -102,9 +102,10 @@ class CastSetupActivity : AppCompatActivity() {
             return
         }
         val needed = ArrayList<String>()
-        needed.add(hotspot.scanPermission())
-        if (hotspot.scanPermission() == Manifest.permission.ACCESS_FINE_LOCATION) {
-            needed.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        needed.add(Manifest.permission.ACCESS_FINE_LOCATION)
+        needed.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (Build.VERSION.SDK_INT >= 33) {
+            needed.add(Manifest.permission.NEARBY_WIFI_DEVICES)
         }
         if (!hotspot.hasScanPermission()) {
             permissionLauncher.launch(needed.toTypedArray())
@@ -114,20 +115,25 @@ class CastSetupActivity : AppCompatActivity() {
     }
 
     private fun startHotspotJoin() {
-        val ssids = hotspot.nearbySsids()
-        val list = findViewById<LinearLayout>(R.id.ssid_list)
-        list.removeAllViews()
-        findViewById<LinearLayout>(R.id.lan_list).removeAllViews()
-        if (ssids.isEmpty()) {
-            showManualSteps()
-            return
-        }
-        status(S("Pick the Chromecast setup network."))
-        for (ssid in ssids) {
-            val button = MaterialButton(this)
-            button.text = ssid
-            button.setOnClickListener { joinSsid(ssid) }
-            list.addView(button)
+        worker.execute {
+            val ssids = hotspot.nearbySsids()
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val list = findViewById<LinearLayout>(R.id.ssid_list)
+                list.removeAllViews()
+                findViewById<LinearLayout>(R.id.lan_list).removeAllViews()
+                if (ssids.isEmpty()) {
+                    showManualSteps()
+                    return@runOnUiThread
+                }
+                status(S("Pick the Chromecast setup network."))
+                for (ssid in ssids) {
+                    val button = MaterialButton(this)
+                    button.text = ssid
+                    button.setOnClickListener { joinSsid(ssid) }
+                    list.addView(button)
+                }
+            }
         }
     }
 
