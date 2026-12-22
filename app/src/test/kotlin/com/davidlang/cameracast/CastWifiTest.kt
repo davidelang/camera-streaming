@@ -162,6 +162,41 @@ class CastWifiTest {
         )
     }
 
+    @Test
+    fun mixedLanSearchConfirmsOnlyTheDeviceBeingSetUp() {
+        val setupName = "Living Room"
+        val setupAddress = "192.168.1.20"
+        val other = CastLanDevice("Kitchen", "Chromecast", setupAddress)
+        val ours = CastLanDevice(setupName, "Chromecast", "192.168.1.40")
+        val found = listOf(other, ours)
+        val confirmed = ArrayList<CastLanDevice>()
+        for (device in found) {
+            if (!lanDeviceMatchesSetup(device.name, device.address, setupName, setupAddress)) continue
+            val state = if (device.address == ours.address) {
+                CastJoinState(setupName, true, "DDJP5", device.address, 0, "")
+            } else {
+                CastJoinState(other.name, true, "DDJP5", device.address, 0, "")
+            }
+            if (lanJoinConfirmed(state, "DDJP5", setupName, device.address, setupAddress)) {
+                confirmed.add(device)
+            }
+        }
+        assertEquals(2, found.size)
+        assertEquals(setupAddress, found[0].address)
+        assertEquals(1, confirmed.size)
+        assertEquals(ours.address, confirmed[0].address)
+        assertEquals(setupName, confirmed[0].name)
+        assertFalse(
+            lanJoinConfirmed(
+                CastJoinState(other.name, true, "DDJP5", other.address, 0, ""),
+                "DDJP5",
+                expectedName = setupName,
+                reachedAddress = other.address,
+                expectedAddress = setupAddress,
+            ),
+        )
+    }
+
     private fun rsaPair() = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
 
     private fun pkcs1Der(modulus: BigInteger, exponent: BigInteger): ByteArray {

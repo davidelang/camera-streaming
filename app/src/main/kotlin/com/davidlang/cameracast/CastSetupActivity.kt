@@ -712,7 +712,7 @@ class CastSetupActivity : AppCompatActivity() {
         if (!searchLanAnyway && phoneSsid != target && phoneSsid != "<unknown ssid>") {
             return null
         }
-        val found = waitForLanDevice(setupName, setupAddress)
+        val found = waitForLanDevice()
         for (device in found) {
             if (!lanDeviceMatchesSetup(device.name, device.address, setupName, setupAddress)) continue
             val state = CastSetupClient(device.address, null).readJoinState()
@@ -740,7 +740,7 @@ class CastSetupActivity : AppCompatActivity() {
                 return null
             }
         }
-        val found = waitForLanDevice(deviceName, address)
+        val found = waitForLanDevice()
         for (device in found) {
             if (!lanDeviceMatchesSetup(device.name, device.address, deviceName, address)) continue
             val reached = loadIfJoined(device.address, target, deviceName)
@@ -763,7 +763,7 @@ class CastSetupActivity : AppCompatActivity() {
         }
     }
 
-    private fun waitForLanDevice(name: String, address: String): List<CastLanDevice> {
+    private fun waitForLanDevice(): List<CastLanDevice> {
         val found = ArrayList<CastLanDevice>()
         val done = Object()
         discovery.start { devices ->
@@ -774,20 +774,39 @@ class CastSetupActivity : AppCompatActivity() {
             }
         }
         val deadline = System.currentTimeMillis() + 12_000L
+        val result: List<CastLanDevice>
+        var interrupted = false
         synchronized(done) {
             while (System.currentTimeMillis() < deadline) {
-                if (found.any { lanDeviceMatchesSetup(it.name, it.address, name, address) }) break
                 val left = deadline - System.currentTimeMillis()
                 if (left <= 0) break
                 try {
                     done.wait(left)
                 } catch (_: InterruptedException) {
+                    interrupted = true
                     break
                 }
             }
         }
+        if (!interrupted) {
+            discovery.stopListening()
+            synchronized(done) {
+                while (discovery.resolvePending()) {
+                    try {
+                        done.wait(200L)
+                    } catch (_: InterruptedException) {
+                        break
+                    }
+                }
+                result = found.toList()
+            }
+        } else {
+            synchronized(done) {
+                result = found.toList()
+            }
+        }
         discovery.stop()
-        return found.toList()
+        return result
     }
 
     private fun ensureScanPermissionToWatch(): Boolean {

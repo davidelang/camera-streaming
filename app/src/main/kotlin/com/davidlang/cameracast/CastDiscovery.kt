@@ -51,7 +51,7 @@ internal class CastDiscovery(context: Context) {
         }
     }
 
-    fun stop() {
+    fun stopListening() {
         listener?.let {
             try {
                 nsd.stopServiceDiscovery(it)
@@ -59,6 +59,10 @@ internal class CastDiscovery(context: Context) {
             }
         }
         listener = null
+    }
+
+    fun stop() {
+        stopListening()
         onUpdate = null
         discoveryGeneration++
         synchronized(resolveLock) {
@@ -70,6 +74,12 @@ internal class CastDiscovery(context: Context) {
                 lock.release()
             } catch (_: Exception) {
             }
+        }
+    }
+
+    fun resolvePending(): Boolean {
+        synchronized(resolveLock) {
+            return resolveActive || pendingResolves.isNotEmpty()
         }
     }
 

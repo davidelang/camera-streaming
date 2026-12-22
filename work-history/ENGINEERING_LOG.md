@@ -259,3 +259,9 @@
 
 - After a rename rejoin shows the manual steps and keeps looking, returning on that hotspot now stops the worker loop, so the queued Chromecast read can run.
 - If that keep-looking later finds the renamed setup SSID and the join succeeds, the manual steps are hidden and waitingForManualHotspot is cleared.
+
+## 2026-12-22 - Chromecast confirmation search keeps every device that resolves
+
+- A LAN confirmation search now runs until its deadline and keeps every Chromecast that resolves, including when another device is already at the old address.
+- Discovery stops listening at that deadline and waits for resolves from that search to finish before dropping the queue, so the Chromecast being set up can still be found.
+- Confirmation still accepts only the device being set up. DESIGN F32 records that search and that confirmation rule.
