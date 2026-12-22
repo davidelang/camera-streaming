@@ -137,6 +137,9 @@ class SessionService : LifecycleService() {
     private val usb = UsbCapture(this)
     private var usbListed: List<UsbCameraChoice> = emptyList()
     private var usbStreamStartedMs = 0L
+    private var usbRecoveries = 0
+    private var usbWarmupMs = 0L
+    private var usbMuxStarting = false
     private var takeLive = false
     private var openingTake = false
     private var partEnd: TakeEnd? = null
@@ -2649,17 +2652,42 @@ class SessionService : LifecycleService() {
 
     private val usbStall = object : Runnable {
         override fun run() {
-            if (usbId.isEmpty()) return
+            if (usbId.isEmpty() || phase == Phase.Finalizing) return
             val now = SystemClock.elapsedRealtime()
-            if (usb.sawFrame && now - usb.lastFrameMs > 2_000L) {
-                leaveUsbToBack(removed = true)
+            val decision = usbStallDecision(
+                nowMs = now,
+                streamStartedMs = usbStreamStartedMs,
+                warmupMs = usbWarmupMs,
+                rawFrameMs = usb.rawFrameMs,
+                decodedFrameMs = usb.decodedFrameMs,
+            )
+            if (decision == UsbStallDecision.None) {
+                if (usb.decodedFrameMs != 0L && usbRecoveries != 0) {
+                    take?.endReopen()
+                    usbRecoveries = 0
+                }
+                handler.postDelayed(this, 500)
                 return
             }
-            if (!usb.sawFrame && usbStreamStartedMs != 0L && now - usbStreamStartedMs > 4_000L) {
-                leaveUsbToBack(removed = true)
-                return
+            val connected = try {
+                listedUsbCameras(this@SessionService).any { it.id == usbId }
+            } catch (_: Exception) {
+                true
             }
-            handler.postDelayed(this, 500)
+            Log.i(USB_LOG, "timeout $usbId $decision")
+            when (usbRecoveryStep(decision, connected, usbRecoveries)) {
+                UsbRecovery.Stay -> handler.postDelayed(this, 500)
+                UsbRecovery.Reopen -> {
+                    usbRecoveries += 1
+                    Log.i(USB_LOG, "reopen $usbRecoveries $decision")
+                    reopenSameUsb()
+                }
+                UsbRecovery.Leave -> {
+                    val kind = usbLeaveKind(connected)
+                    Log.i(USB_LOG, "fallback $kind")
+                    leaveUsbToBack(removed = kind == UsbLeaveKind.Removed, pictureStopped = kind == UsbLeaveKind.PictureStopped)
+                }
+            }
         }
     }
 
@@ -2677,6 +2705,7 @@ class SessionService : LifecycleService() {
         val changed = listed != usbListed
         usbListed = listed
         if (gone) {
+            Log.i(USB_LOG, "fallback device gone")
             leaveUsbToBack(removed = true)
             return
         }
@@ -2710,6 +2739,8 @@ class SessionService : LifecycleService() {
         usbId = id
         usbMode = mode
         usbThermal = thermal
+        usbRecoveries = 0
+        usbWarmupMs = if (thermal) usb.holdbackMs() else 0L
         if (thermal) {
             thermalWidth = mode.width
             thermalHeight = mode.height / 2
@@ -2806,7 +2837,9 @@ class SessionService : LifecycleService() {
         }
         usb.onTemperature = { samples -> take?.offerTemperature(samples) }
         if (!usb.start(mode, draw, usbThermal)) {
-            if (takeLive || openingTake) leaveUsbToBack(removed = false) else failOpen()
+            Log.e(USB_LOG, "stream start failed")
+            if (takeLive || openingTake) take?.beginReopen()
+            armUsbStall()
             return
         }
         armUsbStall()
@@ -2815,9 +2848,16 @@ class SessionService : LifecycleService() {
             publish()
             return
         }
+        startUsbMux(size)
+    }
+
+    private fun startUsbMux(size: FrameSize) {
+        if (usbMuxStarting || take != null || !openingTake) return
+        usbMuxStarting = true
         io.execute {
             val started = startMuxUsb(size)
             mainExecutor().execute {
+                usbMuxStarting = false
                 if (phase == Phase.Finalizing || !openingTake) {
                     val orphan = take
                     take = null
@@ -2924,8 +2964,8 @@ class SessionService : LifecycleService() {
         usb.onPcm = null
         usb.onTemperature = null
         if (!usb.start(mode, draw, usbThermal)) {
-            message = S("The camera could not be opened.")
-            publish()
+            Log.e(USB_LOG, "stream start failed")
+            armUsbStall()
             return
         }
         armUsbStall()
@@ -2951,17 +2991,94 @@ class SessionService : LifecycleService() {
         usbThermal = false
         thermalWidth = 0
         thermalHeight = 0
+        usbRecoveries = 0
+        usbWarmupMs = 0L
+        usbMuxStarting = false
+        usbStreamStartedMs = 0L
         handler.removeCallbacks(usbStall)
         if (!keepFan && !takeLive && !openingTake) releaseFan()
     }
 
-    private fun leaveUsbToBack(removed: Boolean) {
+    private fun reopenSameUsb() {
+        val id = usbId
+        val mode = usbMode
+        val size = usbFrame
+        if (id.isEmpty() || mode == null) {
+            armUsbStall()
+            return
+        }
+        val recording = takeLive || openingTake ||
+            phase == Phase.Recording || phase == Phase.Paused
+        if (recording) take?.beginReopen()
+        val draw = fan
+        usb.close()
+        val opened = try {
+            usb.open(id)
+        } catch (_: Exception) {
+            false
+        }
+        if (!opened || draw == null) {
+            Log.e(USB_LOG, "reopen open failed")
+            armUsbStall()
+            return
+        }
+        val modes = usb.modes()
+        val still = modes.firstOrNull { it == mode } ?: usbOpenMode(modes, SettingsStore(this).qualityCap)
+        if (still == null) {
+            Log.e(USB_LOG, "reopen modes failed")
+            armUsbStall()
+            return
+        }
+        val thermal = isThermalModes(modes)
+        val nextSize = if (thermal) thermalOutputSize(still.width, still.height) else FrameSize(still.width, still.height)
+        usbMode = still
+        usbThermal = thermal
+        usbWarmupMs = if (thermal) usb.holdbackMs() else 0L
+        usbFrame = nextSize
+        if (thermal) {
+            thermalWidth = still.width
+            thermalHeight = still.height / 2
+        } else {
+            thermalWidth = 0
+            thermalHeight = 0
+        }
+        if (recording && size != null && !sameRecordingSize(size, nextSize)) {
+            partEnd = TakeEnd.Switch
+            take?.rollForSize(specForUsb(nextSize))
+            takeSize = nextSize
+        }
+        usb.setZoomRatio(zoomRatio)
+        usb.onPcm = if (recording) {
+            { frame ->
+                take?.offerExternalPcm(frame)
+                val layout = usb.audioLayout()
+                if (layout != null) take?.offerExtraUsb(frame, layout.channels, layout.sampleRate)
+            }
+        } else {
+            null
+        }
+        usb.onTemperature = if (recording) {
+            { samples -> take?.offerTemperature(samples) }
+        } else {
+            null
+        }
+        if (!usb.start(still, draw, thermal)) {
+            Log.e(USB_LOG, "reopen stream failed")
+            armUsbStall()
+            return
+        }
+        armUsbStall()
+        if (openingTake && take == null) startUsbMux(nextSize)
+    }
+
+    private fun leaveUsbToBack(removed: Boolean, pictureStopped: Boolean = false) {
         if (usbId.isEmpty()) return
         take?.endExtraUsb()
         val recording = takeLive || openingTake ||
             phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing
         closeUsb(keepFan = recording)
         if (removed) message = S("The camera was removed.")
+        else if (pictureStopped) message = S("The USB camera is still connected and the picture stopped.")
         val back = defaultBack()
         if (back == null) {
             if (!recording) phase = Phase.Idle
@@ -2995,6 +3112,7 @@ class SessionService : LifecycleService() {
 
     companion object {
         private const val TAG = "CameraCast"
+        private const val USB_LOG = "CameraCastUsb"
         const val ACTION_PAUSE = "com.davidlang.cameracast.PAUSE"
         const val ACTION_RESUME = "com.davidlang.cameracast.RESUME"
         const val ACTION_STOP = "com.davidlang.cameracast.STOP"

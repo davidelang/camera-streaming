@@ -194,3 +194,9 @@
 
 - The movie still has one audio track. With no explicit choice it is the built-in microphone, or the open USB camera's audio. An explicit choice overrides that, and a source that cannot be opened falls back to the built-in microphone.
 - Multi-mic stays off by default. On, each other chosen source is its own 48 kHz mono 16-bit WAV named with the take, referenced on its own timeline audio track, with silence written for a pause.
+
+## 2026-12-21 - USB audio driver release and decoded-frame recovery
+
+- USB audio now releases a kernel driver on that interface before claiming it, and attaches the driver again when audio stops, the open fails, or the device is unplugged. A failed detach skips the claim and keeps today's microphone fallback.
+- The USB path logs under CameraCastUsb: open and close, modes, audio detach and claim, stream start and stop, the first raw frame, the first decoded frame, a decode-failure count, and each timeout, reopen, and fallback.
+- A stall is decoded frames stopping. A raw frame that does not decode does not count, and a thermal frame held back still does. The thermal start window begins when the warm-up hold-back ends. Two reopens of a still-connected camera come before the back camera. The removed status is only for an unplug; a camera that is still connected says the picture stopped. A same-size reopen during a recording stays in the same part.

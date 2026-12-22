@@ -9,6 +9,7 @@
 #include <libuvc/libuvc.h>
 
 #define LOG_TAG "CameraCastUsb"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 #define PIXEL_MJPEG 1
@@ -34,6 +35,7 @@ static unsigned char *frame_data = NULL;
 static int frame_len = 0;
 static int frame_kind = 0;
 static int frame_ready = 0;
+static int logged_raw = 0;
 
 static int zoom_min = 0;
 static int zoom_max = 0;
@@ -41,6 +43,7 @@ static int zoom_max = 0;
 static libusb_device_handle *audio_handle = NULL;
 static int audio_iface = -1;
 static int audio_claimed = 0;
+static int audio_detached = 0;
 static int audio_stop = 0;
 static int audio_channels = 0;
 static int audio_rate = 0;
@@ -158,6 +161,10 @@ static void on_frame(uvc_frame_t *frame, void *unused) {
     frame_len = (int)frame->data_bytes;
     frame_kind = kind;
     frame_ready = 1;
+    if (!logged_raw) {
+        logged_raw = 1;
+        LOGI("raw frame %d", frame_len);
+    }
     pthread_mutex_unlock(&frame_lock);
 }
 
@@ -261,6 +268,7 @@ static void wait_audio_idle(void) {
 
 static void stop_audio(void) {
     int i;
+    int rc;
     pthread_mutex_lock(&audio_lock);
     audio_stop = 1;
     pthread_mutex_unlock(&audio_lock);
@@ -277,9 +285,17 @@ static void stop_audio(void) {
     }
     pthread_mutex_unlock(&audio_lock);
     if (audio_claimed && audio_handle != NULL && audio_iface >= 0) {
-        libusb_release_interface(audio_handle, audio_iface);
+        rc = libusb_release_interface(audio_handle, audio_iface);
+        if (rc != 0) LOGE("audio release %d", rc);
+        else LOGI("audio release");
     }
     audio_claimed = 0;
+    if (audio_detached && audio_handle != NULL && audio_iface >= 0) {
+        rc = libusb_attach_kernel_driver(audio_handle, audio_iface);
+        if (rc != 0) LOGE("audio attach %d", rc);
+        else LOGI("audio attach");
+    }
+    audio_detached = 0;
     audio_iface = -1;
     audio_handle = NULL;
     audio_channels = 0;
@@ -315,11 +331,21 @@ static int start_audio(void) {
     int interval = 1000;
     int i;
     int a;
-    if (uvc_dev == NULL) return 0;
-    handle = uvc_get_libusb_handle(uvc_dev);
-    if (handle == NULL) return 0;
-    if (libusb_get_active_config_descriptor(libusb_get_device(handle), &config) != 0 || config == NULL) {
+    if (uvc_dev == NULL) {
+        LOGE("audio fail no device");
         return 0;
+    }
+    handle = uvc_get_libusb_handle(uvc_dev);
+    if (handle == NULL) {
+        LOGE("audio fail no handle");
+        return 0;
+    }
+    {
+        int cfg = libusb_get_active_config_descriptor(libusb_get_device(handle), &config);
+        if (cfg != 0 || config == NULL) {
+            LOGE("audio config %d", cfg);
+            return 0;
+        }
     }
     for (i = 0; i < config->bNumInterfaces; i++) {
         const struct libusb_interface *iface = &config->interface[i];
@@ -370,18 +396,49 @@ static int start_audio(void) {
         }
     }
     libusb_free_config_descriptor(config);
-    if (iface_n < 0 || pkt < 1) return 0;
-    if (libusb_claim_interface(handle, iface_n) != 0) return 0;
-    if (libusb_set_interface_alt_setting(handle, iface_n, alt_n) != 0) {
-        libusb_release_interface(handle, iface_n);
+    if (iface_n < 0 || pkt < 1) {
+        LOGI("audio fail no interface");
         return 0;
     }
     {
+        int det = libusb_detach_kernel_driver(handle, iface_n);
+        if (det == 0) {
+            audio_detached = 1;
+            LOGI("audio detach");
+        } else if (det == LIBUSB_ERROR_NOT_FOUND || det == LIBUSB_ERROR_NOT_SUPPORTED) {
+            LOGI("audio detach %d", det);
+        } else {
+            LOGE("audio detach %d", det);
+            return 0;
+        }
+    }
+    audio_handle = handle;
+    audio_iface = iface_n;
+    {
+        int claim = libusb_claim_interface(handle, iface_n);
+        if (claim != 0) {
+            LOGE("audio claim %d", claim);
+            stop_audio();
+            return 0;
+        }
+    }
+    audio_claimed = 1;
+    LOGI("audio claim");
+    {
+        int alt = libusb_set_interface_alt_setting(handle, iface_n, alt_n);
+        if (alt != 0) {
+            LOGE("audio alt %d", alt);
+            stop_audio();
+            return 0;
+        }
+    }
+    {
         unsigned char freq[3];
+        int freq_rc;
         freq[0] = (unsigned char)(rate & 0xff);
         freq[1] = (unsigned char)((rate >> 8) & 0xff);
         freq[2] = (unsigned char)((rate >> 16) & 0xff);
-        libusb_control_transfer(
+        freq_rc = libusb_control_transfer(
             handle,
             LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_CLASS | LIBUSB_RECIPIENT_ENDPOINT,
             0x01,
@@ -390,6 +447,7 @@ static int start_audio(void) {
             freq,
             3,
             100);
+        if (freq_rc < 0) LOGE("audio freq %d", freq_rc);
     }
     audio_handle = handle;
     audio_iface = iface_n;
@@ -417,10 +475,14 @@ static int start_audio(void) {
         libusb_set_iso_packet_lengths(xfer, (unsigned int)pkt);
         audio_xfers[i] = xfer;
         audio_pending++;
-        if (libusb_submit_transfer(xfer) != 0) {
-            audio_pending--;
-            stop_audio();
-            return 0;
+        {
+            int sub = libusb_submit_transfer(xfer);
+            if (sub != 0) {
+                LOGE("audio submit %d", sub);
+                audio_pending--;
+                stop_audio();
+                return 0;
+            }
         }
     }
     {
@@ -438,17 +500,22 @@ static int start_audio(void) {
         pthread_mutex_unlock(&audio_lock);
     }
     if (!audio_ready) {
+        LOGE("audio fail no packet");
         stop_audio();
         return 0;
     }
+    LOGI("audio open %d %d", channels, rate);
     return 1;
 }
 
 static void stop_video(void) {
     if (streaming && uvc_dev != NULL) {
-        uvc_stop_streaming(uvc_dev);
+        uvc_error_t result = uvc_stop_streaming(uvc_dev);
+        if (result != UVC_SUCCESS) LOGE("stream stop %d", (int)result);
+        else LOGI("stream stop");
     }
     streaming = 0;
+    logged_raw = 0;
     pthread_mutex_lock(&frame_lock);
     frame_ready = 0;
     frame_len = 0;
@@ -456,6 +523,7 @@ static void stop_video(void) {
 }
 
 static void close_device(void) {
+    int was = uvc_dev != NULL || uvc_ctx != NULL;
     stop_video();
     stop_audio();
     if (uvc_dev != NULL) {
@@ -469,6 +537,7 @@ static void close_device(void) {
     mode_count = 0;
     zoom_min = 0;
     zoom_max = 0;
+    if (was) LOGI("close");
 }
 
 JNIEXPORT jboolean JNICALL
@@ -480,6 +549,7 @@ Java_com_davidlang_cameracast_UsbNative_open(JNIEnv *env, jclass clazz, jint fd)
     close_device();
     libusb_set_option(NULL, LIBUSB_OPTION_NO_DEVICE_DISCOVERY);
     if (uvc_init(&uvc_ctx, NULL) != UVC_SUCCESS) {
+        LOGE("uvc_init");
         uvc_ctx = NULL;
         pthread_mutex_unlock(&state_lock);
         return JNI_FALSE;
@@ -494,10 +564,13 @@ Java_com_davidlang_cameracast_UsbNative_open(JNIEnv *env, jclass clazz, jint fd)
     collect_modes();
     read_zoom();
     if (mode_count <= 0) {
+        LOGE("modes 0");
         close_device();
         pthread_mutex_unlock(&state_lock);
         return JNI_FALSE;
     }
+    LOGI("open");
+    LOGI("modes %d", mode_count);
     pthread_mutex_unlock(&state_lock);
     return JNI_TRUE;
 }
@@ -531,11 +604,15 @@ Java_com_davidlang_cameracast_UsbNative_start(JNIEnv *env, jclass clazz, jint pi
     format = pixel == PIXEL_YUYV ? UVC_FRAME_FORMAT_YUYV : UVC_FRAME_FORMAT_MJPEG;
     result = uvc_get_stream_ctrl_format_size(uvc_dev, &ctrl, format, (int)width, (int)height, (int)fps);
     if (result != UVC_SUCCESS) {
+        LOGE("stream ctrl %d", (int)result);
         pthread_mutex_unlock(&state_lock);
         return JNI_FALSE;
     }
+    logged_raw = 0;
     result = uvc_start_streaming(uvc_dev, &ctrl, on_frame, NULL, 0);
     streaming = result == UVC_SUCCESS;
+    if (streaming) LOGI("stream start %d %dx%d %d", (int)pixel, (int)width, (int)height, (int)fps);
+    else LOGE("stream start %d", (int)result);
     pthread_mutex_unlock(&state_lock);
     return streaming ? JNI_TRUE : JNI_FALSE;
 }

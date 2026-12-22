@@ -4,6 +4,7 @@ import android.content.Context
 import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbManager
 import android.os.SystemClock
+import android.util.Log
 import kotlin.math.roundToInt
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -43,6 +44,8 @@ class UsbCapture(private val context: Context) {
     @Volatile private var running = false
     @Volatile var lastFrameMs: Long = 0L
     @Volatile var sawFrame: Boolean = false
+    @Volatile var rawFrameMs: Long = 0L
+    @Volatile var decodedFrameMs: Long = 0L
     private var zoomMin = 0
     private var zoomMax = 0
     private var zoomValue = -1
@@ -52,6 +55,9 @@ class UsbCapture(private val context: Context) {
     private var thermalMode = false
     private var passPicture = true
     private var thermalGate: ThermalGate? = null
+    private var loggedDecoded = false
+    private var decodeFails = 0
+    private var decodeFailLogMs = 0L
     @Volatile private var crossX = 0
     @Volatile private var crossY = 0
     @Volatile var onPcm: ((ShortArray) -> Unit)? = null
@@ -60,6 +66,7 @@ class UsbCapture(private val context: Context) {
     fun open(id: String): Boolean {
         if (!UsbNative.available() || !isUsbCameraId(id)) return false
         close()
+        Log.i(TAG, "open $id")
         val manager = context.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return false
         val device = manager.deviceList.values.firstOrNull { it.deviceName == usbDeviceName(id) } ?: return false
         if (!manager.hasPermission(device)) return false
@@ -72,6 +79,7 @@ class UsbCapture(private val context: Context) {
             false
         }
         if (!ok) {
+            Log.e(TAG, "open failed $id")
             opened.close()
             return false
         }
@@ -98,11 +106,13 @@ class UsbCapture(private val context: Context) {
 
     fun modes(): List<UsbMode> {
         if (connection == null) return emptyList()
-        return try {
+        val list = try {
             usbModesFromNative(UsbNative.modes())
         } catch (_: Exception) {
             emptyList()
         }
+        Log.i(TAG, "modes ${list.size}")
+        return list
     }
 
     fun audioLayout(): UsbAudioLayout? = layout
@@ -160,8 +170,22 @@ class UsbCapture(private val context: Context) {
         crossY = y
     }
 
+    /** Warm-up hold-back for this device. Zero when it has none. */
+    fun holdbackMs(): Long = thermalWarmupMs(vendorId, productId)
+
+    fun clearStallClocks() {
+        sawFrame = false
+        lastFrameMs = 0L
+        rawFrameMs = 0L
+        decodedFrameMs = 0L
+    }
+
     fun start(chosen: UsbMode, fan: FrameFan, thermal: Boolean = false): Boolean {
         stopStream()
+        clearStallClocks()
+        loggedDecoded = false
+        decodeFails = 0
+        decodeFailLogMs = 0L
         if (connection == null) return false
         val pixel = if (chosen.pixel == UsbPixel.Yuyv) USB_PIXEL_YUYV else USB_PIXEL_MJPEG
         val started = try {
@@ -169,10 +193,11 @@ class UsbCapture(private val context: Context) {
         } catch (_: Exception) {
             false
         }
-        if (!started) return false
+        if (!started) {
+            Log.e(TAG, "stream start failed ${chosen.width}x${chosen.height}")
+            return false
+        }
         mode = chosen
-        sawFrame = false
-        lastFrameMs = 0L
         pcmPending = ShortArray(0)
         thermalMode = thermal
         passPicture = !thermal
@@ -209,6 +234,7 @@ class UsbCapture(private val context: Context) {
     }
 
     fun close() {
+        val was = connection != null || running
         stopStream()
         layout = null
         zoomMin = 0
@@ -220,6 +246,8 @@ class UsbCapture(private val context: Context) {
         thermalMode = false
         passPicture = true
         thermalGate = null
+        clearStallClocks()
+        if (was) Log.i(TAG, "close")
         if (UsbNative.available()) {
             try {
                 UsbNative.close()
@@ -245,7 +273,9 @@ class UsbCapture(private val context: Context) {
             if (n < 0) {
                 video = ByteArray(-n)
             } else if (n > 0) {
-                lastFrameMs = SystemClock.elapsedRealtime()
+                val now = SystemClock.elapsedRealtime()
+                lastFrameMs = now
+                rawFrameMs = now
                 sawFrame = true
                 if (thermalMode) deliverThermal(chosen, video, n, fan) else deliverPlain(chosen, video, n, fan)
             }
@@ -288,15 +318,25 @@ class UsbCapture(private val context: Context) {
             USB_PIXEL_MJPEG
         }
         val bitmap = decodeUsbBitmap(chosen, kind, video, n)
-        if (bitmap != null) fan.drawBitmap(bitmap)
+        if (bitmap == null) {
+            noteDecodeFail()
+            return
+        }
+        noteDecoded()
+        fan.drawBitmap(bitmap)
     }
 
     private fun deliverThermal(chosen: UsbMode, video: ByteArray, n: Int, fan: FrameFan) {
+        val samples = temperatures(video, n, chosen.width, chosen.height)
+        if (samples == null) {
+            noteDecodeFail()
+            return
+        }
+        noteDecoded()
         val blank = pictureHalfBlank(video, n, chosen.width, chosen.height)
         val keep = thermalGate?.keep(lastFrameMs, blank) ?: false
         if (!keep) return
         passPicture = true
-        val samples = temperatures(video, n, chosen.width, chosen.height) ?: return
         val image = composeThermal(samples, chosen.width, chosen.height / 2, crossX, crossY) ?: return
         fan.drawBitmap(thermalBitmap(image))
         onTemperature?.invoke(samples)
@@ -318,5 +358,28 @@ class UsbCapture(private val context: Context) {
             offset += frame
         }
         pcmPending = if (offset == 0) combined else combined.copyOfRange(offset, combined.size)
+    }
+
+    private fun noteDecoded() {
+        val now = lastFrameMs
+        if (now == 0L) return
+        decodedFrameMs = now
+        if (!loggedDecoded) {
+            loggedDecoded = true
+            Log.i(TAG, "decoded frame")
+        }
+    }
+
+    private fun noteDecodeFail() {
+        decodeFails += 1
+        val now = SystemClock.elapsedRealtime()
+        if (decodeFails == 1 || now - decodeFailLogMs >= 1_000L) {
+            decodeFailLogMs = now
+            Log.i(TAG, "decode fail $decodeFails")
+        }
+    }
+
+    companion object {
+        private const val TAG = "CameraCastUsb"
     }
 }
