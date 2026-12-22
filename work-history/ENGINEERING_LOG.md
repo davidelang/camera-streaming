@@ -200,3 +200,9 @@
 - USB audio now releases a kernel driver on that interface before claiming it, and attaches the driver again when audio stops, the open fails, or the device is unplugged. A failed detach skips the claim and keeps today's microphone fallback.
 - The USB path logs under CameraCastUsb: open and close, modes, audio detach and claim, stream start and stop, the first raw frame, the first decoded frame, a decode-failure count, and each timeout, reopen, and fallback.
 - A stall is decoded frames stopping. A raw frame that does not decode does not count, and a thermal frame held back still does. The thermal start window begins when the warm-up hold-back ends. Two reopens of a still-connected camera come before the back camera. The removed status is only for an unplug; a camera that is still connected says the picture stopped. A same-size reopen during a recording stays in the same part.
+
+## 2026-12-21 - USB stall watch stops with the stream
+
+- Stopping a USB take before it is live, failing to open, or detaching the preview drops the stall watch after the stream stops, so a stopped camera is not reopened and then sent to the back camera.
+- A reopen checks the fan before it opens the camera. With no fan it closes, so the audio driver is attached again, and the log does not call that a failed open.
+- The pump is joined until its current decode finishes. A decode from a stream that has already stopped cannot write the decoded-frame clock, end the black cover, or reset the two reopen tries.
