@@ -120,6 +120,13 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(PREVIEW_CAP, value).commit()
         }
 
+    /** Camera picture unless Settings asks for a copy of the phone. */
+    var pictureChoice: String
+        get() = canonicalPictureChoice(prefs.getString(PICTURE, defaultPictureChoice()))
+        set(value) {
+            prefs.edit().putString(PICTURE, canonicalPictureChoice(value)).commit()
+        }
+
     var previewFourByThree: Boolean
         get() = prefs.getBoolean(PREVIEW_4_3, false)
         set(value) {
@@ -352,6 +359,7 @@ class SettingsStore(context: Context) {
         const val VOLUME_BUMP = "volume_bump"
         const val BLANK = "blank_preview"
         const val PREVIEW_CAP = "cap_preview_to_display"
+        const val PICTURE = "picture_choice"
         const val PREVIEW_4_3 = "preview_4_3"
         const val CAP = "quality_cap"
         const val MANUAL = "manual_seen"

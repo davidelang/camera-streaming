@@ -20,6 +20,7 @@ class CameraPresentation(context: Context, display: Display) : Presentation(cont
     private var image: ImageView? = null
     private var blank: View? = null
     private var frame: Bitmap? = null
+    private var phoneCopy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +44,12 @@ class CameraPresentation(context: Context, display: Display) : Presentation(cont
         root.viewTreeObserver.addOnGlobalLayoutListener { placePicture() }
     }
 
+    fun setPhoneCopy(on: Boolean) {
+        if (phoneCopy == on) return
+        phoneCopy = on
+        placePicture()
+    }
+
     fun setFrame(bitmap: Bitmap) {
         val previous = frame
         frame = bitmap
@@ -51,7 +58,7 @@ class CameraPresentation(context: Context, display: Display) : Presentation(cont
         if (previous != null && previous != bitmap) previous.recycle()
     }
 
-    /** Top-right, the bitmap's own aspect, nothing clipped. No orange dot. */
+    /** Camera picture: top-right, the bitmap's own aspect, nothing clipped. Phone copy fills the display. */
     private fun placePicture() {
         val picture = image ?: return
         val bmp = frame ?: return
@@ -59,10 +66,21 @@ class CameraPresentation(context: Context, display: Display) : Presentation(cont
         val fullW = parent.width
         val fullH = parent.height
         if (fullW == 0 || fullH == 0 || bmp.width <= 0 || bmp.height <= 0) return
+        val lp = picture.layoutParams as FrameLayout.LayoutParams
+        if (phoneCopy) {
+            val gravity = Gravity.CENTER
+            if (lp.width != fullW || lp.height != fullH || lp.gravity != gravity) {
+                lp.width = fullW
+                lp.height = fullH
+                lp.gravity = gravity
+                lp.setMargins(0, 0, 0, 0)
+                picture.layoutParams = lp
+            }
+            return
+        }
         val rect = framedPicture(fullW, fullH, bmp.width.toFloat() / bmp.height.toFloat())
         val width = rect.width().coerceAtLeast(1)
         val height = rect.height().coerceAtLeast(1)
-        val lp = picture.layoutParams as FrameLayout.LayoutParams
         val gravity = Gravity.TOP or Gravity.RIGHT
         if (lp.width != width || lp.height != height || lp.gravity != gravity) {
             lp.width = width

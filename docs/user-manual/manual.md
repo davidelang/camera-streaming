@@ -64,7 +64,7 @@ Video codec defaults to H.264. HEVC and AV1 appear when the phone has a hardware
 
 Location in video is off. Turn it on and the phone asks to use location while Camera Cast is open. If you refuse, the setting turns off. A recent fix is stored in the movie file. It is not stored in the timeline. The location travels with the file when you share it.
 
-Record audio is on. The movie has one audio track. With no explicit choice, that track is the phone microphone, or the USB camera's own audio when that camera is selected and its audio opens. You can choose any microphone the phone lists, and the USB camera's audio when that camera is open. If the one you chose cannot be opened, the movie uses the phone microphone and the status says so. If you deny the microphone, Camera Cast still records the movie and warns you once. The track is then silent except for the chirp. The chirp file is unchanged. The chirp is not mixed into a USB track or any other microphone that is not the phone's built-in microphone.
+Record audio is on. The movie has one audio track. With no explicit choice, that track is the phone microphone, or the USB camera's own audio when that camera is selected and its audio opens. You can choose any microphone the phone lists, and the USB camera's audio when that camera is open. If the one you chose cannot be opened, the movie uses the phone microphone and the status says so. If you deny the microphone, Camera Cast still records the movie and warns you once. The track is then silent except for the chirp. The chirp file is unchanged. The chirp is not mixed into a USB track or any other microphone that is not the phone's built-in microphone. HDMI and a presentation play that same microphone. Record audio off silences the movie and the TV. Extra microphone files are not sent to the TV. The chirp stays on the phone speaker.
 
 Record other microphones is off, and it is separate from advanced cameras. Turn it on and each chosen microphone other than the movie's is saved as its own file, named with the take. Those files are not inside the movie. A pause writes silence into each of them for the blank span. One that cannot be opened is skipped, and the status names it. The movie keeps recording. A change applies to the next recording. With record audio off, those extra files are not written.
 
@@ -75,6 +75,8 @@ Raise the volume for the sync mark is on. When the music volume is below 70 perc
 Recording size starts at the highest size the active camera can record. You can choose a lower cap. The movie is not scaled to a TV.
 
 Blank the picture while paused is off. Match the preview to the TV is off. Turn that on to lower the preview resolution while a separate camera picture is showing. It does not change the picture’s shape, and it does not change the saved movie. With no separate camera picture, it does nothing to the preview.
+
+Picture on the other screen defaults to the camera picture. On a presentation, that shows the camera with no controls. Choose a copy of this phone to draw the phone screen on that presentation. A Cast or Miracast route that Android only offers as a mirror still copies the phone.
 
 The picture matches the frame being recorded. Settings does not switch that frame to 4:3.
 
@@ -92,16 +94,16 @@ Help is a list of tips. Tap a tip to read that one sentence. One button opens th
 
 ## On a TV
 
-Camera Cast can show the camera on another screen. The recording does not stop or pause when that screen is connected or removed. The chirp still plays from the phone speaker. It is not sent to the TV.
+Camera Cast can show the camera on another screen. The recording does not stop or pause when that screen is connected or removed. The chirp still plays from the phone speaker. It is not sent to the TV. HDMI and a presentation play the same microphone the movie uses. Record audio off makes that display silent.
 
-Plug in a cable. If Android gives that screen its own picture, the TV shows the live camera in the recorded frame’s shape, anchored top-right, with nothing clipped. That picture has no controls, no lens circles, no orange dot, and no white flash. The phone still shows the live camera. The phone picture does not shrink when the controls open. The TV picture is not cropped to fill the screen.
+Cast, on the overlay, opens one list of this phone, each Cast or Miracast receiver Android reports, and each presentation or HDMI display. Choose a receiver to show it. Choose this phone to stop the remote output. One remote screen is used at a time. A Cast or Miracast route that only copies the phone says so. Chromecast stays on the phone's own Cast.
+
+If the chosen screen can show its own picture, the TV shows the live camera in the recorded frame’s shape, anchored top-right, with nothing clipped, unless Settings asks for a copy of this phone. That camera picture has no controls, no lens circles, no orange dot, and no white flash. The phone still shows the live camera. The phone picture does not shrink when the controls open. The TV picture is not cropped to fill the screen.
 
 The overlay says camera or mirror.
 
 - camera. This phone is showing the camera, or another screen has its own camera picture.
 - mirror. A wireless display or a cable is copying this phone, not showing a separate camera picture.
-
-Cast, on the overlay, opens the system wireless-display or Cast settings. It is the entry for Cast, HDMI, and presentation. It does not add another way to show the picture. If that settings screen is not on the phone, the status stays on camera.
 
 ## About
 

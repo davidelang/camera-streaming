@@ -265,3 +265,9 @@
 - A LAN confirmation search now runs until its deadline and keeps every Chromecast that resolves, including when another device is already at the old address.
 - Discovery stops listening at that deadline and waits for resolves from that search to finish before dropping the queue, so the Chromecast being set up can still be found.
 - Confirmation still accepts only the device being set up. DESIGN F32 records that search and that confirmation rule.
+
+## 2026-12-23 - Receiver picker, picture setting, and HDMI microphone
+
+- Cast now opens one in-app list of this phone, each live-video route Android reports, and each presentation or HDMI display. Choosing a route selects it. Choosing a display shows it. Choosing this phone stops the remote output. One remote screen at a time.
+- Settings has a picture choice that defaults to the camera. On a presentation that shows the camera with no overlay, or a copy of the phone when that is chosen. A Cast or Miracast mirror still copies the phone, and the list says so.
+- While a presentation or HDMI display is showing and Record audio is on, that display plays the same microphone the movie uses. Record audio off silences it. Extra microphone files stay sidecars. The chirp stays on the phone speaker. Chromecast stays on system Cast. AirPlay and DLNA stay later.

@@ -163,6 +163,9 @@ class SessionService : LifecycleService() {
     private var markWallClockMs = 0L
     private var restoreVolume: Int? = null
     private var markTrack: AudioTrack? = null
+    private val hdmiPlayer by lazy { HdmiMicPlayer(this) }
+    private var hdmiShowing = false
+    private var hdmiMicLive = false
     private var torchPulsed = false
     private var switching = false
     private var screenOff = false
@@ -315,6 +318,8 @@ class SessionService : LifecycleService() {
         handler.removeCallbacks(usbPoll)
         handler.removeCallbacks(usbStall)
         usb.close()
+        hdmiPlayer.stop()
+        hdmiMicLive = false
         finishMark()
         if (accepted && (phase == Phase.Recording || phase == Phase.Paused || openingTake)) {
             SettingsStore(this).takeInterrupted = true
@@ -355,6 +360,44 @@ class SessionService : LifecycleService() {
 
     fun noteOutput(live: Boolean) {
         outputLive = live
+    }
+
+    fun noteHdmiOutput(showing: Boolean) {
+        hdmiShowing = showing
+        refreshHdmiMicrophone()
+    }
+
+    fun refreshHdmiMicrophone() {
+        val store = SettingsStore(this)
+        val usbOpen = usbId.isNotEmpty() && usb.audioLayout() != null
+        val movie = resolveMovieMic(store.movieMic, usbOpen, inputMics(this))
+        val allowed = hdmiMicrophoneOn(hdmiShowing, store.recordAudio) &&
+            (movie.usb || hasMic())
+        if (!allowed) {
+            val wasLive = hdmiMicLive
+            take?.pcmTap = null
+            hdmiMicLive = false
+            hdmiPlayer.stop()
+            if (phase == Phase.Preview && usbId.isNotEmpty() && take == null) usb.onPcm = null
+            if (wasLive) updateForegroundType()
+            return
+        }
+        val recording = take != null &&
+            (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing || openingTake)
+        val layout = usb.audioLayout()
+        val rate = if (movie.usb) layout?.sampleRate ?: Chirp.SAMPLE_RATE else Chirp.SAMPLE_RATE
+        val channels = if (movie.usb) layout?.channels ?: 1 else 1
+        val tap = recording || movie.usb
+        take?.pcmTap = { frame, sampleRate, channelCount ->
+            hdmiPlayer.offer(frame, sampleRate, channelCount)
+        }
+        val wasLive = hdmiMicLive
+        hdmiMicLive = true
+        hdmiPlayer.start(movie.deviceId, movie.usb, rate, channels, tap)
+        if (!recording && movie.usb && usbId.isNotEmpty()) {
+            usb.onPcm = { frame -> hdmiPlayer.offer(frame, rate, channels) }
+        }
+        if (!wasLive) updateForegroundType()
     }
 
     private fun keepsRunning(): Boolean =
@@ -1099,6 +1142,7 @@ class SessionService : LifecycleService() {
         usingCamera2 = false
         partEnd = null
         recordAudio = false
+        take?.pcmTap = null
         takeSize = null
         if (usbId.isNotEmpty()) {
             active = null
@@ -1108,7 +1152,7 @@ class SessionService : LifecycleService() {
             disarmUsbStall()
             phase = if (usbFrame != null && !cameraBlocked) Phase.Preview else Phase.Idle
             directEpoch += 1
-            updateForegroundType()
+            refreshHdmiMicrophone()
             publish()
             updateNotification()
             val exit = exitListener
@@ -1123,7 +1167,7 @@ class SessionService : LifecycleService() {
             directCameraSize = null
             directFrame = directPreviewSize(directId)
             phase = if (directFrame != null && !cameraBlocked) Phase.Preview else Phase.Idle
-            updateForegroundType()
+            refreshHdmiMicrophone()
             publish()
             updateNotification()
             val exit = exitListener
@@ -1138,7 +1182,7 @@ class SessionService : LifecycleService() {
         } else {
             phase = Phase.Idle
         }
-        updateForegroundType()
+        refreshHdmiMicrophone()
         publish()
         updateNotification()
         if (phase == Phase.Preview && camera == null && info != null && surface != null && provider != null) {
@@ -1337,6 +1381,7 @@ class SessionService : LifecycleService() {
         }
         take = recorder
         takeFps = spec.fps
+        refreshHdmiMicrophone()
         return true
     }
 
@@ -2076,6 +2121,7 @@ class SessionService : LifecycleService() {
         }
         take = recorder
         takeFps = spec.fps
+        refreshHdmiMicrophone()
         return true
     }
 
@@ -2447,7 +2493,7 @@ class SessionService : LifecycleService() {
     private fun fgType(): Int {
         var type = 0
         if (cameraPermitted()) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        if (recordAudio && hasMic()) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        if ((recordAudio && hasMic()) || hdmiMicLive) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         return type
     }
 
@@ -2908,6 +2954,7 @@ class SessionService : LifecycleService() {
         take = recorder
         takeFps = spec.fps
         takeSize = size
+        refreshHdmiMicrophone()
         return true
     }
 
@@ -2971,6 +3018,7 @@ class SessionService : LifecycleService() {
             return
         }
         armUsbStall()
+        refreshHdmiMicrophone()
         phase = Phase.Preview
         usbFrame = size
         publish()

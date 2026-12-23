@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
@@ -77,6 +79,7 @@ class MainActivity : AppCompatActivity() {
     private var bandHasRoom = false
     private var lastToast: String? = null
     private var presentation: CameraPresentation? = null
+    private var selectedReceiver = phoneReceiver()
     private var failedDisplayId: Int? = null
     private var framesCopied = 0
     private var pumping = false
@@ -382,7 +385,7 @@ class MainActivity : AppCompatActivity() {
             text = S("Cast")
             setOnClickListener {
                 bumpOverlay()
-                openDisplaySettings()
+                openReceiverPicker()
             }
         }
         compact(findViewById(R.id.settings)).apply {
@@ -928,7 +931,7 @@ class MainActivity : AppCompatActivity() {
         val blank = blankScreen(snapshot.phase == Phase.Paused, activityBlank && serviceBlank, facts.presentationShowing)
         findViewById<View>(R.id.blackout).visibility = if (blank == BlankScreen.Phone) View.VISIBLE else View.GONE
         presentation?.setBlank(blank == BlankScreen.Presentation)
-        findViewById<TextView>(R.id.output_text).text = outputSentence(chooseOutput(facts))
+        findViewById<TextView>(R.id.output_text).text = outputLabel()
         applyOrangeDot()
         if (snapshot.phase == Phase.Idle) {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -1622,10 +1625,15 @@ class MainActivity : AppCompatActivity() {
         lastPumpNs = frameTime
         val preview = findViewById<PreviewView>(R.id.preview)
         val directView = findViewById<TextureView>(R.id.direct_preview)
-        val streaming = preview?.previewStreamState?.value == PreviewView.StreamState.STREAMING ||
+        val copiesPhone = pictureCopiesPhone(SettingsStore(this).pictureChoice)
+        shown.setPhoneCopy(copiesPhone)
+        val streaming = copiesPhone ||
+            preview?.previewStreamState?.value == PreviewView.StreamState.STREAMING ||
             directView?.visibility == View.VISIBLE
         val bitmap = try {
-            if (directView?.visibility == View.VISIBLE) directView.bitmap else preview?.bitmap
+            if (copiesPhone) copyPhoneScreen()
+            else if (directView?.visibility == View.VISIBLE) directView.bitmap
+            else preview?.bitmap
         } catch (_: Exception) {
             null
         }
@@ -1651,7 +1659,8 @@ class MainActivity : AppCompatActivity() {
     private var nullSince = 0L
 
     private fun refreshOutput() {
-        val display = findPresentationDisplay()
+        syncReceiverFromRoute()
+        val display = chosenPresentationDisplay()
         val current = presentation
         if (display == null) {
             if (failedDisplayId != null && displayManager().getDisplay(failedDisplayId!!) == null) {
@@ -1739,10 +1748,20 @@ class MainActivity : AppCompatActivity() {
         applyOrangeDot()
         if (changed) {
             latest?.let { render(it) }
-            findViewById<TextView>(R.id.output_text)?.text = outputSentence(chooseOutput(facts))
+            findViewById<TextView>(R.id.output_text)?.text = outputLabel()
         }
+        service?.noteHdmiOutput(
+            presentation != null || selectedReceiver.kind == ReceiverKind.Display,
+        )
         syncOutputLifetime()
         applyOrientation()
+    }
+
+    private fun outputLabel(): String {
+        if (facts.presentationShowing && pictureCopiesPhone(SettingsStore(this).pictureChoice)) {
+            return S("mirror")
+        }
+        return outputSentence(chooseOutput(facts))
     }
 
     private fun syncOutputLifetime() {
@@ -1758,11 +1777,54 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun findPresentationDisplay(): Display? {
-        val routed = mediaRouter().getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO)?.presentationDisplay
-        if (routed != null && routed.isValid) return routed
-        return displayManager().getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
-            .firstOrNull { it.isValid }
+    private fun chosenPresentationDisplay(): Display? {
+        when (selectedReceiver.kind) {
+            ReceiverKind.Phone -> return null
+            ReceiverKind.Route -> {
+                val route = routeForChoice(selectedReceiver) ?: return null
+                val routed = route.presentationDisplay
+                return if (routed != null && routed.isValid) routed else null
+            }
+            ReceiverKind.Display -> {
+                val id = selectedReceiver.id.toIntOrNull() ?: return null
+                val display = displayManager().getDisplay(id) ?: return null
+                return if (display.isValid) display else null
+            }
+        }
+    }
+
+    private fun syncReceiverFromRoute() {
+        val route = mediaRouter().getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO)
+        val remote = route != null &&
+            route.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE &&
+            (route.supportedTypes and MediaRouter.ROUTE_TYPE_LIVE_VIDEO) != 0
+        if (remote && route != null) {
+            selectedReceiver = ReceiverChoice(ReceiverKind.Route, routeKey(route))
+            return
+        }
+        if (selectedReceiver.kind == ReceiverKind.Route) {
+            selectedReceiver = phoneReceiver()
+        }
+        if (selectedReceiver.kind == ReceiverKind.Display) {
+            val id = selectedReceiver.id.toIntOrNull()
+            val display = if (id == null) null else displayManager().getDisplay(id)
+            if (display == null || !display.isValid) selectedReceiver = phoneReceiver()
+        }
+    }
+
+    private fun routeKey(route: MediaRouter.RouteInfo): String {
+        val name = route.getName(this)?.toString().orEmpty()
+        val displayId = route.presentationDisplay?.displayId ?: -1
+        return "$name#$displayId"
+    }
+
+    private fun routeForChoice(choice: ReceiverChoice): MediaRouter.RouteInfo? {
+        val router = mediaRouter()
+        for (i in 0 until router.routeCount) {
+            val route = router.getRouteAt(i)
+            if (routeKey(route) == choice.id) return route
+        }
+        return null
     }
 
     private fun wirelessRouteSelected(): Boolean {
@@ -1801,26 +1863,92 @@ class MainActivity : AppCompatActivity() {
         null
     }
 
-    private fun openDisplaySettings() {
-        val cast = Intent(Settings.ACTION_CAST_SETTINGS)
-        val wifi = Intent("android.settings.WIFI_DISPLAY_SETTINGS")
-        val intent = when {
-            resolves(cast) -> cast
-            resolves(wifi) -> wifi
-            else -> null
+    private fun openReceiverPicker() {
+        val routes = ArrayList<Pair<MediaRouter.RouteInfo, DetectedRoute>>()
+        val router = mediaRouter()
+        val defaultRoute = router.defaultRoute
+        for (i in 0 until router.routeCount) {
+            val route = router.getRouteAt(i)
+            if (route == defaultRoute) continue
+            if ((route.supportedTypes and MediaRouter.ROUTE_TYPE_LIVE_VIDEO) == 0) continue
+            val name = route.getName(this)?.toString()?.trim().orEmpty()
+            routes.add(
+                route to DetectedRoute(
+                    routeKey(route),
+                    if (name.isEmpty()) S("Display") else name,
+                    route.presentationDisplay?.displayId,
+                ),
+            )
         }
-        if (intent == null) {
-            publishOutput()
-            return
+        val displays = ArrayList<DetectedDisplay>()
+        val defaultId = defaultDisplayId()
+        val presentationIds = displayManager()
+            .getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+            .map { it.displayId }
+            .toSet()
+        for (display in displayManager().displays) {
+            if (display.displayId == defaultId || !display.isValid) continue
+            if ((display.flags and Display.FLAG_PRIVATE) != 0) continue
+            val presentation = display.displayId in presentationIds ||
+                (display.flags and Display.FLAG_PRESENTATION) != 0
+            val name = display.name?.trim().orEmpty()
+            displays.add(
+                DetectedDisplay(
+                    display.displayId,
+                    if (name.isEmpty()) S("Display") else name,
+                    presentation,
+                ),
+            )
         }
-        try {
-            startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            publishOutput()
+        val listed = listedReceivers(routes.map { it.second }, displays)
+        val labels = listed.map { item ->
+            val name = if (item.choice.kind == ReceiverKind.Phone) S("This phone") else item.name
+            if (item.copiesPhone) S("%1\$s. This copies the phone.", name) else name
         }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(S("Cast"))
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which !in listed.indices) return@setItems
+                applyReceiverChoice(listed[which].choice, routes)
+            }
+            .show()
     }
 
-    private fun resolves(intent: Intent): Boolean = intent.resolveActivity(packageManager) != null
+    private fun applyReceiverChoice(
+        next: ReceiverChoice,
+        routes: List<Pair<MediaRouter.RouteInfo, DetectedRoute>>,
+    ) {
+        selectedReceiver = chooseReceiver(selectedReceiver, next)
+        val router = mediaRouter()
+        try {
+            when (next.kind) {
+                ReceiverKind.Phone, ReceiverKind.Display -> {
+                    router.selectRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO, router.defaultRoute)
+                }
+                ReceiverKind.Route -> {
+                    val route = routes.firstOrNull { it.second.id == next.id }?.first
+                        ?: routeForChoice(next)
+                    if (route != null) {
+                        router.selectRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO, route)
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        refreshOutput()
+    }
+
+    private fun copyPhoneScreen(): Bitmap? {
+        val root = findViewById<View>(R.id.root) ?: return null
+        if (root.width < 2 || root.height < 2) return null
+        return try {
+            val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(bitmap))
+            bitmap
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun displayManager(): DisplayManager = getSystemService(DisplayManager::class.java)
 

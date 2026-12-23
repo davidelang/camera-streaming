@@ -59,6 +59,7 @@ class TakeRecorder(
     private val onNextSpec: (TakeSpec) -> TakeSpec,
     private val endOfTake: () -> TakeEnd?,
     private val onMicEvent: (MicEvent) -> Unit = {},
+    var pcmTap: ((ShortArray, Int, Int) -> Unit)? = null,
 ) {
     private val frameUs: Long
         get() = 1_000_000L / fps.coerceAtLeast(1)
@@ -380,6 +381,7 @@ class TakeRecorder(
     fun offerExternalPcm(frame: ShortArray) {
         if (!externalPcm || frame.isEmpty()) return
         externalHeard = true
+        pcmTap?.invoke(frame, pcmRate, pcmChannels)
         synchronized(sync) {
             if (!audioHold && keepMicFrame(pcmQueue.size)) pcmQueue.add(frame)
         }
@@ -969,7 +971,13 @@ class TakeRecorder(
             var index = 0L
             while (audioRun) {
                 if (audioHold || videoStalled()) {
-                    Thread.sleep(10)
+                    val mic = audioRecord
+                    if (mic != null && pcmTap != null && !externalPcm) {
+                        val n = mic.read(frame, 0, frame.size)
+                        if (n > 0) pcmTap?.invoke(frame.copyOf(n), pcmRate, pcmChannels)
+                    } else {
+                        Thread.sleep(10)
+                    }
                     continue
                 }
                 if (externalPcm) {
@@ -986,6 +994,7 @@ class TakeRecorder(
                 if (mic != null) {
                     val n = mic.read(frame, 0, frame.size)
                     if (n <= 0) continue
+                    pcmTap?.invoke(frame.copyOf(n), pcmRate, pcmChannels)
                 } else {
                     val offset = markOffsetMs
                     for (i in frame.indices) frame[i] = Chirp.sampleAt(index + i, offset)

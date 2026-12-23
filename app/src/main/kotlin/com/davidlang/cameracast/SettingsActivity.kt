@@ -73,6 +73,7 @@ class SettingsActivity : AppCompatActivity() {
             applyFrontEnabled()
             refreshRecordingChoices()
             wireMicrophones(SettingsStore(this@SettingsActivity))
+            service?.refreshHdmiMicrophone()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -102,6 +103,7 @@ class SettingsActivity : AppCompatActivity() {
         audio.isChecked = store.recordAudio
         audio.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).recordAudio = checked
+            service?.refreshHdmiMicrophone()
         }
         wireMicrophones(store)
         val bump = findViewById<MaterialSwitch>(R.id.volume_bump)
@@ -121,6 +123,16 @@ class SettingsActivity : AppCompatActivity() {
         previewCap.isChecked = store.capPreviewToDisplay
         previewCap.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).capPreviewToDisplay = checked
+        }
+        findViewById<TextInputLayout>(R.id.picture_layout).hint = S("Picture on the other screen")
+        val pictureChoices = listOf(PICTURE_CAMERA, PICTURE_PHONE)
+        val pictureLabels = listOf(S("Camera picture"), S("Copy of this phone"))
+        val picture = findViewById<MaterialAutoCompleteTextView>(R.id.picture)
+        val pictureIndex = pictureChoices.indexOf(store.pictureChoice).let { if (it < 0) 0 else it }
+        setDropdownChoices(picture, pictureLabels, pictureIndex)
+        picture.setOnItemClickListener { _, _, position, _ ->
+            if (position !in pictureChoices.indices) return@setOnItemClickListener
+            SettingsStore(this).pictureChoice = pictureChoices[position]
         }
         val fullScreen = findViewById<MaterialSwitch>(R.id.full_screen)
         fullScreen.text = S("Full screen")
@@ -204,6 +216,7 @@ class SettingsActivity : AppCompatActivity() {
         dropdown.setOnItemClickListener { _, _, position, _ ->
             if (position !in ids.indices) return@setOnItemClickListener
             SettingsStore(this).movieMic = ids[position]
+            service?.refreshHdmiMicrophone()
         }
         val multi = findViewById<MaterialSwitch>(R.id.multi_mic)
         multi.text = S("Record other microphones")
