@@ -294,3 +294,10 @@
 
 - Unplugging or falling back from a USB camera during a take now retunes HDMI to the phone microphone format the take rolls onto.
 - The take still reports the USB sample rate and channel count until that roll finishes, so HDMI no longer drops the new frames and go silent.
+
+## 2026-12-23 - AirPlay sender in the Cast picker
+
+- The Cast picker lists AirPlay receivers on Android 10 and later. Choosing one sends the camera picture, or a copy of the phone when that setting is chosen, and the movie microphone when Record audio is on.
+- Record audio off sends silence to the AirPlay receiver. The chirp stays on the phone speaker.
+- A phone that cannot load the sender omits AirPlay and still records. A failed connection leaves recording running and says the receiver did not start. A receiver that asks for a PIN gets a PIN prompt.
+- While AirPlay is live, leaving the app keeps the camera up, and Exit asks whether to stop that cast. Licenses names Kite and the LGPL-3.0 license.

@@ -179,4 +179,40 @@ class ReceiverPickerTest {
         assertEquals(Chirp.SAMPLE_RATE, afterLeaveTake.rate)
         assertEquals(1, afterLeaveTake.channels)
     }
+
+    @Test
+    fun airPlayLoadsOnlyOnSupportedApi() {
+        assertFalse(airPlaySenderAvailable(23))
+        assertFalse(airPlaySenderAvailable(28))
+        assertTrue(airPlaySenderAvailable(29))
+        assertTrue(airPlaySenderAvailable(36))
+        assertFalse(airPlayMicrophoneOn(true, false))
+        assertTrue(airPlayMicrophoneOn(true, true))
+        assertFalse(airPlayMicrophoneOn(false, true))
+        assertTrue(airPlayPinWaiting(AirPlayPinPhase.Waiting))
+        assertFalse(airPlayPinWaiting(AirPlayPinPhase.None))
+    }
+
+    @Test
+    fun airPlayRowAppearsInThePickerList() {
+        val device = DetectedAirPlay("10.0.0.8:7000", "Living Room")
+        val listed = listedReceivers(
+            emptyList(),
+            emptyList(),
+            listOf(device),
+            airPlayAvailable = true,
+        )
+        assertEquals(2, listed.size)
+        assertEquals(ReceiverKind.AirPlay, listed[1].choice.kind)
+        assertEquals("10.0.0.8:7000", listed[1].choice.id)
+        assertEquals("Living Room", listed[1].name)
+        val hidden = listedReceivers(
+            emptyList(),
+            emptyList(),
+            listOf(device),
+            airPlayAvailable = false,
+        )
+        assertEquals(1, hidden.size)
+        assertEquals(ReceiverKind.Phone, hidden[0].choice.kind)
+    }
 }

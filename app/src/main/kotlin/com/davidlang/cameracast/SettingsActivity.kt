@@ -74,6 +74,7 @@ class SettingsActivity : AppCompatActivity() {
             refreshRecordingChoices()
             wireMicrophones(SettingsStore(this@SettingsActivity))
             service?.refreshHdmiMicrophone()
+            service?.refreshAirPlayAudio()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -104,6 +105,7 @@ class SettingsActivity : AppCompatActivity() {
         audio.setOnCheckedChangeListener { _, checked ->
             SettingsStore(this).recordAudio = checked
             service?.refreshHdmiMicrophone()
+            service?.refreshAirPlayAudio()
         }
         wireMicrophones(store)
         val bump = findViewById<MaterialSwitch>(R.id.volume_bump)
@@ -133,6 +135,7 @@ class SettingsActivity : AppCompatActivity() {
         picture.setOnItemClickListener { _, _, position, _ ->
             if (position !in pictureChoices.indices) return@setOnItemClickListener
             SettingsStore(this).pictureChoice = pictureChoices[position]
+            service?.refreshAirPlayAudio()
         }
         val fullScreen = findViewById<MaterialSwitch>(R.id.full_screen)
         fullScreen.text = S("Full screen")
@@ -217,6 +220,7 @@ class SettingsActivity : AppCompatActivity() {
             if (position !in ids.indices) return@setOnItemClickListener
             SettingsStore(this).movieMic = ids[position]
             service?.refreshHdmiMicrophone()
+            service?.refreshAirPlayAudio()
         }
         val multi = findViewById<MaterialSwitch>(R.id.multi_mic)
         multi.text = S("Record other microphones")

@@ -327,6 +327,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.lifecycle:lifecycle-service:2.8.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.82")
+    implementation("org.jmdns:jmdns:3.6.1")
     add("playImplementation", "com.android.billingclient:billing-ktx:8.0.0")
     testImplementation("junit:junit:4.13.2")
 }

@@ -13,7 +13,7 @@ fun canonicalPictureChoice(raw: String?): String =
 
 fun pictureCopiesPhone(choice: String): Boolean = canonicalPictureChoice(choice) == PICTURE_PHONE
 
-enum class ReceiverKind { Phone, Route, Display }
+enum class ReceiverKind { Phone, Route, Display, AirPlay }
 
 /** Session choice. Not a preference. */
 data class ReceiverChoice(
@@ -41,6 +41,11 @@ data class DetectedDisplay(
     val presentation: Boolean,
 )
 
+data class DetectedAirPlay(
+    val id: String,
+    val name: String,
+)
+
 data class ListedReceiver(
     val choice: ReceiverChoice,
     val name: String,
@@ -54,6 +59,9 @@ data class ListedReceiver(
 fun listedReceivers(
     routes: List<DetectedRoute>,
     displays: List<DetectedDisplay>,
+    airplay: List<DetectedAirPlay> = emptyList(),
+    airPlayAvailable: Boolean = false,
+    pictureCopiesPhone: Boolean = false,
 ): List<ListedReceiver> {
     val out = ArrayList<ListedReceiver>()
     out.add(ListedReceiver(phoneReceiver(), "", copiesPhone = false))
@@ -78,6 +86,17 @@ fun listedReceivers(
                 copiesPhone = !display.presentation,
             ),
         )
+    }
+    if (airPlayAvailable) {
+        for (device in airplay) {
+            out.add(
+                ListedReceiver(
+                    ReceiverChoice(ReceiverKind.AirPlay, device.id),
+                    device.name,
+                    copiesPhone = pictureCopiesPhone,
+                ),
+            )
+        }
     }
     return out
 }

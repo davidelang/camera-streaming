@@ -41,6 +41,9 @@ class CameraCastApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppStrings.install(this)
+        if (airPlaySenderAvailable(android.os.Build.VERSION.SDK_INT)) {
+            com.henry.kite.airplay.discovery.WifiNetworkResolver.init(this)
+        }
         // Play build: reconnects to Google Play only to finish a tip started and not finished.
         TipSection.finishStartedTip(this)
         DynamicColors.applyToActivitiesIfAvailable(

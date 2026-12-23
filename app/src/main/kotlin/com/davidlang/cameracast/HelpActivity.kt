@@ -33,7 +33,7 @@ class HelpActivity : AppCompatActivity() {
         wire(
             R.id.tip_wireless,
             S("Cast"),
-            S("Cast opens a list of this phone and the receivers this phone can already reach. A Cast or Miracast route that only copies the phone says so. The other screen shows the camera unless Settings asks for a copy of this phone."),
+            S("Cast opens a list of this phone and the receivers this phone can already reach, including AirPlay. A Cast or Miracast route that only copies the phone says so. The other screen shows the camera unless Settings asks for a copy of this phone."),
         )
         wire(
             R.id.tip_chromecast,
@@ -43,7 +43,7 @@ class HelpActivity : AppCompatActivity() {
         wire(
             R.id.tip_mics,
             S("Microphones"),
-            S("The movie uses one microphone you choose. Record other microphones saves each extra one as its own file, named with the take. HDMI and a presentation play that same microphone. Record audio off silences the movie and the TV. The chirp stays on the phone speaker."),
+            S("The movie uses one microphone you choose. Record other microphones saves each extra one as its own file, named with the take. HDMI, a presentation, and AirPlay play that same microphone. Record audio off silences the movie and the TV. The chirp stays on the phone speaker."),
         )
         wire(
             R.id.tip_thermal,

@@ -47,11 +47,13 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.text.InputType
 import kotlin.math.abs
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -80,6 +82,10 @@ class MainActivity : AppCompatActivity() {
     private var lastToast: String? = null
     private var presentation: CameraPresentation? = null
     private var selectedReceiver = phoneReceiver()
+    private var airPlayFinder: AirPlayFinder? = null
+    private var airPlayPumping = false
+    private var lastAirPlayNs = 0L
+    private var pendingAirPlayId: String? = null
     private var failedDisplayId: Int? = null
     private var framesCopied = 0
     private var pumping = false
@@ -167,6 +173,19 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             attachPreview()
+            bound.airPlayPin = { name, answer -> askAirPlaySecret(name, pin = true, answer) }
+            bound.airPlayPassword = { name, answer -> askAirPlaySecret(name, pin = false, answer) }
+            bound.airPlayFailed = {
+                pendingAirPlayId = null
+                stopAirPlayPump()
+                if (selectedReceiver.kind == ReceiverKind.AirPlay) {
+                    selectedReceiver = phoneReceiver()
+                    Toast.makeText(this@MainActivity, S("The receiver did not start."), Toast.LENGTH_LONG).show()
+                    refreshOutput()
+                }
+            }
+            bound.airPlayStarted = { refreshOutput() }
+            tryStartPendingAirPlay()
             refreshOutput()
             render(bound.snapshot())
         }
@@ -233,6 +252,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         if (sessionAllowed) ensureSession()
+        startAirPlayFinder()
     }
 
     override fun onResume() {
@@ -261,6 +281,8 @@ class MainActivity : AppCompatActivity() {
         service?.updateRotation(displayRotation())
         refreshOutput()
         if (presentation != null) startPump()
+        if (selectedReceiver.kind == ReceiverKind.AirPlay) startAirPlayPump()
+        service?.refreshAirPlayAudio()
         val fresh = service?.snapshot()
         if (fresh != null && fresh.directPreview) render(fresh) else latest?.let { render(it) }
     }
@@ -290,7 +312,10 @@ class MainActivity : AppCompatActivity() {
         dismissCastDialog()
         dismissCameraDialog()
         stopPump()
+        stopAirPlayPump()
         closePresentation()
+        airPlayFinder?.stop()
+        airPlayFinder = null
         val root = findViewById<View>(R.id.root)
         if (root != null) root.viewTreeObserver.removeOnGlobalLayoutListener(fitPreview)
         displayManager().unregisterDisplayListener(displayListener)
@@ -802,6 +827,10 @@ class MainActivity : AppCompatActivity() {
             router.selectRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO, router.defaultRoute)
         } catch (_: Exception) {
         }
+        pendingAirPlayId = null
+        service?.stopAirPlay()
+        stopAirPlayPump()
+        selectedReceiver = phoneReceiver()
     }
 
     private fun settleCastStop() {
@@ -1511,7 +1540,7 @@ class MainActivity : AppCompatActivity() {
         val phase = latest?.phase ?: Phase.Preview
         val lit = !gateVisible() && orangeDotLit(
             phase == Phase.Recording || phase == Phase.Paused,
-            facts.presentationShowing,
+            facts.presentationShowing || facts.airPlayLive,
             mirrorRouteUp(facts),
             app().isForeground(),
         )
@@ -1728,7 +1757,10 @@ class MainActivity : AppCompatActivity() {
     private fun publishOutput(remoteOnly: Boolean = false) {
         if (remoteOnly) {
             val remote = remoteLiveRoute()
-            if (facts.remoteLiveRoute != remote) facts = facts.copy(remoteLiveRoute = remote)
+            val airPlay = service?.airPlayShowing() == true
+            if (facts.remoteLiveRoute != remote || facts.airPlayLive != airPlay) {
+                facts = facts.copy(remoteLiveRoute = remote, airPlayLive = airPlay)
+            }
             return
         }
         val showing = presentation != null && framesCopied > 0
@@ -1738,6 +1770,7 @@ class MainActivity : AppCompatActivity() {
             externalWithoutPresentation = externalWithoutPresentation(),
             presentationFailed = failedDisplayId != null && presentation == null,
             remoteLiveRoute = remoteLiveRoute(),
+            airPlayLive = service?.airPlayShowing() == true,
         )
         val mode = if (showing) presentation?.display?.let { modeOf(it) } else null
         val changed = next != facts || mode != presentationMode
@@ -1758,7 +1791,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun outputLabel(): String {
-        if (facts.presentationShowing && pictureCopiesPhone(SettingsStore(this).pictureChoice)) {
+        if ((facts.presentationShowing || facts.airPlayLive) && pictureCopiesPhone(SettingsStore(this).pictureChoice)) {
             return S("mirror")
         }
         return outputSentence(chooseOutput(facts))
@@ -1790,6 +1823,7 @@ class MainActivity : AppCompatActivity() {
                 val display = displayManager().getDisplay(id) ?: return null
                 return if (display.isValid) display else null
             }
+            ReceiverKind.AirPlay -> return null
         }
     }
 
@@ -1799,11 +1833,18 @@ class MainActivity : AppCompatActivity() {
             route.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE &&
             (route.supportedTypes and MediaRouter.ROUTE_TYPE_LIVE_VIDEO) != 0
         if (remote && route != null) {
+            if (selectedReceiver.kind == ReceiverKind.AirPlay) {
+                service?.stopAirPlay()
+                stopAirPlayPump()
+            }
             selectedReceiver = ReceiverChoice(ReceiverKind.Route, routeKey(route))
             return
         }
         if (selectedReceiver.kind == ReceiverKind.Route) {
             selectedReceiver = phoneReceiver()
+        }
+        if (selectedReceiver.kind == ReceiverKind.AirPlay && service?.airPlayShowing() != true) {
+            // Keep the choice while the session is starting or waiting for a PIN.
         }
         if (selectedReceiver.kind == ReceiverKind.Display) {
             val id = selectedReceiver.id.toIntOrNull()
@@ -1900,7 +1941,21 @@ class MainActivity : AppCompatActivity() {
                 ),
             )
         }
-        val listed = listedReceivers(routes.map { it.second }, displays)
+        val airPlayAvailable = airPlaySenderAvailable(Build.VERSION.SDK_INT)
+        val airplay = if (airPlayAvailable) {
+            (airPlayFinder?.receivers ?: emptyList()).map {
+                DetectedAirPlay(airPlayReceiverId(it), it.name.ifEmpty { S("AirPlay") })
+            }
+        } else {
+            emptyList()
+        }
+        val listed = listedReceivers(
+            routes.map { it.second },
+            displays,
+            airplay,
+            airPlayAvailable,
+            pictureCopiesPhone(SettingsStore(this).pictureChoice),
+        )
         val labels = listed.map { item ->
             val name = if (item.choice.kind == ReceiverKind.Phone) S("This phone") else item.name
             if (item.copiesPhone) S("%1\$s. This copies the phone.", name) else name
@@ -1918,11 +1973,17 @@ class MainActivity : AppCompatActivity() {
         next: ReceiverChoice,
         routes: List<Pair<MediaRouter.RouteInfo, DetectedRoute>>,
     ) {
+        val previous = selectedReceiver
         selectedReceiver = chooseReceiver(selectedReceiver, next)
+        if (previous.kind == ReceiverKind.AirPlay && next.kind != ReceiverKind.AirPlay) {
+            pendingAirPlayId = null
+            service?.stopAirPlay()
+            stopAirPlayPump()
+        }
         val router = mediaRouter()
         try {
             when (next.kind) {
-                ReceiverKind.Phone, ReceiverKind.Display -> {
+                ReceiverKind.Phone, ReceiverKind.Display, ReceiverKind.AirPlay -> {
                     router.selectRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO, router.defaultRoute)
                 }
                 ReceiverKind.Route -> {
@@ -1935,7 +1996,101 @@ class MainActivity : AppCompatActivity() {
             }
         } catch (_: Exception) {
         }
+        if (next.kind == ReceiverKind.AirPlay) startChosenAirPlay(next.id)
         refreshOutput()
+    }
+
+    private fun startAirPlayFinder() {
+        if (!airPlaySenderAvailable(Build.VERSION.SDK_INT)) return
+        if (airPlayFinder != null) return
+        val finder = AirPlayFinder(this)
+        airPlayFinder = finder
+        finder.start { }
+    }
+
+    private fun startChosenAirPlay(id: String) {
+        if (!airPlaySenderAvailable(Build.VERSION.SDK_INT)) {
+            Toast.makeText(this, S("AirPlay needs a newer Android."), Toast.LENGTH_LONG).show()
+            selectedReceiver = phoneReceiver()
+            return
+        }
+        val receiver = airPlayFinder?.find(id)
+        if (receiver == null) {
+            Toast.makeText(this, S("The receiver did not start."), Toast.LENGTH_LONG).show()
+            selectedReceiver = phoneReceiver()
+            return
+        }
+        ensureSession()
+        pendingAirPlayId = id
+        tryStartPendingAirPlay()
+        startAirPlayPump()
+    }
+
+    private fun tryStartPendingAirPlay() {
+        val id = pendingAirPlayId ?: return
+        val bound = service ?: return
+        val receiver = airPlayFinder?.find(id)
+        if (receiver == null) {
+            pendingAirPlayId = null
+            Toast.makeText(this, S("The receiver did not start."), Toast.LENGTH_LONG).show()
+            selectedReceiver = phoneReceiver()
+            stopAirPlayPump()
+            return
+        }
+        pendingAirPlayId = null
+        val preview = findViewById<PreviewView>(R.id.preview)
+        val width = preview?.width?.coerceAtLeast(2) ?: 1280
+        val height = preview?.height?.coerceAtLeast(2) ?: 720
+        bound.startAirPlay(receiver, width, height)
+    }
+
+    private val airPlayPump: Choreographer.FrameCallback = Choreographer.FrameCallback { frameTime ->
+        if (!airPlayPumping) return@FrameCallback
+        if (frameTime - lastAirPlayNs >= 33_000_000L) {
+            lastAirPlayNs = frameTime
+            val copiesPhone = pictureCopiesPhone(SettingsStore(this).pictureChoice)
+            val preview = findViewById<PreviewView>(R.id.preview)
+            val directView = findViewById<TextureView>(R.id.direct_preview)
+            val bitmap = try {
+                if (copiesPhone) copyPhoneScreen()
+                else if (directView?.visibility == View.VISIBLE) directView.bitmap
+                else preview?.bitmap
+            } catch (_: Exception) {
+                null
+            }
+            if (bitmap != null) service?.offerAirPlayFrame(bitmap)
+        }
+        if (airPlayPumping) Choreographer.getInstance().postFrameCallback(this.airPlayPump)
+    }
+
+    private fun startAirPlayPump() {
+        if (airPlayPumping) return
+        airPlayPumping = true
+        lastAirPlayNs = 0L
+        Choreographer.getInstance().postFrameCallback(airPlayPump)
+    }
+
+    private fun stopAirPlayPump() {
+        airPlayPumping = false
+        Choreographer.getInstance().removeFrameCallback(airPlayPump)
+    }
+
+    private fun askAirPlaySecret(name: String, pin: Boolean, answer: (String?) -> Unit) {
+        if (isFinishing) {
+            answer(null)
+            return
+        }
+        val input = EditText(this)
+        input.inputType = if (pin) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        input.hint = if (pin) S("PIN") else S("Password")
+        MaterialAlertDialogBuilder(this)
+            .setTitle(if (pin) S("Enter the PIN on the receiver.") else S("Enter the receiver password."))
+            .setMessage(name)
+            .setView(input)
+            .setPositiveButton(S("Connect")) { _, _ -> answer(input.text?.toString()) }
+            .setNegativeButton(S("Cancel")) { _, _ -> answer(null) }
+            .setOnCancelListener { answer(null) }
+            .show()
     }
 
     private fun copyPhoneScreen(): Bitmap? {

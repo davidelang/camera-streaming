@@ -167,6 +167,12 @@ class SessionService : LifecycleService() {
     private val hdmiLock = Any()
     private var hdmiShowing = false
     private var hdmiMicLive = false
+    private var airPlay: AirPlayLink? = null
+    private var airPlayLive = false
+    var airPlayPin: ((String, (String?) -> Unit) -> Unit)? = null
+    var airPlayPassword: ((String, (String?) -> Unit) -> Unit)? = null
+    var airPlayFailed: (() -> Unit)? = null
+    var airPlayStarted: (() -> Unit)? = null
     private var torchPulsed = false
     private var switching = false
     private var screenOff = false
@@ -323,6 +329,7 @@ class SessionService : LifecycleService() {
             hdmiPlayer.stop()
             hdmiMicLive = false
         }
+        stopAirPlay()
         finishMark()
         if (accepted && (phase == Phase.Recording || phase == Phase.Paused || openingTake)) {
             SettingsStore(this).takeInterrupted = true
@@ -378,6 +385,56 @@ class SessionService : LifecycleService() {
         }
     }
 
+    fun airPlayShowing(): Boolean = airPlayLive
+
+    fun startAirPlay(receiver: com.henry.kite.airplay.discovery.AirPlayReceiver, width: Int, height: Int) {
+        if (!airPlaySenderAvailable(android.os.Build.VERSION.SDK_INT)) return
+        val link = airPlay ?: AirPlayLink(this).also { airPlay = it }
+        link.onPin = airPlayPin
+        link.onPassword = airPlayPassword
+        link.onFailed = {
+            airPlayLive = false
+            noteOutput(outputLive)
+            refreshHdmiMicrophone()
+            airPlayFailed?.invoke()
+        }
+        link.onLive = {
+            airPlayLive = true
+            noteOutput(true)
+            updateForegroundType()
+            refreshHdmiMicrophone()
+            airPlayStarted?.invoke()
+        }
+        val store = SettingsStore(this)
+        val movie = resolveMovieMic(store.movieMic, usbId.isNotEmpty() && usb.audioLayout() != null, inputMics(this))
+        link.start(receiver, width, height, store.recordAudio, movie.deviceId)
+    }
+
+    fun offerAirPlayFrame(bitmap: android.graphics.Bitmap) {
+        airPlay?.offer(bitmap)
+    }
+
+    fun refreshAirPlayAudio() {
+        synchronized(hdmiLock) {
+            syncAirPlayAudioLocked()
+        }
+        updateForegroundType()
+    }
+
+    fun stopAirPlay() {
+        airPlayLive = false
+        airPlay?.stop()
+        refreshHdmiMicrophone()
+        updateForegroundType()
+    }
+
+    private fun airPlayTap(): ((ShortArray, Int, Int) -> Unit)? {
+        if (!airPlayLive) return null
+        return { frame, sampleRate, channelCount ->
+            airPlay?.offerPcm(frame, sampleRate, channelCount)
+        }
+    }
+
     private fun refreshHdmiMicrophoneLocked() {
         val store = SettingsStore(this)
         val takeAssigned = take != null
@@ -412,24 +469,53 @@ class SessionService : LifecycleService() {
         )
         if (plan.mode == HdmiMicMode.Silent || plan.mode == HdmiMicMode.HoldForTake) {
             val wasLive = hdmiMicLive
-            take?.pcmTap = null
+            take?.pcmTap = airPlayTap()
             hdmiMicLive = false
             hdmiPlayer.stop()
             if (phase == Phase.Preview && usbId.isNotEmpty() && take == null) usb.onPcm = null
             if (wasLive) updateForegroundType()
+            syncAirPlayAudioLocked()
             return
         }
         val tap = plan.mode == HdmiMicMode.TakeTap || plan.mode == HdmiMicMode.UsbPreview
         take?.pcmTap = { frame, sampleRate, channelCount ->
             hdmiPlayer.offer(frame, sampleRate, channelCount)
+            airPlay?.offerPcm(frame, sampleRate, channelCount)
         }
         val wasLive = hdmiMicLive
         hdmiMicLive = true
         hdmiPlayer.start(movie.deviceId, movie.usb, plan.rate, plan.channels, tap)
         if (plan.mode == HdmiMicMode.UsbPreview && usbId.isNotEmpty()) {
-            usb.onPcm = { frame -> hdmiPlayer.offer(frame, plan.rate, plan.channels) }
+            usb.onPcm = { frame ->
+                hdmiPlayer.offer(frame, plan.rate, plan.channels)
+                airPlay?.offerPcm(frame, plan.rate, plan.channels)
+            }
         }
         if (!wasLive) updateForegroundType()
+        syncAirPlayAudioLocked()
+    }
+
+    private fun syncAirPlayAudioLocked() {
+        val store = SettingsStore(this)
+        val takeHoldsMic = hdmiTakeHoldsMic(openingTake, takeLive, take != null)
+        val usbOpen = usbId.isNotEmpty() && usb.audioLayout() != null
+        val movie = resolveMovieMic(
+            hdmiMovieMicId(takeHoldsMic, store.movieMic, snapExplicit),
+            usbOpen,
+            inputMics(this),
+        )
+        val on = airPlayMicrophoneOn(airPlayLive, store.recordAudio) && (movie.usb || hasMic())
+        val tapping = take != null || openingTake
+        val captureOwn = on && !tapping && !movie.usb
+        airPlay?.setMicrophone(on, movie.deviceId, captureOwn)
+        if (on && movie.usb && take == null && !openingTake && phase == Phase.Preview && usbId.isNotEmpty()) {
+            val layout = usb.audioLayout()
+            if (!hdmiShowing) {
+                usb.onPcm = { frame ->
+                    if (layout != null) airPlay?.offerPcm(frame, layout.sampleRate, layout.channels)
+                }
+            }
+        }
     }
 
     /** Closes the HDMI preview capture so the movie can open the same microphone. */
@@ -1182,7 +1268,7 @@ class SessionService : LifecycleService() {
         usingCamera2 = false
         partEnd = null
         recordAudio = false
-        take?.pcmTap = null
+        take?.pcmTap = airPlayTap()
         takeSize = null
         if (usbId.isNotEmpty()) {
             active = null
@@ -2535,7 +2621,9 @@ class SessionService : LifecycleService() {
     private fun fgType(): Int {
         var type = 0
         if (cameraPermitted()) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        if ((recordAudio && hasMic()) || hdmiMicLive) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        if ((recordAudio && hasMic()) || hdmiMicLive || (airPlayLive && SettingsStore(this).recordAudio && hasMic())) {
+            type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        }
         return type
     }
 

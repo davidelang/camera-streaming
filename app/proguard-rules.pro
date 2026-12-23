@@ -26,3 +26,9 @@
 # This app does not depend on Media3. No CameraX, Media3, or AndroidX keep rules.
 # The play flavor's Play Billing library ships its own consumer rules. TipSection calls it
 # directly, with no reflection. No billing keep rules.
+# JmDNS uses reflection over its own service info classes.
+-keep class org.jmdns.** { *; }
+-dontwarn org.jmdns.**
+# BouncyCastle registers providers by name.
+-keep class org.bouncycastle.jcajce.provider.** { *; }
+-dontwarn org.bouncycastle.**
