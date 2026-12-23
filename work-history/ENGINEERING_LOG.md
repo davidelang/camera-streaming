@@ -343,3 +343,10 @@
 - The stream carries the camera picture by default, or a copy of the phone when that setting is chosen, and the movie microphone when Record audio is on. Record audio off sends silence. The chirp stays on the phone speaker.
 - A renderer that cannot play the stream stops that output, says the TV could not play it, and leaves recording running. A live DLNA stream keeps the camera after leaving the app, and Exit asks whether to stop that cast.
 - minSdk stays 23. The app does not add jUPnP, Jetty, or the Google Cast SDK.
+
+## 2026-12-23 - DLNA discovery, AAC timestamps, parameter sets, and chunked descriptions
+
+- SSDP discovery now waits through the MX window, so a renderer that answers after the first short socket timeout is still listed.
+- The AAC encoder keeps a PCM frame until an input buffer is free, and each queued frame advances its own timestamp.
+- Split H.264 codec-config buffers keep both SPS and PPS for the MPEG-TS stream.
+- Chunked device descriptions are decoded by byte length, so a UTF-8 renderer name still parses.
