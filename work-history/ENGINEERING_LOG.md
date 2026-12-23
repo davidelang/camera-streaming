@@ -301,3 +301,8 @@
 - Record audio off sends silence to the AirPlay receiver. The chirp stays on the phone speaker.
 - A phone that cannot load the sender omits AirPlay and still records. A failed connection leaves recording running and says the receiver did not start. A receiver that asks for a PIN gets a PIN prompt.
 - While AirPlay is live, leaving the app keeps the camera up, and Exit asks whether to stop that cast. Licenses names Kite and the LGPL-3.0 license.
+
+## 2026-12-23 - AirPlay Keep, frames, and session restore
+
+- Exit Keep now leaves a live AirPlay session up. The service keeps sending the camera picture after the activity is gone, and a recreated screen restores that AirPlay choice.
+- Choosing This phone stops AirPlay even after a recreate. Stop cancels an in-flight connect. Discovery unregisters its network callback. A failed AirPlay session clears the live output, and swiping the task away leaves AirPlay up.
