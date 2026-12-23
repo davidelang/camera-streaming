@@ -52,8 +52,8 @@ class AirPlayLink(private val context: Context) {
         val size = airPlayEncodeSize(width, height)
         val mirror = MirrorSession(receiver, store, "Camera Cast")
         session = mirror
-        mirror.onConnectionLost = {
-            if (gen != generation) return@onConnectionLost
+        mirror.onConnectionLost = onLost@{
+            if (gen != generation) return@onLost
             live = false
             main.post { onFailed?.invoke() }
         }
