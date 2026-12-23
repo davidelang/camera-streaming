@@ -289,3 +289,8 @@
 - HDMI start, stop, offer, and refresh share locks so the UI path, the mux IO thread, and the HDMI capture thread do not overlap.
 - Unplugging a USB camera, or falling back from it, refreshes HDMI onto the microphone that remains.
 - A Settings movie-microphone change during a take is stored for the next take. HDMI keeps the take tap at the take sample rate and channel count.
+
+## 2026-12-23 - HDMI follows the phone microphone after a USB leave during a take
+
+- Unplugging or falling back from a USB camera during a take now retunes HDMI to the phone microphone format the take rolls onto.
+- The take still reports the USB sample rate and channel count until that roll finishes, so HDMI no longer drops the new frames and go silent.
