@@ -159,6 +159,13 @@ class MainActivity : AppCompatActivity() {
             airPlayFinder?.refresh()
         }
     }
+    private val airPlayScanPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        if (airPlaySenderAvailable(Build.VERSION.SDK_INT) && BleBeaconScanner.hasPermission(this)) {
+            airPlayFinder?.refresh()
+        }
+    }
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -2055,7 +2062,7 @@ class MainActivity : AppCompatActivity() {
         if (BleBeaconScanner.hasPermission(this)) return
         if (airPlayScanAsked) return
         airPlayScanAsked = true
-        permissionLauncher.launch(BleBeaconScanner.requiredPermissions())
+        airPlayScanPermissionLauncher.launch(BleBeaconScanner.requiredPermissions())
     }
 
     private fun startChosenAirPlay(id: String) {
