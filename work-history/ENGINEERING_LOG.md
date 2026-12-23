@@ -324,3 +324,8 @@
 - Starting a take now stops AirPlay own-capture before the movie opens the microphone on the CameraX, Camera2, and USB mux paths.
 - Leaving the camera screen stops the activity AirPlay pump and clears the phone-copy flag on the session after unbind, so the receiver keeps getting a picture.
 - Locked-while-live orientation treats a live AirPlay session as live. AirPlay discovery asks for the BLE scan permission and refreshes after a grant. Exit text asks about a live AirPlay session.
+
+## 2026-12-23 - AirPlay BLE scan permission on API 29-30 and a separate scan launcher
+
+- The manifest now declares BLUETOOTH_ADMIN through API 30, so BLE AirPlay scan can start after the fine-location grant on Android 10 and 11.
+- AirPlay discovery asks for the scan permission on its own launcher. Camera, microphone, and notification results stay on the existing launcher, and a scan grant still refreshes discovery.
