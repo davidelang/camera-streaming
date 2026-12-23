@@ -84,9 +84,11 @@ class MainActivity : AppCompatActivity() {
     private var presentation: CameraPresentation? = null
     private var selectedReceiver = phoneReceiver()
     private var airPlayFinder: AirPlayFinder? = null
+    private var dlnaFinder: DlnaFinder? = null
     private var airPlayPumping = false
     private var lastAirPlayNs = 0L
     private var pendingAirPlayId: String? = null
+    private var pendingDlnaId: String? = null
     private var failedDisplayId: Int? = null
     private var framesCopied = 0
     private var pumping = false
@@ -205,8 +207,20 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             bound.airPlayStarted = { refreshOutput() }
+            bound.dlnaFailed = {
+                pendingDlnaId = null
+                stopAirPlayPump()
+                if (selectedReceiver.kind == ReceiverKind.Dlna) {
+                    selectedReceiver = phoneReceiver()
+                    Toast.makeText(this@MainActivity, S("The TV could not play it."), Toast.LENGTH_LONG).show()
+                    refreshOutput()
+                }
+            }
+            bound.dlnaStarted = { refreshOutput() }
             restoreAirPlayChoice()
+            restoreDlnaChoice()
             tryStartPendingAirPlay()
+            tryStartPendingDlna()
             refreshOutput()
             render(bound.snapshot())
         }
@@ -274,6 +288,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         if (sessionAllowed) ensureSession()
         startAirPlayFinder()
+        startDlnaFinder()
         if (airPlaySenderAvailable(Build.VERSION.SDK_INT) && BleBeaconScanner.hasPermission(this)) {
             airPlayFinder?.refresh()
         }
@@ -304,10 +319,14 @@ class MainActivity : AppCompatActivity() {
         service?.applyCameraSettings()
         service?.updateRotation(displayRotation())
         restoreAirPlayChoice()
+        restoreDlnaChoice()
         refreshOutput()
         if (presentation != null) startPump()
-        if (selectedReceiver.kind == ReceiverKind.AirPlay) startAirPlayPump()
+        if (selectedReceiver.kind == ReceiverKind.AirPlay || selectedReceiver.kind == ReceiverKind.Dlna) {
+            startAirPlayPump()
+        }
         service?.refreshAirPlayAudio()
+        service?.refreshDlnaAudio()
         val fresh = service?.snapshot()
         if (fresh != null && fresh.directPreview) render(fresh) else latest?.let { render(it) }
     }
@@ -345,6 +364,8 @@ class MainActivity : AppCompatActivity() {
         closePresentation()
         airPlayFinder?.stop()
         airPlayFinder = null
+        dlnaFinder?.stop()
+        dlnaFinder = null
         val root = findViewById<View>(R.id.root)
         if (root != null) root.viewTreeObserver.removeOnGlobalLayoutListener(fitPreview)
         displayManager().unregisterDisplayListener(displayListener)
@@ -355,8 +376,12 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
         }
         val liveAirPlay = facts.airPlayLive || app().session()?.airPlayShowing() == true
-        val stayFacts = if (liveAirPlay) facts.copy(airPlayLive = true) else facts
-        if (liveAirPlay) app().session()?.holdAirPlayPreview()
+        val liveDlna = facts.dlnaLive || app().session()?.dlnaShowing() == true
+        val stayFacts = facts.copy(
+            airPlayLive = liveAirPlay || facts.airPlayLive,
+            dlnaLive = liveDlna || facts.dlnaLive,
+        )
+        if (liveAirPlay || liveDlna) app().session()?.holdAirPlayPreview()
         if (isFinishing && !sessionStaysUp(currentPhase(), stayFacts)) {
             stopService(Intent(this, SessionService::class.java))
         }
@@ -868,7 +893,9 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
         }
         pendingAirPlayId = null
+        pendingDlnaId = null
         service?.stopAirPlay()
+        service?.stopDlna()
         stopAirPlayPump()
         selectedReceiver = phoneReceiver()
     }
@@ -946,8 +973,9 @@ class MainActivity : AppCompatActivity() {
     private fun finishExit(bound: SessionService) {
         bound.shutdown {
             val keepAirPlay = bound.airPlayShowing()
+            val keepDlna = bound.dlnaShowing()
             unbindSession()
-            if (keepAirPlay) {
+            if (keepAirPlay || keepDlna) {
                 bound.noteOutput(true)
                 bound.noteAirPlayPhoneCopy(false)
             } else {
@@ -1281,6 +1309,7 @@ class MainActivity : AppCompatActivity() {
             facts.airPlayLive,
             mirrorRouteUp(facts),
             resumed,
+            facts.dlnaLive,
         )
         val next = activityOrientation(SettingsStore(this).orientationMode, live, externalLandscape())
         if (requestedOrientation != next) requestedOrientation = next
@@ -1596,6 +1625,7 @@ class MainActivity : AppCompatActivity() {
             facts.airPlayLive,
             mirrorRouteUp(facts),
             app().isForeground(),
+            facts.dlnaLive,
         )
         dot.visibility = if (lit) View.VISIBLE else View.GONE
     }
@@ -1811,8 +1841,9 @@ class MainActivity : AppCompatActivity() {
         if (remoteOnly) {
             val remote = remoteLiveRoute()
             val airPlay = service?.airPlayShowing() == true
-            if (facts.remoteLiveRoute != remote || facts.airPlayLive != airPlay) {
-                facts = facts.copy(remoteLiveRoute = remote, airPlayLive = airPlay)
+            val dlna = service?.dlnaShowing() == true
+            if (facts.remoteLiveRoute != remote || facts.airPlayLive != airPlay || facts.dlnaLive != dlna) {
+                facts = facts.copy(remoteLiveRoute = remote, airPlayLive = airPlay, dlnaLive = dlna)
             }
             return
         }
@@ -1824,6 +1855,7 @@ class MainActivity : AppCompatActivity() {
             presentationFailed = failedDisplayId != null && presentation == null,
             remoteLiveRoute = remoteLiveRoute(),
             airPlayLive = service?.airPlayShowing() == true,
+            dlnaLive = service?.dlnaShowing() == true,
         )
         val mode = if (showing) presentation?.display?.let { modeOf(it) } else null
         val changed = next != facts || mode != presentationMode
@@ -1844,7 +1876,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun outputLabel(): String {
-        if ((facts.presentationShowing || facts.airPlayLive) && pictureCopiesPhone(SettingsStore(this).pictureChoice)) {
+        if ((facts.presentationShowing || facts.airPlayLive || facts.dlnaLive) && pictureCopiesPhone(SettingsStore(this).pictureChoice)) {
             return S("mirror")
         }
         return outputSentence(chooseOutput(facts))
@@ -1877,6 +1909,7 @@ class MainActivity : AppCompatActivity() {
                 return if (display.isValid) display else null
             }
             ReceiverKind.AirPlay -> return null
+            ReceiverKind.Dlna -> return null
         }
     }
 
@@ -1890,6 +1923,10 @@ class MainActivity : AppCompatActivity() {
                 service?.stopAirPlay()
                 stopAirPlayPump()
             }
+            if (selectedReceiver.kind == ReceiverKind.Dlna) {
+                service?.stopDlna()
+                stopAirPlayPump()
+            }
             selectedReceiver = ReceiverChoice(ReceiverKind.Route, routeKey(route))
             return
         }
@@ -1901,6 +1938,15 @@ class MainActivity : AppCompatActivity() {
         }
         if (selectedReceiver.kind == ReceiverKind.AirPlay && service?.airPlayShowing() != true) {
             // Keep the choice while the session is starting or waiting for a PIN.
+        }
+        if (selectedReceiver.kind != ReceiverKind.Dlna &&
+            selectedReceiver.kind != ReceiverKind.AirPlay &&
+            service?.dlnaActive() == true
+        ) {
+            restoreDlnaChoice()
+        }
+        if (selectedReceiver.kind == ReceiverKind.Dlna && service?.dlnaShowing() != true) {
+            // Keep the choice while the stream is starting.
         }
         if (selectedReceiver.kind == ReceiverKind.Display) {
             val id = selectedReceiver.id.toIntOrNull()
@@ -2005,12 +2051,16 @@ class MainActivity : AppCompatActivity() {
         } else {
             emptyList()
         }
+        val dlna = (dlnaFinder?.renderers ?: emptyList()).map {
+            DetectedDlna(it.id, it.name.ifEmpty { S("DLNA") }, it.controlUrl, it.host)
+        }
         val listed = listedReceivers(
             routes.map { it.second },
             displays,
             airplay,
             airPlayAvailable,
             pictureCopiesPhone(SettingsStore(this).pictureChoice),
+            dlna,
         )
         val labels = listed.map { item ->
             val name = if (item.choice.kind == ReceiverKind.Phone) S("This phone") else item.name
@@ -2038,10 +2088,17 @@ class MainActivity : AppCompatActivity() {
             service?.stopAirPlay()
             stopAirPlayPump()
         }
+        val leavingDlna = next.kind != ReceiverKind.Dlna &&
+            (previous.kind == ReceiverKind.Dlna || service?.dlnaActive() == true)
+        if (leavingDlna) {
+            pendingDlnaId = null
+            service?.stopDlna()
+            stopAirPlayPump()
+        }
         val router = mediaRouter()
         try {
             when (next.kind) {
-                ReceiverKind.Phone, ReceiverKind.Display, ReceiverKind.AirPlay -> {
+                ReceiverKind.Phone, ReceiverKind.Display, ReceiverKind.AirPlay, ReceiverKind.Dlna -> {
                     router.selectRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO, router.defaultRoute)
                 }
                 ReceiverKind.Route -> {
@@ -2055,6 +2112,7 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
         }
         if (next.kind == ReceiverKind.AirPlay) startChosenAirPlay(next.id)
+        if (next.kind == ReceiverKind.Dlna) startChosenDlna(next.id)
         refreshOutput()
     }
 
@@ -2134,7 +2192,10 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {
                     null
                 }
-                if (bitmap != null) service?.offerAirPlayFrame(bitmap)
+                if (bitmap != null) {
+                    service?.offerAirPlayFrame(bitmap)
+                    service?.offerDlnaFrame(bitmap)
+                }
             }
         }
         if (airPlayPumping) Choreographer.getInstance().postFrameCallback(this.airPlayPump)
@@ -2158,6 +2219,56 @@ class MainActivity : AppCompatActivity() {
         val id = bound.airPlayReceiverId()
         if (id.isEmpty() || !bound.airPlayActive()) return
         selectedReceiver = ReceiverChoice(ReceiverKind.AirPlay, id)
+        startAirPlayPump()
+    }
+
+    private fun startDlnaFinder() {
+        if (dlnaFinder != null) return
+        val finder = try {
+            DlnaFinder(this)
+        } catch (_: Exception) {
+            return
+        }
+        dlnaFinder = finder
+        finder.start { }
+    }
+
+    private fun startChosenDlna(id: String) {
+        val receiver = dlnaFinder?.find(id)
+        if (receiver == null) {
+            Toast.makeText(this, S("The TV could not play it."), Toast.LENGTH_LONG).show()
+            selectedReceiver = phoneReceiver()
+            return
+        }
+        ensureSession()
+        pendingDlnaId = id
+        tryStartPendingDlna()
+        startAirPlayPump()
+    }
+
+    private fun tryStartPendingDlna() {
+        val id = pendingDlnaId ?: return
+        val bound = service ?: return
+        val receiver = dlnaFinder?.find(id)
+        if (receiver == null) {
+            pendingDlnaId = null
+            Toast.makeText(this, S("The TV could not play it."), Toast.LENGTH_LONG).show()
+            selectedReceiver = phoneReceiver()
+            stopAirPlayPump()
+            return
+        }
+        pendingDlnaId = null
+        val preview = findViewById<PreviewView>(R.id.preview)
+        val width = preview?.width?.coerceAtLeast(2) ?: 1280
+        val height = preview?.height?.coerceAtLeast(2) ?: 720
+        bound.startDlna(receiver, width, height)
+    }
+
+    private fun restoreDlnaChoice() {
+        val bound = service ?: return
+        val id = bound.dlnaReceiverId()
+        if (id.isEmpty() || !bound.dlnaActive()) return
+        selectedReceiver = ReceiverChoice(ReceiverKind.Dlna, id)
         startAirPlayPump()
     }
 

@@ -1,0 +1,22 @@
+package com.davidlang.cameracast
+
+/** DLNA carries the movie microphone only while the stream is up and Record audio is on. */
+fun dlnaMicrophoneOn(dlnaLive: Boolean, recordAudio: Boolean): Boolean =
+    dlnaLive && recordAudio
+
+/**
+ * DLNA opens the movie microphone itself only while preview owns that microphone.
+ * An opening take takes the microphone first, so the movie can open it.
+ */
+fun dlnaCaptureOwn(
+    microphoneOn: Boolean,
+    openingTake: Boolean,
+    takeAssigned: Boolean,
+    movieUsb: Boolean,
+): Boolean = microphoneOn && !openingTake && !takeAssigned && !movieUsb
+
+/** SOAP failed, or the renderer never fetched the stream. Recording stays up. */
+fun dlnaFailedPlay(soapOk: Boolean, fetched: Boolean): Boolean = !soapOk || !fetched
+
+/** Keep a discovered renderer only when its description exposes AVTransport. */
+fun dlnaKeepRenderer(hasAvTransport: Boolean): Boolean = hasAvTransport

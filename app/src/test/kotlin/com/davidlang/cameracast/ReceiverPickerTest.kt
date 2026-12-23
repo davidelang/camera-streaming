@@ -326,4 +326,33 @@ class ReceiverPickerTest {
         assertEquals(1, hidden.size)
         assertEquals(ReceiverKind.Phone, hidden[0].choice.kind)
     }
+
+    @Test
+    fun dlnaRowAppearsInThePickerList() {
+        val device = DetectedDlna(
+            "http://10.0.0.9:1400/ctl/AVTransport",
+            "Living Room TV",
+            "http://10.0.0.9:1400/ctl/AVTransport",
+            "10.0.0.9",
+        )
+        val listed = listedReceivers(
+            emptyList(),
+            emptyList(),
+            dlna = listOf(device),
+        )
+        assertEquals(2, listed.size)
+        assertEquals(ReceiverKind.Dlna, listed[1].choice.kind)
+        assertEquals("http://10.0.0.9:1400/ctl/AVTransport", listed[1].choice.id)
+        assertEquals("Living Room TV", listed[1].name)
+    }
+
+    @Test
+    fun dlnaFailedPlayLeavesSession() {
+        assertTrue(dlnaFailedPlay(soapOk = false, fetched = true))
+        assertTrue(dlnaFailedPlay(soapOk = true, fetched = false))
+        assertFalse(dlnaFailedPlay(soapOk = true, fetched = true))
+        val recording = OutputFacts(false, false, false, false)
+        assertTrue(sessionStaysUp(Phase.Recording, recording))
+        assertFalse(outputKeepsCamera(recording))
+    }
 }

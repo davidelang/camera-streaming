@@ -21,20 +21,22 @@ data class OutputFacts(
     val remoteLiveRoute: Boolean = false,
     /** An AirPlay session is connected and sending. */
     val airPlayLive: Boolean = false,
+    /** A DLNA stream is live. */
+    val dlnaLive: Boolean = false,
 )
 
-/** Ask on the way out when a remote live-video route or a live AirPlay session is up. A cable display does not ask. */
-fun exitShouldAsk(facts: OutputFacts): Boolean = facts.remoteLiveRoute || facts.airPlayLive
+/** Ask on the way out when a remote live-video route, a live AirPlay session, or a live DLNA stream is up. A cable display does not ask. */
+fun exitShouldAsk(facts: OutputFacts): Boolean = facts.remoteLiveRoute || facts.airPlayLive || facts.dlnaLive
 
 enum class ExitFollowUp { Leave, Acknowledge }
 
 /** Leave when the route is no longer remote. Acknowledge when it is still remote. */
 fun exitFollowUp(facts: OutputFacts): ExitFollowUp =
-    if (facts.remoteLiveRoute || facts.airPlayLive) ExitFollowUp.Acknowledge else ExitFollowUp.Leave
+    if (facts.remoteLiveRoute || facts.airPlayLive || facts.dlnaLive) ExitFollowUp.Acknowledge else ExitFollowUp.Leave
 
 fun chooseOutput(facts: OutputFacts): OutputCase {
     if (facts.presentationShowing) return OutputCase.SeparatePicture
-    if (facts.airPlayLive) return OutputCase.SeparatePicture
+    if (facts.airPlayLive || facts.dlnaLive) return OutputCase.SeparatePicture
     if (facts.presentationFailed) return OutputCase.CableNotSeparate
     if (facts.wirelessRouteSelected) return OutputCase.WirelessCopy
     if (facts.externalWithoutPresentation) return OutputCase.CableNotSeparate
@@ -90,16 +92,17 @@ fun orangeDotLit(
     return mirrorUp && foreground
 }
 
-/** Locked-while-live uses the orange-dot live test, including a live AirPlay session. */
+/** Locked-while-live uses the orange-dot live test, including a live AirPlay session or a live DLNA stream. */
 fun orientationLive(
     recordingOrPaused: Boolean,
     presentationShowing: Boolean,
     airPlayLive: Boolean,
     mirrorUp: Boolean,
     foreground: Boolean,
+    dlnaLive: Boolean = false,
 ): Boolean = orangeDotLit(
     recordingOrPaused,
-    presentationShowing || airPlayLive,
+    presentationShowing || airPlayLive || dlnaLive,
     mirrorUp,
     foreground,
 )

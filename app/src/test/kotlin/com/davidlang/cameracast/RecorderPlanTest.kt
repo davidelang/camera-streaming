@@ -115,6 +115,19 @@ class RecorderPlanTest {
                 foreground = true,
             ),
         )
+        val dlna = orientationLive(
+            recordingOrPaused = false,
+            presentationShowing = false,
+            airPlayLive = false,
+            mirrorUp = false,
+            foreground = true,
+            dlnaLive = true,
+        )
+        assertTrue(dlna)
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_LOCKED,
+            activityOrientation(ORI_LANDSCAPE_LOCK, dlna, null),
+        )
     }
 
     @Test

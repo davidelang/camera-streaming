@@ -14,6 +14,7 @@ class SessionLifetimeTest {
         assertFalse(outputKeepsCamera(OutputFacts(false, false, true, false)))
         assertTrue(outputKeepsCamera(OutputFacts(true, true, true, true)))
         assertTrue(outputKeepsCamera(OutputFacts(false, false, false, false, airPlayLive = true)))
+        assertTrue(outputKeepsCamera(OutputFacts(false, false, false, false, dlnaLive = true)))
     }
 
     @Test
@@ -31,6 +32,7 @@ class SessionLifetimeTest {
         assertFalse(sessionStaysUp(Phase.Preview, cable))
         assertTrue(sessionStaysUp(Phase.Preview, shown))
         assertTrue(sessionStaysUp(Phase.Preview, OutputFacts(false, false, false, false, airPlayLive = true)))
+        assertTrue(sessionStaysUp(Phase.Preview, OutputFacts(false, false, false, false, dlnaLive = true)))
         assertTrue(sessionStaysUp(Phase.Recording, cast))
         assertFalse(sessionStaysUp(Phase.Preview, OutputFacts(false, false, false, true)))
     }

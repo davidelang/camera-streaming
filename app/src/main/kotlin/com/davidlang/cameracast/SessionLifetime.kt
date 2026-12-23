@@ -5,7 +5,8 @@ package com.davidlang.cameracast
  * A wireless copy, a cable mirror, and a failed presentation do not.
  * Recording, paused, and finalizing stay up through [sessionStaysUp].
  */
-fun outputKeepsCamera(facts: OutputFacts): Boolean = facts.presentationShowing || facts.airPlayLive
+fun outputKeepsCamera(facts: OutputFacts): Boolean =
+    facts.presentationShowing || facts.airPlayLive || facts.dlnaLive
 
 fun sessionStaysUp(phase: Phase, facts: OutputFacts): Boolean = when (phase) {
     Phase.Recording, Phase.Paused, Phase.Finalizing -> true

@@ -13,7 +13,7 @@ fun canonicalPictureChoice(raw: String?): String =
 
 fun pictureCopiesPhone(choice: String): Boolean = canonicalPictureChoice(choice) == PICTURE_PHONE
 
-enum class ReceiverKind { Phone, Route, Display, AirPlay }
+enum class ReceiverKind { Phone, Route, Display, AirPlay, Dlna }
 
 /** Session choice. Not a preference. */
 data class ReceiverChoice(
@@ -62,6 +62,7 @@ fun listedReceivers(
     airplay: List<DetectedAirPlay> = emptyList(),
     airPlayAvailable: Boolean = false,
     pictureCopiesPhone: Boolean = false,
+    dlna: List<DetectedDlna> = emptyList(),
 ): List<ListedReceiver> {
     val out = ArrayList<ListedReceiver>()
     out.add(ListedReceiver(phoneReceiver(), "", copiesPhone = false))
@@ -97,6 +98,15 @@ fun listedReceivers(
                 ),
             )
         }
+    }
+    for (device in dlna) {
+        out.add(
+            ListedReceiver(
+                ReceiverChoice(ReceiverKind.Dlna, device.id),
+                device.name,
+                copiesPhone = pictureCopiesPhone,
+            ),
+        )
     }
     return out
 }

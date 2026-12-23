@@ -335,3 +335,11 @@
 - AirPlay discovery asks for the BLE scan permission only after the camera or optional-permission request has finished.
 - A cancelled scan ask leaves the ask unanswered so a later start can retry. A denied scan permission is not asked again on the next camera-screen start.
 - minSdk stays 23. On API 23 through 28 the app still does not start AirPlay discovery or ask for the Bluetooth scan permission.
+
+## 2026-12-23 - DLNA receivers in the Cast picker
+
+- The Cast picker lists UPnP MediaRenderer devices that expose AVTransport. Discovery uses SSDP and a multicast lock, and keeps running while the camera screen is started.
+- Choosing a renderer stops the previous Cast, HDMI, or AirPlay output. The phone serves one MPEG-TS stream with H.264 video and AAC audio, and SOAP control is a cleartext socket to that one renderer.
+- The stream carries the camera picture by default, or a copy of the phone when that setting is chosen, and the movie microphone when Record audio is on. Record audio off sends silence. The chirp stays on the phone speaker.
+- A renderer that cannot play the stream stops that output, says the TV could not play it, and leaves recording running. A live DLNA stream keeps the camera after leaving the app, and Exit asks whether to stop that cast.
+- minSdk stays 23. The app does not add jUPnP, Jetty, or the Google Cast SDK.

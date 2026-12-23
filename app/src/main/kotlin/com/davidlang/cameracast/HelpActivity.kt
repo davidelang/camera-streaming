@@ -22,7 +22,7 @@ class HelpActivity : AppCompatActivity() {
         }
         wire(R.id.tip_start, S("Record"), S("The circle starts or resumes. Two bars pause."))
         wire(R.id.tip_stop, S("Stop"), S("The square finishes the movie and stays on the preview."))
-        wire(R.id.tip_exit, S("Exit"), S("Exit saves an open movie, then leaves. Exit asks whether to stop a live AirPlay session as well as a wireless cast. If the cast stays on, confirm that it is continuing. A phone-wide mirror keeps showing the phone."))
+        wire(R.id.tip_exit, S("Exit"), S("Exit saves an open movie, then leaves. Exit asks whether to stop a live AirPlay session or a live DLNA stream as well as a wireless cast. If the cast stays on, confirm that it is continuing. A phone-wide mirror keeps showing the phone."))
         wire(R.id.tip_zoom, S("Zoom"), S("-- and ++ zoom faster than - and +. The bar shows the zoom. Each lens keeps zoom on the lens you picked."))
         wire(R.id.tip_lens, S("Lens circle"), S("A circle at the edge means another lens when rear lenses are one camera. Each lens hides the circles."))
         wire(
@@ -33,7 +33,7 @@ class HelpActivity : AppCompatActivity() {
         wire(
             R.id.tip_wireless,
             S("Cast"),
-            S("Cast opens a list of this phone and the receivers this phone can already reach, including AirPlay. A Cast or Miracast route that only copies the phone says so. The other screen shows the camera unless Settings asks for a copy of this phone."),
+            S("Cast opens a list of this phone and the receivers this phone can already reach, including AirPlay and DLNA TVs. A Cast or Miracast route that only copies the phone says so. The other screen shows the camera unless Settings asks for a copy of this phone. Some TVs cannot play the live stream."),
         )
         wire(
             R.id.tip_chromecast,
@@ -43,7 +43,7 @@ class HelpActivity : AppCompatActivity() {
         wire(
             R.id.tip_mics,
             S("Microphones"),
-            S("The movie uses one microphone you choose. Record other microphones saves each extra one as its own file, named with the take. HDMI, a presentation, and AirPlay play that same microphone. Record audio off silences the movie and the TV. The chirp stays on the phone speaker."),
+            S("The movie uses one microphone you choose. Record other microphones saves each extra one as its own file, named with the take. HDMI, a presentation, AirPlay, and DLNA play that same microphone. Record audio off silences the movie and the TV. The chirp stays on the phone speaker."),
         )
         wire(
             R.id.tip_thermal,

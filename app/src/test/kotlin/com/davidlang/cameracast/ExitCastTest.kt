@@ -16,6 +16,7 @@ class ExitCastTest {
         assertTrue(exitShouldAsk(OutputFacts(true, false, false, false, remoteLiveRoute = true)))
         assertTrue(exitShouldAsk(OutputFacts(false, true, true, false, remoteLiveRoute = true)))
         assertTrue(exitShouldAsk(OutputFacts(false, false, false, false, airPlayLive = true)))
+        assertTrue(exitShouldAsk(OutputFacts(false, false, false, false, dlnaLive = true)))
     }
 
     @Test

@@ -174,6 +174,10 @@ class SessionService : LifecycleService() {
     private var airPlay: AirPlayLink? = null
     private var airPlayLive = false
     private var airPlayId = ""
+    private var dlna: DlnaLink? = null
+    private var dlnaLive = false
+    private var dlnaId = ""
+    private var dlnaRenderer: DetectedDlna? = null
     private var airPlayAnalysis: ImageAnalysis? = null
     @Volatile private var airPlayLatest: Bitmap? = null
     @Volatile private var airPlayPhoneCopyFromActivity = false
@@ -181,7 +185,7 @@ class SessionService : LifecycleService() {
     private var airPlayPreviewSurface: Surface? = null
     private val airPlayPump = object : Runnable {
         override fun run() {
-            if (!airPlayLive && airPlayId.isEmpty()) return
+            if (!remoteFramesWanted()) return
             pumpAirPlayFrame()
             handler.postDelayed(this, 33L)
         }
@@ -190,6 +194,8 @@ class SessionService : LifecycleService() {
     var airPlayPassword: ((String, (String?) -> Unit) -> Unit)? = null
     var airPlayFailed: (() -> Unit)? = null
     var airPlayStarted: (() -> Unit)? = null
+    var dlnaFailed: (() -> Unit)? = null
+    var dlnaStarted: (() -> Unit)? = null
     private var torchPulsed = false
     private var switching = false
     private var screenOff = false
@@ -331,7 +337,7 @@ class SessionService : LifecycleService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!keepsRunning() && !airPlayLive) {
+        if (!keepsRunning() && !airPlayLive && !dlnaLive) {
             stopSelf()
         }
         super.onTaskRemoved(rootIntent)
@@ -347,6 +353,7 @@ class SessionService : LifecycleService() {
             hdmiMicLive = false
         }
         stopAirPlay()
+        stopDlna()
         finishMark()
         if (accepted && (phase == Phase.Recording || phase == Phase.Paused || openingTake)) {
             SettingsStore(this).takeInterrupted = true
@@ -408,13 +415,19 @@ class SessionService : LifecycleService() {
 
     fun airPlayActive(): Boolean = airPlayLive || airPlayId.isNotEmpty()
 
+    fun dlnaShowing(): Boolean = dlnaLive
+
+    fun dlnaReceiverId(): String = dlnaId
+
+    fun dlnaActive(): Boolean = dlnaLive || dlnaId.isNotEmpty()
+
     fun noteAirPlayPhoneCopy(fromActivity: Boolean) {
         airPlayPhoneCopyFromActivity = fromActivity
     }
 
     /** Keeps a CameraX preview surface after the activity is gone so AirPlay still gets frames. */
     fun holdAirPlayPreview() {
-        if (!airPlayLive && airPlayId.isEmpty()) return
+        if (!remoteFramesWanted()) return
         if (fan != null || usbId.isNotEmpty() || directId.isNotEmpty()) return
         val texture = airPlayPreviewTexture ?: SurfaceTexture(false).also {
             it.setDefaultBufferSize(1280, 720)
@@ -432,6 +445,7 @@ class SessionService : LifecycleService() {
 
     fun startAirPlay(receiver: com.henry.kite.airplay.discovery.AirPlayReceiver, width: Int, height: Int) {
         if (!airPlaySenderAvailable(android.os.Build.VERSION.SDK_INT)) return
+        stopDlna()
         val link = airPlay ?: AirPlayLink(this).also { airPlay = it }
         airPlayId = airPlayReceiverId(receiver)
         link.onPin = airPlayPin
@@ -474,10 +488,62 @@ class SessionService : LifecycleService() {
         airPlayLive = false
         airPlayId = ""
         airPlayPhoneCopyFromActivity = false
-        stopAirPlayFrames()
+        if (!dlnaActive()) stopAirPlayFrames()
         airPlay?.stop()
-        releaseAirPlayPreviewHold()
-        noteOutput(hdmiShowing)
+        if (!dlnaActive()) releaseAirPlayPreviewHold()
+        noteOutput(hdmiShowing || dlnaLive)
+        refreshHdmiMicrophone()
+        updateForegroundType()
+    }
+
+    fun startDlna(renderer: DetectedDlna, width: Int, height: Int) {
+        stopAirPlay()
+        val link = dlna ?: DlnaLink(this).also { dlna = it }
+        dlnaId = renderer.id
+        dlnaRenderer = renderer
+        link.onFailed = {
+            dlnaLive = false
+            dlnaId = ""
+            dlnaRenderer = null
+            if (!airPlayActive()) stopAirPlayFrames()
+            if (!airPlayActive()) releaseAirPlayPreviewHold()
+            noteOutput(hdmiShowing)
+            refreshHdmiMicrophone()
+            dlnaFailed?.invoke()
+        }
+        link.onLive = {
+            dlnaLive = true
+            noteOutput(true)
+            updateForegroundType()
+            refreshHdmiMicrophone()
+            startAirPlayFrames(width, height)
+            dlnaStarted?.invoke()
+        }
+        val store = SettingsStore(this)
+        val movie = resolveMovieMic(store.movieMic, usbId.isNotEmpty() && usb.audioLayout() != null, inputMics(this))
+        link.start(renderer, width, height, store.recordAudio, movie.deviceId)
+        startAirPlayFrames(width, height)
+    }
+
+    fun offerDlnaFrame(bitmap: android.graphics.Bitmap) {
+        dlna?.offer(bitmap)
+    }
+
+    fun refreshDlnaAudio() {
+        synchronized(hdmiLock) {
+            syncDlnaAudioLocked()
+        }
+        updateForegroundType()
+    }
+
+    fun stopDlna() {
+        dlnaLive = false
+        dlnaId = ""
+        dlnaRenderer = null
+        if (!airPlayActive()) stopAirPlayFrames()
+        dlna?.stop()
+        if (!airPlayActive()) releaseAirPlayPreviewHold()
+        noteOutput(hdmiShowing || airPlayLive)
         refreshHdmiMicrophone()
         updateForegroundType()
     }
@@ -496,11 +562,15 @@ class SessionService : LifecycleService() {
     }
 
     private fun airPlayTap(): ((ShortArray, Int, Int) -> Unit)? {
-        if (!airPlayLive) return null
+        if (!airPlayLive && !dlnaLive) return null
         return { frame, sampleRate, channelCount ->
             airPlay?.offerPcm(frame, sampleRate, channelCount)
+            dlna?.offerPcm(frame, sampleRate, channelCount)
         }
     }
+
+    private fun remoteFramesWanted(): Boolean =
+        airPlayLive || airPlayId.isNotEmpty() || dlnaLive || dlnaId.isNotEmpty()
 
     private fun refreshHdmiMicrophoneLocked() {
         val store = SettingsStore(this)
@@ -542,12 +612,14 @@ class SessionService : LifecycleService() {
             if (phase == Phase.Preview && usbId.isNotEmpty() && take == null) usb.onPcm = null
             if (wasLive) updateForegroundType()
             syncAirPlayAudioLocked()
+            syncDlnaAudioLocked()
             return
         }
         val tap = plan.mode == HdmiMicMode.TakeTap || plan.mode == HdmiMicMode.UsbPreview
         take?.pcmTap = { frame, sampleRate, channelCount ->
             hdmiPlayer.offer(frame, sampleRate, channelCount)
             airPlay?.offerPcm(frame, sampleRate, channelCount)
+            dlna?.offerPcm(frame, sampleRate, channelCount)
         }
         val wasLive = hdmiMicLive
         hdmiMicLive = true
@@ -556,10 +628,12 @@ class SessionService : LifecycleService() {
             usb.onPcm = { frame ->
                 hdmiPlayer.offer(frame, plan.rate, plan.channels)
                 airPlay?.offerPcm(frame, plan.rate, plan.channels)
+                dlna?.offerPcm(frame, plan.rate, plan.channels)
             }
         }
         if (!wasLive) updateForegroundType()
         syncAirPlayAudioLocked()
+        syncDlnaAudioLocked()
     }
 
     private fun syncAirPlayAudioLocked() {
@@ -584,12 +658,34 @@ class SessionService : LifecycleService() {
         }
     }
 
+    private fun syncDlnaAudioLocked() {
+        val store = SettingsStore(this)
+        val takeHoldsMic = hdmiTakeHoldsMic(openingTake, takeLive, take != null)
+        val usbOpen = usbId.isNotEmpty() && usb.audioLayout() != null
+        val movie = resolveMovieMic(
+            hdmiMovieMicId(takeHoldsMic, store.movieMic, snapExplicit),
+            usbOpen,
+            inputMics(this),
+        )
+        val on = dlnaMicrophoneOn(dlnaLive || dlnaId.isNotEmpty(), store.recordAudio) && (movie.usb || hasMic())
+        val captureOwn = dlnaCaptureOwn(on, openingTake, take != null, movie.usb)
+        dlna?.setMicrophone(on, movie.deviceId, captureOwn)
+        if (on && movie.usb && take == null && !openingTake && phase == Phase.Preview && usbId.isNotEmpty()) {
+            val layout = usb.audioLayout()
+            if (!hdmiShowing) {
+                usb.onPcm = { frame ->
+                    if (layout != null) dlna?.offerPcm(frame, layout.sampleRate, layout.channels)
+                }
+            }
+        }
+    }
+
     private fun bindPreviewUseCases(
         cameraProvider: ProcessCameraProvider,
         info: CameraInfo,
         preview: Preview,
     ): Camera? {
-        val analysis = if (airPlayLive || airPlayId.isNotEmpty()) ensureAirPlayAnalysis() else null
+        val analysis = if (remoteFramesWanted()) ensureAirPlayAnalysis() else null
         return try {
             if (analysis != null) {
                 cameraProvider.bindToLifecycle(this, selector(info), preview, analysis)
@@ -676,6 +772,7 @@ class SessionService : LifecycleService() {
             airPlayLatest
         } ?: return
         airPlay?.offer(bitmap)
+        dlna?.offer(bitmap)
         if (draw != null && !bitmap.isRecycled) bitmap.recycle()
     }
 
@@ -690,6 +787,7 @@ class SessionService : LifecycleService() {
     /** Stops AirPlay own-capture so the movie can open the same microphone. */
     private fun releaseAirPlayPreviewCapture() {
         refreshAirPlayAudio()
+        refreshDlnaAudio()
     }
 
     private fun keepsRunning(): Boolean =
@@ -924,7 +1022,7 @@ class SessionService : LifecycleService() {
             failOpen()
             return
         }
-        if (airPlayLive || airPlayId.isNotEmpty()) startAirPlayFrames(size.width, size.height)
+        if (remoteFramesWanted()) startAirPlayFrames(size.width, size.height)
         val id = if (direct) directId else if (usbOpen) usbId else cameraId(info!!)
         val missed = store.misses().contains(missKey(id, size.width, size.height))
         if (usbOpen) openUsbRecording(size)
@@ -1801,7 +1899,7 @@ class SessionService : LifecycleService() {
         } catch (_: Exception) {
         }
         fan = null
-        if (airPlayLive || airPlayId.isNotEmpty()) startAirPlayFrames(1280, 720)
+        if (remoteFramesWanted()) startAirPlayFrames(1280, 720)
     }
 
     private fun camera2Session(): Camera2Session {
@@ -2233,7 +2331,7 @@ class SessionService : LifecycleService() {
             return
         }
         fan = draw
-        if (airPlayLive || airPlayId.isNotEmpty()) startAirPlayFrames(size.width, size.height)
+        if (remoteFramesWanted()) startAirPlayFrames(size.width, size.height)
         val input = draw.openInput(size.width, size.height)
         if (input == null) {
             directOpenFailed()
@@ -2792,7 +2890,9 @@ class SessionService : LifecycleService() {
     private fun fgType(): Int {
         var type = 0
         if (cameraPermitted()) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        if ((recordAudio && hasMic()) || hdmiMicLive || (airPlayLive && SettingsStore(this).recordAudio && hasMic())) {
+        if ((recordAudio && hasMic()) || hdmiMicLive || (airPlayLive && SettingsStore(this).recordAudio && hasMic()) ||
+            (dlnaLive && SettingsStore(this).recordAudio && hasMic())
+        ) {
             type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         }
         return type
@@ -3311,7 +3411,7 @@ class SessionService : LifecycleService() {
             fan = it
         }
         if (existing == null) fan = draw
-        if (airPlayLive || airPlayId.isNotEmpty()) startAirPlayFrames(size.width, size.height)
+        if (remoteFramesWanted()) startAirPlayFrames(size.width, size.height)
         draw.attachPreview(PreviewSink(surface, width, height))
         draw.setTurns(0, 0)
         usb.onPcm = null

@@ -8,7 +8,7 @@ With full screen off, the controls stay open only when the picture is already as
 
 A small orange dot at the top-left of the phone picture is lit while recording, including while paused, while a separate camera screen is showing, and while a cast or cable is mirroring this phone and Camera Cast is in front. It is not lit while you are only aiming. It is not on a separate camera screen, and it is not in the movie.
 
-Exit saves an open movie, then leaves the app. Exit asks whether to stop a live AirPlay session as well as a wireless cast. Stop casting starts selected. Keep casting leaves the cast on. If the cast stays on, confirm that it is continuing, then the movie is saved and the app leaves. A cable display does not ask. A phone-wide mirror then shows the rest of the phone. From the preview, Exit leaves and does not delete a movie.
+Exit saves an open movie, then leaves the app. Exit asks whether to stop a live AirPlay session or a live DLNA stream as well as a wireless cast. Stop casting starts selected. Keep casting leaves the cast on. If the cast stays on, confirm that it is continuing, then the movie is saved and the app leaves. A cable display does not ask. A phone-wide mirror then shows the rest of the phone. From the preview, Exit leaves and does not delete a movie.
 
 Volume Up, pressed twice quickly, starts from the preview. While recording, the same double-press pauses or resumes. Hold Volume Up to stop and finish the movie. Holding Volume Up does not start a recording.
 
@@ -64,7 +64,7 @@ Video codec defaults to H.264. HEVC and AV1 appear when the phone has a hardware
 
 Location in video is off. Turn it on and the phone asks to use location while Camera Cast is open. If you refuse, the setting turns off. A recent fix is stored in the movie file. It is not stored in the timeline. The location travels with the file when you share it.
 
-Record audio is on. The movie has one audio track. With no explicit choice, that track is the phone microphone, or the USB camera's own audio when that camera is selected and its audio opens. You can choose any microphone the phone lists, and the USB camera's audio when that camera is open. If the one you chose cannot be opened, the movie uses the phone microphone and the status says so. If you deny the microphone, Camera Cast still records the movie and warns you once. The track is then silent except for the chirp. The chirp file is unchanged. The chirp is not mixed into a USB track or any other microphone that is not the phone's built-in microphone. HDMI, a presentation, and AirPlay play that same microphone. Record audio off silences the movie and the TV. Extra microphone files are not sent to the TV. The chirp stays on the phone speaker.
+Record audio is on. The movie has one audio track. With no explicit choice, that track is the phone microphone, or the USB camera's own audio when that camera is selected and its audio opens. You can choose any microphone the phone lists, and the USB camera's audio when that camera is open. If the one you chose cannot be opened, the movie uses the phone microphone and the status says so. If you deny the microphone, Camera Cast still records the movie and warns you once. The track is then silent except for the chirp. The chirp file is unchanged. The chirp is not mixed into a USB track or any other microphone that is not the phone's built-in microphone. HDMI, a presentation, AirPlay, and DLNA play that same microphone. Record audio off silences the movie and the TV. Extra microphone files are not sent to the TV. The chirp stays on the phone speaker.
 
 Record other microphones is off, and it is separate from advanced cameras. Turn it on and each chosen microphone other than the movie's is saved as its own file, named with the take. Those files are not inside the movie. A pause writes silence into each of them for the blank span. One that cannot be opened is skipped, and the status names it. The movie keeps recording. A change applies to the next recording. With record audio off, those extra files are not written.
 
@@ -76,7 +76,7 @@ Recording size starts at the highest size the active camera can record. You can 
 
 Blank the picture while paused is off. Match the preview to the TV is off. Turn that on to lower the preview resolution while a separate camera picture is showing. It does not change the picture’s shape, and it does not change the saved movie. With no separate camera picture, it does nothing to the preview.
 
-Picture on the other screen defaults to the camera picture. On a presentation, that shows the camera with no controls. Choose a copy of this phone to draw the phone screen on that presentation. A Cast or Miracast route that Android only offers as a mirror still copies the phone.
+Picture on the other screen defaults to the camera picture. On a presentation, that shows the camera with no controls. Choose a copy of this phone to draw the phone screen on that presentation. A Cast or Miracast route that Android only offers as a mirror still copies the phone. AirPlay and DLNA send that same picture choice.
 
 The picture matches the frame being recorded. Settings does not switch that frame to 4:3.
 
@@ -94,9 +94,9 @@ Help is a list of tips. Tap a tip to read that one sentence. One button opens th
 
 ## On a TV
 
-Camera Cast can show the camera on another screen. The recording does not stop or pause when that screen is connected or removed. The chirp still plays from the phone speaker. It is not sent to the TV. HDMI, a presentation, and AirPlay play the same microphone the movie uses. Record audio off makes that display silent.
+Camera Cast can show the camera on another screen. The recording does not stop or pause when that screen is connected or removed. The chirp still plays from the phone speaker. It is not sent to the TV. HDMI, a presentation, AirPlay, and DLNA play the same microphone the movie uses. Record audio off makes that display silent.
 
-Cast, on the overlay, opens one list of this phone, each Cast or Miracast receiver Android reports, each presentation or HDMI display, and each AirPlay receiver this phone can see. Choose a receiver to show it. Choose this phone to stop the remote output. One remote screen is used at a time. A Cast or Miracast route that only copies the phone says so. Chromecast stays on the phone's own Cast. AirPlay is in that Cast picker. A phone that cannot load AirPlay still records. If the receiver asks for a PIN, Camera Cast asks for that PIN.
+Cast, on the overlay, opens one list of this phone, each Cast or Miracast receiver Android reports, each presentation or HDMI display, each AirPlay receiver this phone can see, and each DLNA or UPnP TV this phone can see. Choose a receiver to show it. Choose this phone to stop the remote output. One remote screen is used at a time. A Cast or Miracast route that only copies the phone says so. Chromecast stays on the phone's own Cast. AirPlay is in that Cast picker. A phone that cannot load AirPlay still records. If the receiver asks for a PIN, Camera Cast asks for that PIN. DLNA TVs are in that Cast picker. Some TVs cannot play the live stream. If a TV cannot play it, Camera Cast says so and recording continues.
 
 If the chosen screen can show its own picture, the TV shows the live camera in the recorded frame’s shape, anchored top-right, with nothing clipped, unless Settings asks for a copy of this phone. That camera picture has no controls, no lens circles, no orange dot, and no white flash. The phone still shows the live camera. The phone picture does not shrink when the controls open. The TV picture is not cropped to fill the screen.
 
