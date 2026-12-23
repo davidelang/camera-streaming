@@ -275,3 +275,10 @@
 ## 2026-12-23 - Help names the picture setting on the other screen
 
 - The Cast tip now says the other screen shows the camera unless Settings asks for a copy of this phone, so Help describes the picker, the picture setting, and HDMI carrying the movie microphone.
+
+## 2026-12-23 - Phone copy, HDMI microphone handoff, USB preview reopen, and pause
+
+- Phone copy now composites the PreviewView or TextureView camera picture into the software bitmap, then redraws the overlay chrome, so the presentation copy includes the live picture.
+- Starting a recording releases the HDMI preview microphone capture before the movie AudioRecord opens, then HDMI taps the movie microphone.
+- A USB preview stall reopen calls refreshHdmiMicrophone so HDMI receives the USB movie microphone again.
+- During pause the movie stays silent and TakeRecorder no longer sends live microphone frames to HDMI.
