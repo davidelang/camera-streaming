@@ -36,6 +36,19 @@ fun hdmiMovieMicId(takeHoldsMic: Boolean, storedMic: String, takeMic: String): S
 /** After the USB camera closes, HDMI is refreshed onto the microphone that remains. */
 fun hdmiRefreshOnUsbLeave(): Boolean = true
 
+/**
+ * HDMI take-tap format. A USB leave closes the camera before the take rolls
+ * onto the phone microphone, so the take can still report the USB layout.
+ */
+fun hdmiTakeTapFormat(usbAudioOpen: Boolean, takeRate: Int, takeChannels: Int): HdmiMicPlan {
+    if (!usbAudioOpen) return HdmiMicPlan(HdmiMicMode.TakeTap, Chirp.SAMPLE_RATE, 1)
+    return HdmiMicPlan(
+        HdmiMicMode.TakeTap,
+        takeRate.coerceAtLeast(1),
+        takeChannels.coerceIn(1, 2),
+    )
+}
+
 fun hdmiMicPlan(
     allowed: Boolean,
     openingTake: Boolean,

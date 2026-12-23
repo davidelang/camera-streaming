@@ -150,14 +150,28 @@ class ReceiverPickerTest {
         assertEquals(HdmiMicMode.PreviewCapture, afterLeavePreview.mode)
         assertEquals(Chirp.SAMPLE_RATE, afterLeavePreview.rate)
         assertEquals(1, afterLeavePreview.channels)
+        val staleTake = hdmiTakeTapFormat(
+            usbAudioOpen = false,
+            takeRate = 44_100,
+            takeChannels = 2,
+        )
+        assertEquals(Chirp.SAMPLE_RATE, staleTake.rate)
+        assertEquals(1, staleTake.channels)
+        val heldUsb = hdmiTakeTapFormat(
+            usbAudioOpen = true,
+            takeRate = 44_100,
+            takeChannels = 2,
+        )
+        assertEquals(44_100, heldUsb.rate)
+        assertEquals(2, heldUsb.channels)
         val afterLeaveTake = hdmiMicPlan(
             allowed = true,
             openingTake = false,
             takeAssigned = true,
             recording = true,
             movieUsb = false,
-            takeRate = Chirp.SAMPLE_RATE,
-            takeChannels = 1,
+            takeRate = staleTake.rate,
+            takeChannels = staleTake.channels,
             usbRate = 44_100,
             usbChannels = 2,
         )

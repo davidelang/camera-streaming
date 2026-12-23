@@ -394,14 +394,19 @@ class SessionService : LifecycleService() {
             (phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing || openingTake)
         val layout = usb.audioLayout()
         val openTake = take
+        val takeFormat = hdmiTakeTapFormat(
+            usbOpen,
+            openTake?.audioRate() ?: Chirp.SAMPLE_RATE,
+            openTake?.audioChannelCount() ?: 1,
+        )
         val plan = hdmiMicPlan(
             allowed = allowed,
             openingTake = openingTake,
             takeAssigned = takeAssigned,
             recording = recording,
             movieUsb = movie.usb,
-            takeRate = openTake?.audioRate() ?: Chirp.SAMPLE_RATE,
-            takeChannels = openTake?.audioChannelCount() ?: 1,
+            takeRate = takeFormat.rate,
+            takeChannels = takeFormat.channels,
             usbRate = layout?.sampleRate ?: Chirp.SAMPLE_RATE,
             usbChannels = layout?.channels ?: 1,
         )
