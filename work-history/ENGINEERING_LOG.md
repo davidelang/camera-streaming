@@ -313,3 +313,8 @@
 - The app compiles the pinned airplay and capture Kotlin sources. The copied tree under app/src/main/kotlin/com/henry/kite is gone.
 - minSdk stays 23. AirPlay still loads only on API 29 and later. Licenses still names Kite and LGPL-3.0.
 - AirPlayFinder no longer calls ReceiverDiscovery.close(), because the pinned discovery class has no close method.
+
+## 2026-12-23 - AirPlay discovery callback reuse after the Kite pin
+
+- AirPlayFinder now keeps one ReceiverDiscovery for the process. The pinned class registers a Wi-Fi NetworkCallback in init and has no close(), so a new instance on each MainActivity recreate would leave another callback registered.
+- startAirPlayFinder catches a failed ReceiverDiscovery construct, so a registerNetworkCallback throw does not leave MainActivity.onStart.
