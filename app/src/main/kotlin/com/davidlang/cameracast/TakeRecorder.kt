@@ -381,7 +381,7 @@ class TakeRecorder(
     fun offerExternalPcm(frame: ShortArray) {
         if (!externalPcm || frame.isEmpty()) return
         externalHeard = true
-        pcmTap?.invoke(frame, pcmRate, pcmChannels)
+        if (!audioHold) pcmTap?.invoke(frame, pcmRate, pcmChannels)
         synchronized(sync) {
             if (!audioHold && keepMicFrame(pcmQueue.size)) pcmQueue.add(frame)
         }
@@ -974,7 +974,7 @@ class TakeRecorder(
                     val mic = audioRecord
                     if (mic != null && pcmTap != null && !externalPcm) {
                         val n = mic.read(frame, 0, frame.size)
-                        if (n > 0) pcmTap?.invoke(frame.copyOf(n), pcmRate, pcmChannels)
+                        if (n > 0 && !audioHold) pcmTap?.invoke(frame.copyOf(n), pcmRate, pcmChannels)
                     } else {
                         Thread.sleep(10)
                     }
@@ -994,7 +994,7 @@ class TakeRecorder(
                 if (mic != null) {
                     val n = mic.read(frame, 0, frame.size)
                     if (n <= 0) continue
-                    pcmTap?.invoke(frame.copyOf(n), pcmRate, pcmChannels)
+                    if (!audioHold) pcmTap?.invoke(frame.copyOf(n), pcmRate, pcmChannels)
                 } else {
                     val offset = markOffsetMs
                     for (i in frame.indices) frame[i] = Chirp.sampleAt(index + i, offset)

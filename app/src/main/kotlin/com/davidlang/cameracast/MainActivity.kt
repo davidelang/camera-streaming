@@ -1943,10 +1943,59 @@ class MainActivity : AppCompatActivity() {
         if (root.width < 2 || root.height < 2) return null
         return try {
             val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
-            root.draw(Canvas(bitmap))
+            val canvas = Canvas(bitmap)
+            root.draw(canvas)
+            val preview = findViewById<PreviewView>(R.id.preview)
+            val directView = findViewById<TextureView>(R.id.direct_preview)
+            val cameraView: View?
+            val camera: Bitmap?
+            if (directView?.visibility == View.VISIBLE) {
+                cameraView = directView
+                camera = directView.bitmap
+            } else {
+                cameraView = preview
+                camera = preview?.bitmap
+            }
+            if (camera != null && cameraView != null && cameraView.width > 0 && cameraView.height > 0) {
+                val dest = viewRectOnRoot(cameraView, root)
+                canvas.drawBitmap(camera, null, dest, null)
+                camera.recycle()
+            }
+            drawCopyChrome(canvas, root)
             bitmap
         } catch (_: Exception) {
             null
+        }
+    }
+
+    private fun viewRectOnRoot(view: View, root: View): Rect {
+        val rootLoc = IntArray(2)
+        val viewLoc = IntArray(2)
+        root.getLocationOnScreen(rootLoc)
+        view.getLocationOnScreen(viewLoc)
+        val left = viewLoc[0] - rootLoc[0]
+        val top = viewLoc[1] - rootLoc[1]
+        return Rect(left, top, left + view.width, top + view.height)
+    }
+
+    private fun drawCopyChrome(canvas: Canvas, root: View) {
+        val ids = intArrayOf(
+            R.id.blackout,
+            R.id.hint_wider,
+            R.id.hint_longer,
+            R.id.overlay,
+            R.id.orange_dot,
+            R.id.sync_flash,
+            R.id.camera_gate,
+        )
+        for (id in ids) {
+            val view = findViewById<View>(id) ?: continue
+            if (view.visibility != View.VISIBLE) continue
+            val dest = viewRectOnRoot(view, root)
+            canvas.save()
+            canvas.translate(dest.left.toFloat(), dest.top.toFloat())
+            view.draw(canvas)
+            canvas.restore()
         }
     }
 

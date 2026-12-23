@@ -400,6 +400,12 @@ class SessionService : LifecycleService() {
         if (!wasLive) updateForegroundType()
     }
 
+    /** Closes the HDMI preview capture so the movie can open the same microphone. */
+    private fun releaseHdmiPreviewCapture() {
+        hdmiPlayer.stop()
+        hdmiMicLive = false
+    }
+
     private fun keepsRunning(): Boolean =
         phase == Phase.Recording || phase == Phase.Paused || phase == Phase.Finalizing || outputLive
 
@@ -1374,6 +1380,7 @@ class SessionService : LifecycleService() {
             onMicEvent = { event -> noteMic(event) },
         )
         store.takeInterrupted = true
+        releaseHdmiPreviewCapture()
         val ok = recorder.start(draw, spec)
         if (!ok) {
             recorder.abort()
@@ -2114,6 +2121,7 @@ class SessionService : LifecycleService() {
             onMicEvent = { event -> noteMic(event) },
         )
         store.takeInterrupted = true
+        releaseHdmiPreviewCapture()
         val ok = recorder.start(draw, spec)
         if (!ok) {
             recorder.abort()
@@ -2946,6 +2954,7 @@ class SessionService : LifecycleService() {
             onMicEvent = { event -> noteMic(event) },
         )
         store.takeInterrupted = true
+        releaseHdmiPreviewCapture()
         val ok = recorder.start(draw, spec)
         if (!ok) {
             recorder.abort()
@@ -3125,9 +3134,11 @@ class SessionService : LifecycleService() {
         if (!usb.start(still, draw, thermal)) {
             Log.e(USB_LOG, "reopen stream failed")
             armUsbStall()
+            if (!recording) refreshHdmiMicrophone()
             return
         }
         armUsbStall()
+        if (!recording) refreshHdmiMicrophone()
         if (openingTake && take == null) startUsbMux(nextSize)
     }
 
