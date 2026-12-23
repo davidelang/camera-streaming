@@ -1,0 +1,11 @@
+name = "kite"
+git_https = "https://github.com/itsHenry35/Kite.git"
+git_ssh = "git@github.com:itsHenry35/Kite.git"
+git_sha = "ac095c4658cb1cfc5949040baefa2ed0d71ef895"
+git_describe = "ac095c4"
+track_branch = "main"
+reproducible = true
+build_time = "minutes"
+requires_writable_src = false
+build = []
+consumer_note = "AirPlay sender Kotlin sources. The app compiles airplay and capture from src; Kite Gradle modules are not included."

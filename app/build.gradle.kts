@@ -238,6 +238,14 @@ android {
     sourceSets {
         getByName("main") {
             assets.srcDir(rootProject.file("docs/user-manual"))
+            // Pinned Kite sender sources. Materialize with ./third_party/fetch-deps kite.
+            val kiteAirplay = rootProject.file("third_party/kite/src/airplay/src/main/java")
+            val kiteCapture = rootProject.file("third_party/kite/src/capture/src/main/java")
+            if (!kiteAirplay.isDirectory || !kiteCapture.isDirectory) {
+                error("Kite pin sources missing; run ./third_party/fetch-deps kite")
+            }
+            kotlin.srcDir(kiteAirplay)
+            kotlin.srcDir(kiteCapture)
         }
     }
     externalNativeBuild {

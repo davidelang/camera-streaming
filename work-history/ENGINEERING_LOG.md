@@ -306,3 +306,10 @@
 
 - Exit Keep now leaves a live AirPlay session up. The service keeps sending the camera picture after the activity is gone, and a recreated screen restores that AirPlay choice.
 - Choosing This phone stops AirPlay even after a recreate. Stop cancels an in-flight connect. Discovery unregisters its network callback. A failed AirPlay session clears the live output, and swiping the task away leaves AirPlay up.
+
+## 2026-12-23 - Pin Kite and compile the AirPlay sender from the pin
+
+- Kite is pinned at itsHenry35/Kite ac095c4658cb1cfc5949040baefa2ed0d71ef895 under third_party/kite.
+- The app compiles the pinned airplay and capture Kotlin sources. The copied tree under app/src/main/kotlin/com/henry/kite is gone.
+- minSdk stays 23. AirPlay still loads only on API 29 and later. Licenses still names Kite and LGPL-3.0.
+- AirPlayFinder no longer calls ReceiverDiscovery.close(), because the pinned discovery class has no close method.
