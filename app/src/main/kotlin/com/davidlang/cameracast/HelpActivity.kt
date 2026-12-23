@@ -33,7 +33,7 @@ class HelpActivity : AppCompatActivity() {
         wire(
             R.id.tip_wireless,
             S("Cast"),
-            S("Cast opens a list of this phone and the receivers this phone can already reach. A Cast or Miracast route that only copies the phone says so."),
+            S("Cast opens a list of this phone and the receivers this phone can already reach. A Cast or Miracast route that only copies the phone says so. The other screen shows the camera unless Settings asks for a copy of this phone."),
         )
         wire(
             R.id.tip_chromecast,

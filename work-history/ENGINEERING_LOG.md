@@ -271,3 +271,7 @@
 - Cast now opens one in-app list of this phone, each live-video route Android reports, and each presentation or HDMI display. Choosing a route selects it. Choosing a display shows it. Choosing this phone stops the remote output. One remote screen at a time.
 - Settings has a picture choice that defaults to the camera. On a presentation that shows the camera with no overlay, or a copy of the phone when that is chosen. A Cast or Miracast mirror still copies the phone, and the list says so.
 - While a presentation or HDMI display is showing and Record audio is on, that display plays the same microphone the movie uses. Record audio off silences it. Extra microphone files stay sidecars. The chirp stays on the phone speaker. Chromecast stays on system Cast. AirPlay and DLNA stay later.
+
+## 2026-12-23 - Help names the picture setting on the other screen
+
+- The Cast tip now says the other screen shows the camera unless Settings asks for a copy of this phone, so Help describes the picker, the picture setting, and HDMI carrying the movie microphone.
