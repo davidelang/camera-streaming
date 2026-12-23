@@ -87,7 +87,7 @@ class DlnaFinder(context: Context) {
         try {
             socket = DatagramSocket(null)
             socket.reuseAddress = true
-            socket.soTimeout = 1500
+            socket.soTimeout = 250
             socket.bind(InetSocketAddress(0))
             val payload = (
                 "M-SEARCH * HTTP/1.1\r\n" +
@@ -100,11 +100,13 @@ class DlnaFinder(context: Context) {
             val group = InetAddress.getByName("239.255.255.250")
             socket.send(DatagramPacket(payload, payload.size, group, 1900))
             val buf = ByteArray(2048)
-            val deadline = System.currentTimeMillis() + 1800L
+            val deadline = System.currentTimeMillis() + 2500L
             while (System.currentTimeMillis() < deadline) {
                 val packet = DatagramPacket(buf, buf.size)
                 try {
                     socket.receive(packet)
+                } catch (_: java.net.SocketTimeoutException) {
+                    continue
                 } catch (_: Exception) {
                     break
                 }

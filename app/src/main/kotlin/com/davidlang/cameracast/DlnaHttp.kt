@@ -74,37 +74,60 @@ internal fun dlnaResolveUrl(base: String, maybeRelative: String): String {
     }
 }
 
-internal fun dlnaParseHttpReply(raw: String): DlnaHttpReply {
-    val split = raw.indexOf("\r\n\r\n")
-    val header = if (split >= 0) raw.substring(0, split) else raw
-    val body = if (split >= 0) raw.substring(split + 4) else ""
+internal fun dlnaParseHttpReply(raw: ByteArray): DlnaHttpReply {
+    val split = indexOfHeaderBodySplit(raw)
+    val headerBytes = if (split >= 0) raw.copyOfRange(0, split) else raw
+    val bodyBytes = if (split >= 0) raw.copyOfRange(split + 4, raw.size) else ByteArray(0)
+    val header = String(headerBytes, Charsets.ISO_8859_1)
     val statusLine = header.lineSequence().firstOrNull().orEmpty()
     val status = statusLine.split(' ').getOrNull(1)?.toIntOrNull() ?: 0
-    val decoded = if (header.contains("Transfer-Encoding: chunked", ignoreCase = true)) {
-        dlnaDecodeChunked(body)
+    val decodedBytes = if (header.contains("Transfer-Encoding: chunked", ignoreCase = true)) {
+        dlnaDecodeChunked(bodyBytes)
     } else {
-        body
+        bodyBytes
     }
-    return DlnaHttpReply(status, decoded)
+    return DlnaHttpReply(status, String(decodedBytes, Charsets.UTF_8))
 }
 
-private fun dlnaDecodeChunked(body: String): String {
-    val out = StringBuilder()
-    var rest = body
-    while (rest.isNotEmpty()) {
-        val lineEnd = rest.indexOf("\r\n")
+internal fun dlnaDecodeChunked(body: ByteArray): ByteArray {
+    val out = ByteArrayOutputStream()
+    var i = 0
+    while (i < body.size) {
+        val lineEnd = indexOfCrlf(body, i)
         if (lineEnd < 0) break
-        val size = rest.substring(0, lineEnd).trim().toIntOrNull(16) ?: break
+        val size = String(body, i, lineEnd - i, Charsets.US_ASCII).trim().toIntOrNull(16) ?: break
         if (size == 0) break
         val start = lineEnd + 2
-        val end = (start + size).coerceAtMost(rest.length)
-        out.append(rest.substring(start, end))
-        rest = if (end + 2 <= rest.length) rest.substring(end + 2) else ""
+        val end = (start + size).coerceAtMost(body.size)
+        out.write(body, start, end - start)
+        i = if (end + 2 <= body.size) end + 2 else body.size
     }
-    return out.toString()
+    return out.toByteArray()
 }
 
-private fun dlnaReadAll(stream: java.io.InputStream): String {
+private fun indexOfHeaderBodySplit(raw: ByteArray): Int {
+    var i = 0
+    while (i + 3 < raw.size) {
+        if (raw[i] == '\r'.code.toByte() && raw[i + 1] == '\n'.code.toByte() &&
+            raw[i + 2] == '\r'.code.toByte() && raw[i + 3] == '\n'.code.toByte()
+        ) {
+            return i
+        }
+        i++
+    }
+    return -1
+}
+
+private fun indexOfCrlf(data: ByteArray, from: Int): Int {
+    var i = from
+    while (i + 1 < data.size) {
+        if (data[i] == '\r'.code.toByte() && data[i + 1] == '\n'.code.toByte()) return i
+        i++
+    }
+    return -1
+}
+
+private fun dlnaReadAll(stream: java.io.InputStream): ByteArray {
     val out = ByteArrayOutputStream()
     val buf = ByteArray(4096)
     while (true) {
@@ -112,7 +135,7 @@ private fun dlnaReadAll(stream: java.io.InputStream): String {
         if (n < 0) break
         out.write(buf, 0, n)
     }
-    return out.toString(Charsets.UTF_8.name())
+    return out.toByteArray()
 }
 
 internal fun dlnaXmlEscape(text: String): String =

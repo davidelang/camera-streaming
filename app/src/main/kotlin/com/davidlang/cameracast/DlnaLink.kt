@@ -131,7 +131,7 @@ class DlnaLink(private val context: Context) {
             for (frame in encoder.drain()) {
                 val annex = annexB(frame.data)
                 if (frame.codecConfig) {
-                    spsPps = annex
+                    spsPps = mergeAvcParameterSets(spsPps, annex)
                     continue
                 }
                 val key = startsWithSps(annex) || isIdr(annex)
@@ -171,6 +171,75 @@ class DlnaLink(private val context: Context) {
         server = null
         spsPps = null
     }
+}
+
+internal fun mergeAvcParameterSets(existing: ByteArray?, incoming: ByteArray): ByteArray {
+    var sps: ByteArray? = null
+    var pps: ByteArray? = null
+    fun take(data: ByteArray) {
+        for (nal in annexBNals(data)) {
+            if (nal.isEmpty()) continue
+            when (nal[0].toInt() and 0x1F) {
+                7 -> sps = nal
+                8 -> pps = nal
+            }
+        }
+    }
+    if (existing != null) take(existing)
+    take(incoming)
+    if (sps == null && pps == null) {
+        return if (existing == null || existing.isEmpty()) incoming else existing + incoming
+    }
+    val out = java.io.ByteArrayOutputStream()
+    sps?.let {
+        out.write(byteArrayOf(0, 0, 0, 1))
+        out.write(it)
+    }
+    pps?.let {
+        out.write(byteArrayOf(0, 0, 0, 1))
+        out.write(it)
+    }
+    return out.toByteArray()
+}
+
+internal fun annexBNals(annex: ByteArray): List<ByteArray> {
+    val starts = ArrayList<Int>()
+    var i = 0
+    while (i + 3 < annex.size) {
+        if (annex[i] == 0.toByte() && annex[i + 1] == 0.toByte() && annex[i + 2] == 1.toByte()) {
+            starts.add(i + 3)
+            i += 3
+        } else if (i + 4 <= annex.size && annex[i] == 0.toByte() && annex[i + 1] == 0.toByte() &&
+            annex[i + 2] == 0.toByte() && annex[i + 3] == 1.toByte()
+        ) {
+            starts.add(i + 4)
+            i += 4
+        } else {
+            i++
+        }
+    }
+    if (starts.isEmpty()) return listOf(annex)
+    val out = ArrayList<ByteArray>()
+    for (n in starts.indices) {
+        val from = starts[n]
+        val to = if (n + 1 < starts.size) {
+            var end = starts[n + 1]
+            if (end >= 4 && annex[end - 4] == 0.toByte() && annex[end - 3] == 0.toByte() &&
+                annex[end - 2] == 0.toByte() && annex[end - 1] == 1.toByte()
+            ) {
+                end -= 4
+            } else if (end >= 3 && annex[end - 3] == 0.toByte() && annex[end - 2] == 0.toByte() &&
+                annex[end - 1] == 1.toByte()
+            ) {
+                end -= 3
+            }
+            end
+        } else {
+            annex.size
+        }
+        if (to > from) out.add(annex.copyOfRange(from, to))
+    }
+    return out
 }
 
 internal fun isIdr(annex: ByteArray): Boolean {

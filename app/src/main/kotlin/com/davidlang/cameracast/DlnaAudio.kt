@@ -24,6 +24,7 @@ class DlnaAudio(private val context: Context) {
     private val pending = ArrayList<Short>()
     private var resamplePos = 0.0
     private var ptsUs = 0L
+    private var heldPcm: ByteArray? = null
 
     fun start(microphoneOn: Boolean, movieDeviceId: Int, captureOwn: Boolean = microphoneOn) {
         if (running && this.microphoneOn == microphoneOn && deviceId == movieDeviceId && this.captureOwn == captureOwn) {
@@ -49,15 +50,24 @@ class DlnaAudio(private val context: Context) {
 
     fun nextAdts(): Pair<ByteArray, Long>? {
         if (!running) return null
-        val pcm = nextStereo48() ?: return null
         val encoder = codec ?: return null
         try {
-            val inIndex = encoder.dequeueInputBuffer(8_000)
-            if (inIndex >= 0) {
-                val input = encoder.getInputBuffer(inIndex) ?: return null
-                input.clear()
-                input.put(pcm)
-                encoder.queueInputBuffer(inIndex, 0, pcm.size, ptsUs, 0)
+            if (heldPcm == null) {
+                heldPcm = nextStereo48()
+            }
+            val pcm = heldPcm
+            if (pcm != null) {
+                val inIndex = encoder.dequeueInputBuffer(8_000)
+                if (inIndex >= 0) {
+                    val input = encoder.getInputBuffer(inIndex)
+                    if (input != null) {
+                        input.clear()
+                        input.put(pcm)
+                        encoder.queueInputBuffer(inIndex, 0, pcm.size, ptsUs, 0)
+                        ptsUs += 1024L * 1_000_000L / SAMPLE_RATE
+                        heldPcm = null
+                    }
+                }
             }
             val info = MediaCodec.BufferInfo()
             val outIndex = encoder.dequeueOutputBuffer(info, 8_000)
@@ -75,9 +85,7 @@ class DlnaAudio(private val context: Context) {
                 }
                 encoder.releaseOutputBuffer(outIndex, false)
                 if (bytes != null) {
-                    val stamp = ptsUs
-                    ptsUs += 1024L * 1_000_000L / SAMPLE_RATE
-                    return adtsFrame(bytes, SAMPLE_RATE, 2) to stamp
+                    return adtsFrame(bytes, SAMPLE_RATE, 2) to info.presentationTimeUs
                 }
             }
         } catch (_: Exception) {
@@ -98,6 +106,7 @@ class DlnaAudio(private val context: Context) {
         pending.clear()
         resamplePos = 0.0
         ptsUs = 0L
+        heldPcm = null
         try {
             codec?.stop()
         } catch (_: Exception) {
