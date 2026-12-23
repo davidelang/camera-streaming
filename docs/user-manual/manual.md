@@ -8,7 +8,7 @@ With full screen off, the controls stay open only when the picture is already as
 
 A small orange dot at the top-left of the phone picture is lit while recording, including while paused, while a separate camera screen is showing, and while a cast or cable is mirroring this phone and Camera Cast is in front. It is not lit while you are only aiming. It is not on a separate camera screen, and it is not in the movie.
 
-Exit saves an open movie, then leaves the app. When a wireless cast is on, Exit asks whether to stop it. Stop casting starts selected. Keep casting leaves the cast on. If the cast stays on, confirm that it is continuing, then the movie is saved and the app leaves. A cable display does not ask. A phone-wide mirror then shows the rest of the phone. From the preview, Exit leaves and does not delete a movie.
+Exit saves an open movie, then leaves the app. Exit asks whether to stop a live AirPlay session as well as a wireless cast. Stop casting starts selected. Keep casting leaves the cast on. If the cast stays on, confirm that it is continuing, then the movie is saved and the app leaves. A cable display does not ask. A phone-wide mirror then shows the rest of the phone. From the preview, Exit leaves and does not delete a movie.
 
 Volume Up, pressed twice quickly, starts from the preview. While recording, the same double-press pauses or resumes. Hold Volume Up to stop and finish the movie. Holding Volume Up does not start a recording.
 

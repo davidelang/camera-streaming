@@ -572,8 +572,7 @@ class SessionService : LifecycleService() {
             inputMics(this),
         )
         val on = airPlayMicrophoneOn(airPlayLive, store.recordAudio) && (movie.usb || hasMic())
-        val tapping = take != null || openingTake
-        val captureOwn = on && !tapping && !movie.usb
+        val captureOwn = airPlayCaptureOwn(on, openingTake, take != null, movie.usb)
         airPlay?.setMicrophone(on, movie.deviceId, captureOwn)
         if (on && movie.usb && take == null && !openingTake && phase == Phase.Preview && usbId.isNotEmpty()) {
             val layout = usb.audioLayout()
@@ -686,6 +685,11 @@ class SessionService : LifecycleService() {
             hdmiPlayer.stop()
             hdmiMicLive = false
         }
+    }
+
+    /** Stops AirPlay own-capture so the movie can open the same microphone. */
+    private fun releaseAirPlayPreviewCapture() {
+        refreshAirPlayAudio()
     }
 
     private fun keepsRunning(): Boolean =
@@ -1664,6 +1668,7 @@ class SessionService : LifecycleService() {
         )
         store.takeInterrupted = true
         releaseHdmiPreviewCapture()
+        releaseAirPlayPreviewCapture()
         val ok = recorder.start(draw, spec)
         if (!ok) {
             recorder.abort()
@@ -2407,6 +2412,7 @@ class SessionService : LifecycleService() {
         )
         store.takeInterrupted = true
         releaseHdmiPreviewCapture()
+        releaseAirPlayPreviewCapture()
         val ok = recorder.start(draw, spec)
         if (!ok) {
             recorder.abort()
@@ -3242,6 +3248,7 @@ class SessionService : LifecycleService() {
         )
         store.takeInterrupted = true
         releaseHdmiPreviewCapture()
+        releaseAirPlayPreviewCapture()
         val ok = recorder.start(draw, spec)
         if (!ok) {
             recorder.abort()

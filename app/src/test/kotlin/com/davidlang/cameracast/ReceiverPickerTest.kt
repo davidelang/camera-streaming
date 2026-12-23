@@ -194,6 +194,50 @@ class ReceiverPickerTest {
     }
 
     @Test
+    fun openingTakeStopsAirPlayOwnCapture() {
+        assertTrue(
+            airPlayCaptureOwn(
+                microphoneOn = true,
+                openingTake = false,
+                takeAssigned = false,
+                movieUsb = false,
+            ),
+        )
+        assertFalse(
+            airPlayCaptureOwn(
+                microphoneOn = true,
+                openingTake = true,
+                takeAssigned = false,
+                movieUsb = false,
+            ),
+        )
+        assertFalse(
+            airPlayCaptureOwn(
+                microphoneOn = true,
+                openingTake = true,
+                takeAssigned = true,
+                movieUsb = false,
+            ),
+        )
+        assertFalse(
+            airPlayCaptureOwn(
+                microphoneOn = false,
+                openingTake = false,
+                takeAssigned = false,
+                movieUsb = false,
+            ),
+        )
+        assertFalse(
+            airPlayCaptureOwn(
+                microphoneOn = true,
+                openingTake = false,
+                takeAssigned = false,
+                movieUsb = true,
+            ),
+        )
+    }
+
+    @Test
     fun airPlayRowAppearsInThePickerList() {
         val device = DetectedAirPlay("10.0.0.8:7000", "Living Room")
         val listed = listedReceivers(

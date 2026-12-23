@@ -318,3 +318,9 @@
 
 - AirPlayFinder now keeps one ReceiverDiscovery for the process. The pinned class registers a Wi-Fi NetworkCallback in init and has no close(), so a new instance on each MainActivity recreate would leave another callback registered.
 - startAirPlayFinder catches a failed ReceiverDiscovery construct, so a registerNetworkCallback throw does not leave MainActivity.onStart.
+
+## 2026-12-23 - AirPlay take microphone, phone-copy leave, orientation, and BLE scan
+
+- Starting a take now stops AirPlay own-capture before the movie opens the microphone on the CameraX, Camera2, and USB mux paths.
+- Leaving the camera screen stops the activity AirPlay pump and clears the phone-copy flag on the session after unbind, so the receiver keeps getting a picture.
+- Locked-while-live orientation treats a live AirPlay session as live. AirPlay discovery asks for the BLE scan permission and refreshes after a grant. Exit text asks about a live AirPlay session.

@@ -31,6 +31,10 @@ class AirPlayFinder(context: Context) {
     fun find(id: String): AirPlayReceiver? =
         receivers.firstOrNull { airPlayReceiverId(it) == id }
 
+    fun refresh() {
+        discovery.refresh()
+    }
+
     fun stop() {
         job?.cancel()
         job = null

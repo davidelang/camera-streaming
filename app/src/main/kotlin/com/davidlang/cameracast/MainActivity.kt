@@ -64,6 +64,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.henry.kite.airplay.discovery.BleBeaconScanner
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -107,6 +108,7 @@ class MainActivity : AppCompatActivity() {
     private var laidFrameH = -1
     private var dotPlaced = false
     private var awaitingCamera = false
+    private var airPlayScanAsked = false
     private var storageWarned = false
     private var sessionAllowed = false
     private var takeSurface: Surface? = null
@@ -153,6 +155,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         onPermissions()
+        if (airPlaySenderAvailable(Build.VERSION.SDK_INT) && BleBeaconScanner.hasPermission(this)) {
+            airPlayFinder?.refresh()
+        }
     }
 
     private val connection = object : ServiceConnection {
@@ -254,6 +259,9 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         if (sessionAllowed) ensureSession()
         startAirPlayFinder()
+        if (airPlaySenderAvailable(Build.VERSION.SDK_INT) && BleBeaconScanner.hasPermission(this)) {
+            airPlayFinder?.refresh()
+        }
     }
 
     override fun onResume() {
@@ -302,7 +310,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         service?.noteOutput(outputKeepsCamera(facts))
+        stopAirPlayPump()
         if (!leaving) unbindSession()
+        app().session()?.noteAirPlayPhoneCopy(false)
         handler.removeCallbacks(hideFlash)
         findViewById<View>(R.id.sync_flash)?.visibility = View.GONE
         super.onStop()
@@ -668,6 +678,7 @@ class MainActivity : AppCompatActivity() {
         maybeWarnStorage()
         maybeWarnNotifications()
         maybeShowCameraTip()
+        if (airPlayFinder != null) requestAirPlayScanPermission()
     }
 
     private fun onCameraAllow() {
@@ -1242,7 +1253,13 @@ class MainActivity : AppCompatActivity() {
     private fun applyOrientation() {
         val snap = latest
         val recording = snap?.phase == Phase.Recording || snap?.phase == Phase.Paused
-        val live = orangeDotLit(recording, facts.presentationShowing, mirrorRouteUp(facts), resumed)
+        val live = orientationLive(
+            recording,
+            facts.presentationShowing,
+            facts.airPlayLive,
+            mirrorRouteUp(facts),
+            resumed,
+        )
         val next = activityOrientation(SettingsStore(this).orientationMode, live, externalLandscape())
         if (requestedOrientation != next) requestedOrientation = next
     }
@@ -1551,9 +1568,10 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val phase = latest?.phase ?: Phase.Preview
-        val lit = !gateVisible() && orangeDotLit(
+        val lit = !gateVisible() && orientationLive(
             phase == Phase.Recording || phase == Phase.Paused,
-            facts.presentationShowing || facts.airPlayLive,
+            facts.presentationShowing,
+            facts.airPlayLive,
             mirrorRouteUp(facts),
             app().isForeground(),
         )
@@ -2028,6 +2046,16 @@ class MainActivity : AppCompatActivity() {
         }
         airPlayFinder = finder
         finder.start { }
+        requestAirPlayScanPermission()
+    }
+
+    private fun requestAirPlayScanPermission() {
+        if (!airPlaySenderAvailable(Build.VERSION.SDK_INT)) return
+        if (!hasCamera() || awaitingCamera) return
+        if (BleBeaconScanner.hasPermission(this)) return
+        if (airPlayScanAsked) return
+        airPlayScanAsked = true
+        permissionLauncher.launch(BleBeaconScanner.requiredPermissions())
     }
 
     private fun startChosenAirPlay(id: String) {

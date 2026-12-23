@@ -89,3 +89,17 @@ fun orangeDotLit(
     if (presentationShowing) return true
     return mirrorUp && foreground
 }
+
+/** Locked-while-live uses the orange-dot live test, including a live AirPlay session. */
+fun orientationLive(
+    recordingOrPaused: Boolean,
+    presentationShowing: Boolean,
+    airPlayLive: Boolean,
+    mirrorUp: Boolean,
+    foreground: Boolean,
+): Boolean = orangeDotLit(
+    recordingOrPaused,
+    presentationShowing || airPlayLive,
+    mirrorUp,
+    foreground,
+)

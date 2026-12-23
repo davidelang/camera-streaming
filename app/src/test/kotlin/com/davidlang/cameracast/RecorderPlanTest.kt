@@ -93,6 +93,31 @@ class RecorderPlanTest {
     }
 
     @Test
+    fun airPlayLiveLocksOrientation() {
+        val live = orientationLive(
+            recordingOrPaused = false,
+            presentationShowing = false,
+            airPlayLive = true,
+            mirrorUp = false,
+            foreground = true,
+        )
+        assertTrue(live)
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_LOCKED,
+            activityOrientation(ORI_LANDSCAPE_LOCK, live, null),
+        )
+        assertFalse(
+            orientationLive(
+                recordingOrPaused = false,
+                presentationShowing = false,
+                airPlayLive = false,
+                mirrorUp = false,
+                foreground = true,
+            ),
+        )
+    }
+
+    @Test
     fun recordedFrameOrientation() {
         assertEquals(2, encoderExtraTurns(0, 180))
         assertEquals(0, encoderExtraTurns(0, 90))
