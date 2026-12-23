@@ -40,4 +40,129 @@ class ReceiverPickerTest {
         assertFalse(hdmiMicrophoneOn(false, false))
         assertTrue(hdmiMicrophoneOn(true, true))
     }
+
+    @Test
+    fun openingTakeIsNotHdmiPreview() {
+        assertTrue(hdmiOpeningTakeHoldsMic(openingTake = true, takeAssigned = false))
+        assertFalse(hdmiOpeningTakeHoldsMic(openingTake = true, takeAssigned = true))
+        assertFalse(hdmiOpeningTakeHoldsMic(openingTake = false, takeAssigned = false))
+        val opening = hdmiMicPlan(
+            allowed = true,
+            openingTake = true,
+            takeAssigned = false,
+            recording = false,
+            movieUsb = false,
+            takeRate = Chirp.SAMPLE_RATE,
+            takeChannels = 1,
+            usbRate = Chirp.SAMPLE_RATE,
+            usbChannels = 1,
+        )
+        assertEquals(HdmiMicMode.HoldForTake, opening.mode)
+        val preview = hdmiMicPlan(
+            allowed = true,
+            openingTake = false,
+            takeAssigned = false,
+            recording = false,
+            movieUsb = false,
+            takeRate = Chirp.SAMPLE_RATE,
+            takeChannels = 1,
+            usbRate = Chirp.SAMPLE_RATE,
+            usbChannels = 1,
+        )
+        assertEquals(HdmiMicMode.PreviewCapture, preview.mode)
+        val assigned = hdmiMicPlan(
+            allowed = true,
+            openingTake = true,
+            takeAssigned = true,
+            recording = true,
+            movieUsb = false,
+            takeRate = Chirp.SAMPLE_RATE,
+            takeChannels = 1,
+            usbRate = Chirp.SAMPLE_RATE,
+            usbChannels = 1,
+        )
+        assertEquals(HdmiMicMode.TakeTap, assigned.mode)
+    }
+
+    @Test
+    fun settingsMicChangeDuringTakeKeepsHdmiFormat() {
+        assertTrue(hdmiTakeHoldsMic(openingTake = false, takeLive = true, takeAssigned = true))
+        assertEquals("usb", hdmiMovieMicId(takeHoldsMic = true, storedMic = "", takeMic = "usb"))
+        assertEquals("", hdmiMovieMicId(takeHoldsMic = false, storedMic = "", takeMic = "usb"))
+        val duringTake = hdmiMicPlan(
+            allowed = true,
+            openingTake = false,
+            takeAssigned = true,
+            recording = true,
+            movieUsb = true,
+            takeRate = 44_100,
+            takeChannels = 2,
+            usbRate = Chirp.SAMPLE_RATE,
+            usbChannels = 1,
+        )
+        assertEquals(HdmiMicMode.TakeTap, duringTake.mode)
+        assertEquals(44_100, duringTake.rate)
+        assertEquals(2, duringTake.channels)
+        val afterStoredChange = hdmiMicPlan(
+            allowed = true,
+            openingTake = false,
+            takeAssigned = true,
+            recording = true,
+            movieUsb = false,
+            takeRate = 44_100,
+            takeChannels = 2,
+            usbRate = Chirp.SAMPLE_RATE,
+            usbChannels = 1,
+        )
+        assertEquals(HdmiMicMode.TakeTap, afterStoredChange.mode)
+        assertEquals(44_100, afterStoredChange.rate)
+        assertEquals(2, afterStoredChange.channels)
+    }
+
+    @Test
+    fun usbLeaveRefreshesHdmiMicrophone() {
+        assertTrue(hdmiRefreshOnUsbLeave())
+        val usbPreview = hdmiMicPlan(
+            allowed = true,
+            openingTake = false,
+            takeAssigned = false,
+            recording = false,
+            movieUsb = true,
+            takeRate = Chirp.SAMPLE_RATE,
+            takeChannels = 1,
+            usbRate = 44_100,
+            usbChannels = 2,
+        )
+        assertEquals(HdmiMicMode.UsbPreview, usbPreview.mode)
+        assertEquals(44_100, usbPreview.rate)
+        assertEquals(2, usbPreview.channels)
+        val afterLeavePreview = hdmiMicPlan(
+            allowed = true,
+            openingTake = false,
+            takeAssigned = false,
+            recording = false,
+            movieUsb = false,
+            takeRate = Chirp.SAMPLE_RATE,
+            takeChannels = 1,
+            usbRate = 44_100,
+            usbChannels = 2,
+        )
+        assertEquals(HdmiMicMode.PreviewCapture, afterLeavePreview.mode)
+        assertEquals(Chirp.SAMPLE_RATE, afterLeavePreview.rate)
+        assertEquals(1, afterLeavePreview.channels)
+        val afterLeaveTake = hdmiMicPlan(
+            allowed = true,
+            openingTake = false,
+            takeAssigned = true,
+            recording = true,
+            movieUsb = false,
+            takeRate = Chirp.SAMPLE_RATE,
+            takeChannels = 1,
+            usbRate = 44_100,
+            usbChannels = 2,
+        )
+        assertEquals(HdmiMicMode.TakeTap, afterLeaveTake.mode)
+        assertEquals(Chirp.SAMPLE_RATE, afterLeaveTake.rate)
+        assertEquals(1, afterLeaveTake.channels)
+    }
 }

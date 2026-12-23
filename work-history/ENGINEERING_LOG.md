@@ -282,3 +282,10 @@
 - Starting a recording releases the HDMI preview microphone capture before the movie AudioRecord opens, then HDMI taps the movie microphone.
 - A USB preview stall reopen calls refreshHdmiMicrophone so HDMI receives the USB movie microphone again.
 - During pause the movie stays silent and TakeRecorder no longer sends live microphone frames to HDMI.
+
+## 2026-12-23 - HDMI microphone opening, lock, USB leave, and take format
+
+- Opening a take no longer lets an HDMI refresh start a preview capture on the microphone the movie is opening. After the take is assigned, HDMI plays the take tap.
+- HDMI start, stop, offer, and refresh share locks so the UI path, the mux IO thread, and the HDMI capture thread do not overlap.
+- Unplugging a USB camera, or falling back from it, refreshes HDMI onto the microphone that remains.
+- A Settings movie-microphone change during a take is stored for the next take. HDMI keeps the take tap at the take sample rate and channel count.

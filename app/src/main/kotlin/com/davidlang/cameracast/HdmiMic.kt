@@ -15,11 +15,70 @@ import java.util.concurrent.TimeUnit
 fun hdmiMicrophoneOn(presentationShowing: Boolean, recordAudio: Boolean): Boolean =
     presentationShowing && recordAudio
 
+enum class HdmiMicMode { Silent, HoldForTake, TakeTap, UsbPreview, PreviewCapture }
+
+data class HdmiMicPlan(
+    val mode: HdmiMicMode,
+    val rate: Int,
+    val channels: Int,
+)
+
+/** Opening a take owns the microphone. HDMI does not treat that window as preview. */
+fun hdmiOpeningTakeHoldsMic(openingTake: Boolean, takeAssigned: Boolean): Boolean =
+    openingTake && !takeAssigned
+
+fun hdmiTakeHoldsMic(openingTake: Boolean, takeLive: Boolean, takeAssigned: Boolean): Boolean =
+    openingTake || takeLive || takeAssigned
+
+fun hdmiMovieMicId(takeHoldsMic: Boolean, storedMic: String, takeMic: String): String =
+    if (takeHoldsMic) takeMic else storedMic
+
+/** After the USB camera closes, HDMI is refreshed onto the microphone that remains. */
+fun hdmiRefreshOnUsbLeave(): Boolean = true
+
+fun hdmiMicPlan(
+    allowed: Boolean,
+    openingTake: Boolean,
+    takeAssigned: Boolean,
+    recording: Boolean,
+    movieUsb: Boolean,
+    takeRate: Int,
+    takeChannels: Int,
+    usbRate: Int,
+    usbChannels: Int,
+): HdmiMicPlan {
+    if (!allowed) return HdmiMicPlan(HdmiMicMode.Silent, Chirp.SAMPLE_RATE, 1)
+    if (hdmiOpeningTakeHoldsMic(openingTake, takeAssigned)) {
+        return HdmiMicPlan(
+            HdmiMicMode.HoldForTake,
+            takeRate.coerceAtLeast(1),
+            takeChannels.coerceIn(1, 2),
+        )
+    }
+    if (takeAssigned && recording) {
+        return HdmiMicPlan(
+            HdmiMicMode.TakeTap,
+            takeRate.coerceAtLeast(1),
+            takeChannels.coerceIn(1, 2),
+        )
+    }
+    if (movieUsb) {
+        return HdmiMicPlan(
+            HdmiMicMode.UsbPreview,
+            usbRate.coerceAtLeast(1),
+            usbChannels.coerceIn(1, 2),
+        )
+    }
+    return HdmiMicPlan(HdmiMicMode.PreviewCapture, Chirp.SAMPLE_RATE, 1)
+}
+
 /**
  * Plays the movie microphone on the HDMI or presentation audio output.
  * Extra microphone files are not sent here. The chirp stays on the phone speaker.
  */
 class HdmiMicPlayer(private val context: Context) {
+    private val lock = Any()
+    private val startStop = Any()
     private val queue = ArrayBlockingQueue<PcmChunk>(8)
     private var playThread: Thread? = null
     private var captureThread: Thread? = null
@@ -35,36 +94,59 @@ class HdmiMicPlayer(private val context: Context) {
     fun start(movieDeviceId: Int, usbMovie: Boolean, sampleRate: Int, channelCount: Int, tap: Boolean) {
         val nextRate = sampleRate.coerceAtLeast(1)
         val nextChannels = channelCount.coerceIn(1, 2)
-        if (running && deviceId == movieDeviceId && usb == usbMovie &&
-            rate == nextRate && channels == nextChannels && tapMode == tap
-        ) {
-            return
-        }
-        stop()
-        deviceId = movieDeviceId
-        usb = usbMovie
-        rate = nextRate
-        channels = nextChannels
-        tapMode = tap
-        running = true
-        queue.clear()
-        playThread = Thread({ playLoop() }, "CameraCastHdmiPlay").also { it.start() }
-        if (!tap && !usb) {
-            captureThread = Thread({ captureLoop() }, "CameraCastHdmiMic").also { it.start() }
+        synchronized(startStop) {
+            synchronized(lock) {
+                if (running && deviceId == movieDeviceId && usb == usbMovie &&
+                    rate == nextRate && channels == nextChannels && tapMode == tap
+                ) {
+                    return
+                }
+            }
+            stopLocked()
+            synchronized(lock) {
+                deviceId = movieDeviceId
+                usb = usbMovie
+                rate = nextRate
+                channels = nextChannels
+                tapMode = tap
+                running = true
+                queue.clear()
+                playThread = Thread({ playLoop() }, "CameraCastHdmiPlay").also { it.start() }
+                if (!tap && !usb) {
+                    captureThread = Thread({ captureLoop() }, "CameraCastHdmiMic").also { it.start() }
+                }
+            }
         }
     }
 
     fun offer(frame: ShortArray, sampleRate: Int, channelCount: Int) {
-        if (!running || frame.isEmpty()) return
-        if (sampleRate != rate || channelCount.coerceIn(1, 2) != channels) return
-        queue.offer(PcmChunk(frame.copyOf(), sampleRate, channelCount.coerceIn(1, 2)))
+        synchronized(lock) {
+            if (!running || frame.isEmpty()) return
+            if (sampleRate != rate || channelCount.coerceIn(1, 2) != channels) return
+            queue.offer(PcmChunk(frame.copyOf(), sampleRate, channelCount.coerceIn(1, 2)))
+        }
     }
 
     fun stop() {
-        running = false
-        tapMode = false
-        val mic = record
-        record = null
+        synchronized(startStop) {
+            stopLocked()
+        }
+    }
+
+    private fun stopLocked() {
+        val mic: AudioRecord?
+        val capture: Thread?
+        val play: Thread?
+        synchronized(lock) {
+            running = false
+            tapMode = false
+            mic = record
+            record = null
+            capture = captureThread
+            play = playThread
+            captureThread = null
+            playThread = null
+        }
         try {
             mic?.stop()
         } catch (_: Exception) {
@@ -73,25 +155,35 @@ class HdmiMicPlayer(private val context: Context) {
             mic?.release()
         } catch (_: Exception) {
         }
-        captureThread?.interrupt()
-        playThread?.interrupt()
+        capture?.interrupt()
+        play?.interrupt()
         try {
-            captureThread?.join(400)
+            capture?.join(400)
         } catch (_: Exception) {
         }
         try {
-            playThread?.join(400)
+            play?.join(400)
         } catch (_: Exception) {
         }
-        captureThread = null
-        playThread = null
-        releaseTrack()
-        queue.clear()
+        synchronized(lock) {
+            releaseTrack()
+            queue.clear()
+        }
     }
 
     private fun captureLoop() {
-        val opened = openMonoRecord(context, deviceId) ?: openMonoRecord(context, 0) ?: return
-        record = opened
+        val id = synchronized(lock) { deviceId }
+        val opened = openMonoRecord(context, id) ?: openMonoRecord(context, 0) ?: return
+        synchronized(lock) {
+            if (!running || tapMode) {
+                try {
+                    opened.release()
+                } catch (_: Exception) {
+                }
+                return
+            }
+            record = opened
+        }
         val frame = ShortArray(1024)
         while (running && !tapMode) {
             val n = try {
