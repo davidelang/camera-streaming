@@ -185,6 +185,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             bound.airPlayStarted = { refreshOutput() }
+            restoreAirPlayChoice()
             tryStartPendingAirPlay()
             refreshOutput()
             render(bound.snapshot())
@@ -279,6 +280,7 @@ class MainActivity : AppCompatActivity() {
         if (overlay != null && overlay.visibility == View.VISIBLE) scheduleHide()
         service?.applyCameraSettings()
         service?.updateRotation(displayRotation())
+        restoreAirPlayChoice()
         refreshOutput()
         if (presentation != null) startPump()
         if (selectedReceiver.kind == ReceiverKind.AirPlay) startAirPlayPump()
@@ -313,6 +315,8 @@ class MainActivity : AppCompatActivity() {
         dismissCameraDialog()
         stopPump()
         stopAirPlayPump()
+        service?.noteAirPlayPhoneCopy(false)
+        app().session()?.noteAirPlayPhoneCopy(false)
         closePresentation()
         airPlayFinder?.stop()
         airPlayFinder = null
@@ -325,7 +329,10 @@ class MainActivity : AppCompatActivity() {
             unregisterReceiver(usbPermissionReceiver)
         } catch (_: Exception) {
         }
-        if (isFinishing && !sessionStaysUp(currentPhase(), facts)) {
+        val liveAirPlay = facts.airPlayLive || app().session()?.airPlayShowing() == true
+        val stayFacts = if (liveAirPlay) facts.copy(airPlayLive = true) else facts
+        if (liveAirPlay) app().session()?.holdAirPlayPreview()
+        if (isFinishing && !sessionStaysUp(currentPhase(), stayFacts)) {
             stopService(Intent(this, SessionService::class.java))
         }
         super.onDestroy()
@@ -902,11 +909,17 @@ class MainActivity : AppCompatActivity() {
         serviceBound = true
     }
 
-    /** Saves an open movie, then stops the camera service and leaves. */
+    /** Saves an open movie, then leaves. Keep leaves a live AirPlay session up. */
     private fun finishExit(bound: SessionService) {
         bound.shutdown {
+            val keepAirPlay = bound.airPlayShowing()
             unbindSession()
-            stopService(Intent(this, SessionService::class.java))
+            if (keepAirPlay) {
+                bound.noteOutput(true)
+                bound.noteAirPlayPhoneCopy(false)
+            } else {
+                stopService(Intent(this, SessionService::class.java))
+            }
             closeAfterExit()
         }
     }
@@ -1843,6 +1856,9 @@ class MainActivity : AppCompatActivity() {
         if (selectedReceiver.kind == ReceiverKind.Route) {
             selectedReceiver = phoneReceiver()
         }
+        if (selectedReceiver.kind != ReceiverKind.AirPlay && service?.airPlayActive() == true) {
+            restoreAirPlayChoice()
+        }
         if (selectedReceiver.kind == ReceiverKind.AirPlay && service?.airPlayShowing() != true) {
             // Keep the choice while the session is starting or waiting for a PIN.
         }
@@ -1975,7 +1991,9 @@ class MainActivity : AppCompatActivity() {
     ) {
         val previous = selectedReceiver
         selectedReceiver = chooseReceiver(selectedReceiver, next)
-        if (previous.kind == ReceiverKind.AirPlay && next.kind != ReceiverKind.AirPlay) {
+        val leavingAirPlay = next.kind != ReceiverKind.AirPlay &&
+            (previous.kind == ReceiverKind.AirPlay || service?.airPlayActive() == true)
+        if (leavingAirPlay) {
             pendingAirPlayId = null
             service?.stopAirPlay()
             stopAirPlayPump()
@@ -2049,16 +2067,15 @@ class MainActivity : AppCompatActivity() {
         if (frameTime - lastAirPlayNs >= 33_000_000L) {
             lastAirPlayNs = frameTime
             val copiesPhone = pictureCopiesPhone(SettingsStore(this).pictureChoice)
-            val preview = findViewById<PreviewView>(R.id.preview)
-            val directView = findViewById<TextureView>(R.id.direct_preview)
-            val bitmap = try {
-                if (copiesPhone) copyPhoneScreen()
-                else if (directView?.visibility == View.VISIBLE) directView.bitmap
-                else preview?.bitmap
-            } catch (_: Exception) {
-                null
+            service?.noteAirPlayPhoneCopy(copiesPhone)
+            if (copiesPhone) {
+                val bitmap = try {
+                    copyPhoneScreen()
+                } catch (_: Exception) {
+                    null
+                }
+                if (bitmap != null) service?.offerAirPlayFrame(bitmap)
             }
-            if (bitmap != null) service?.offerAirPlayFrame(bitmap)
         }
         if (airPlayPumping) Choreographer.getInstance().postFrameCallback(this.airPlayPump)
     }
@@ -2072,7 +2089,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun stopAirPlayPump() {
         airPlayPumping = false
+        service?.noteAirPlayPhoneCopy(false)
         Choreographer.getInstance().removeFrameCallback(airPlayPump)
+    }
+
+    private fun restoreAirPlayChoice() {
+        val bound = service ?: return
+        val id = bound.airPlayReceiverId()
+        if (id.isEmpty() || !bound.airPlayActive()) return
+        selectedReceiver = ReceiverChoice(ReceiverKind.AirPlay, id)
+        startAirPlayPump()
     }
 
     private fun askAirPlaySecret(name: String, pin: Boolean, answer: (String?) -> Unit) {

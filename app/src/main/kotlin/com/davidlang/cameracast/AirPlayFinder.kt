@@ -35,5 +35,6 @@ class AirPlayFinder(context: Context) {
         job?.cancel()
         job = null
         scope.cancel()
+        discovery.close()
     }
 }

@@ -29,6 +29,8 @@ class AirPlayLink(private val context: Context) {
     private var video: AirPlayVideo? = null
     private var audio: AirPlayAudio? = null
     private var feed: Job? = null
+    private var connectJob: Job? = null
+    private var generation = 0
     @Volatile var live = false
         private set
     @Volatile var pinPhase = AirPlayPinPhase.None
@@ -46,14 +48,16 @@ class AirPlayLink(private val context: Context) {
         movieDeviceId: Int,
     ) {
         stop()
+        val gen = generation
         val size = airPlayEncodeSize(width, height)
         val mirror = MirrorSession(receiver, store, "Camera Cast")
         session = mirror
         mirror.onConnectionLost = {
+            if (gen != generation) return@onConnectionLost
             live = false
             main.post { onFailed?.invoke() }
         }
-        scope.launch {
+        connectJob = scope.launch {
             try {
                 val stream = mirror.connect(
                     width = size.first,
@@ -63,6 +67,10 @@ class AirPlayLink(private val context: Context) {
                     passwordProvider = { askPassword(receiver.name) },
                     videoEnabled = true,
                 ) ?: throw IllegalStateException("no stream")
+                if (gen != generation) {
+                    runCatching { mirror.close() }
+                    return@launch
+                }
                 val encoder = AirPlayVideo(size.first, size.second)
                 video = encoder
                 val sound = AirPlayAudio(context)
@@ -74,7 +82,7 @@ class AirPlayLink(private val context: Context) {
                 mirror.audioStream?.sendPrimingPackets()
                 feed = launch {
                     var lastSync = 0L
-                    while (isActive && live) {
+                    while (isActive && live && gen == generation) {
                         for (frame in encoder.drain()) {
                             if (frame.codecConfig) {
                                 val sets = NaluRepacker.parseParameterSets(frame.data) ?: continue
@@ -98,6 +106,7 @@ class AirPlayLink(private val context: Context) {
                     }
                 }
             } catch (_: Exception) {
+                if (gen != generation) return@launch
                 live = false
                 stopLocked()
                 main.post { onFailed?.invoke() }
@@ -121,10 +130,13 @@ class AirPlayLink(private val context: Context) {
     fun mirroring(): Boolean = live || session?.state?.value is SessionState.Mirroring
 
     fun stop() {
+        generation += 1
         live = false
         pinPhase = AirPlayPinPhase.None
         feed?.cancel()
         feed = null
+        connectJob?.cancel()
+        connectJob = null
         stopLocked()
     }
 

@@ -25,11 +25,13 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.StatFs
 import android.os.SystemClock
+import android.graphics.Bitmap
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.util.Log
 import android.util.Size
+import android.graphics.SurfaceTexture
 import android.view.Surface
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -39,6 +41,8 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
 import androidx.camera.core.DynamicRange
 import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.MeteringPointFactory
 import androidx.camera.core.Preview
 import androidx.camera.core.ZoomState
@@ -169,6 +173,19 @@ class SessionService : LifecycleService() {
     private var hdmiMicLive = false
     private var airPlay: AirPlayLink? = null
     private var airPlayLive = false
+    private var airPlayId = ""
+    private var airPlayAnalysis: ImageAnalysis? = null
+    @Volatile private var airPlayLatest: Bitmap? = null
+    @Volatile private var airPlayPhoneCopyFromActivity = false
+    private var airPlayPreviewTexture: SurfaceTexture? = null
+    private var airPlayPreviewSurface: Surface? = null
+    private val airPlayPump = object : Runnable {
+        override fun run() {
+            if (!airPlayLive && airPlayId.isEmpty()) return
+            pumpAirPlayFrame()
+            handler.postDelayed(this, 33L)
+        }
+    }
     var airPlayPin: ((String, (String?) -> Unit) -> Unit)? = null
     var airPlayPassword: ((String, (String?) -> Unit) -> Unit)? = null
     var airPlayFailed: (() -> Unit)? = null
@@ -314,7 +331,7 @@ class SessionService : LifecycleService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (phase != Phase.Recording && phase != Phase.Paused && phase != Phase.Finalizing) {
+        if (!keepsRunning() && !airPlayLive) {
             stopSelf()
         }
         super.onTaskRemoved(rootIntent)
@@ -387,14 +404,44 @@ class SessionService : LifecycleService() {
 
     fun airPlayShowing(): Boolean = airPlayLive
 
+    fun airPlayReceiverId(): String = airPlayId
+
+    fun airPlayActive(): Boolean = airPlayLive || airPlayId.isNotEmpty()
+
+    fun noteAirPlayPhoneCopy(fromActivity: Boolean) {
+        airPlayPhoneCopyFromActivity = fromActivity
+    }
+
+    /** Keeps a CameraX preview surface after the activity is gone so AirPlay still gets frames. */
+    fun holdAirPlayPreview() {
+        if (!airPlayLive && airPlayId.isEmpty()) return
+        if (fan != null || usbId.isNotEmpty() || directId.isNotEmpty()) return
+        val texture = airPlayPreviewTexture ?: SurfaceTexture(false).also {
+            it.setDefaultBufferSize(1280, 720)
+            airPlayPreviewTexture = it
+        }
+        val surface = airPlayPreviewSurface ?: Surface(texture).also { airPlayPreviewSurface = it }
+        pendingSurface = Preview.SurfaceProvider { request ->
+            request.provideSurface(surface, mainExecutor()) { }
+        }
+        val info = active ?: return
+        if (previewUse == null) previewUse = buildPreview()
+        previewUse?.setSurfaceProvider(pendingSurface)
+        bind(info, withVideo = false)
+    }
+
     fun startAirPlay(receiver: com.henry.kite.airplay.discovery.AirPlayReceiver, width: Int, height: Int) {
         if (!airPlaySenderAvailable(android.os.Build.VERSION.SDK_INT)) return
         val link = airPlay ?: AirPlayLink(this).also { airPlay = it }
+        airPlayId = airPlayReceiverId(receiver)
         link.onPin = airPlayPin
         link.onPassword = airPlayPassword
         link.onFailed = {
             airPlayLive = false
-            noteOutput(outputLive)
+            airPlayId = ""
+            stopAirPlayFrames()
+            releaseAirPlayPreviewHold()
+            noteOutput(hdmiShowing)
             refreshHdmiMicrophone()
             airPlayFailed?.invoke()
         }
@@ -403,11 +450,13 @@ class SessionService : LifecycleService() {
             noteOutput(true)
             updateForegroundType()
             refreshHdmiMicrophone()
+            startAirPlayFrames(width, height)
             airPlayStarted?.invoke()
         }
         val store = SettingsStore(this)
         val movie = resolveMovieMic(store.movieMic, usbId.isNotEmpty() && usb.audioLayout() != null, inputMics(this))
         link.start(receiver, width, height, store.recordAudio, movie.deviceId)
+        startAirPlayFrames(width, height)
     }
 
     fun offerAirPlayFrame(bitmap: android.graphics.Bitmap) {
@@ -423,9 +472,27 @@ class SessionService : LifecycleService() {
 
     fun stopAirPlay() {
         airPlayLive = false
+        airPlayId = ""
+        airPlayPhoneCopyFromActivity = false
+        stopAirPlayFrames()
         airPlay?.stop()
+        releaseAirPlayPreviewHold()
+        noteOutput(hdmiShowing)
         refreshHdmiMicrophone()
         updateForegroundType()
+    }
+
+    private fun releaseAirPlayPreviewHold() {
+        try {
+            airPlayPreviewSurface?.release()
+        } catch (_: Exception) {
+        }
+        airPlayPreviewSurface = null
+        try {
+            airPlayPreviewTexture?.release()
+        } catch (_: Exception) {
+        }
+        airPlayPreviewTexture = null
     }
 
     private fun airPlayTap(): ((ShortArray, Int, Int) -> Unit)? {
@@ -516,6 +583,101 @@ class SessionService : LifecycleService() {
                 }
             }
         }
+    }
+
+    private fun bindPreviewUseCases(
+        cameraProvider: ProcessCameraProvider,
+        info: CameraInfo,
+        preview: Preview,
+    ): Camera? {
+        val analysis = if (airPlayLive || airPlayId.isNotEmpty()) ensureAirPlayAnalysis() else null
+        return try {
+            if (analysis != null) {
+                cameraProvider.bindToLifecycle(this, selector(info), preview, analysis)
+            } else {
+                cameraProvider.bindToLifecycle(this, selector(info), preview)
+            }
+        } catch (e: Exception) {
+            if (analysis == null) throw e
+            clearAirPlayAnalysis()
+            cameraProvider.bindToLifecycle(this, selector(info), preview)
+        }
+    }
+
+    private fun ensureAirPlayAnalysis(): ImageAnalysis {
+        val existing = airPlayAnalysis
+        if (existing != null) return existing
+        val analysis = ImageAnalysis.Builder()
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+            .build()
+        analysis.setAnalyzer(io) { image -> offerAnalysisFrame(image) }
+        airPlayAnalysis = analysis
+        return analysis
+    }
+
+    private fun offerAnalysisFrame(image: ImageProxy) {
+        try {
+            val bitmap = image.toBitmap()
+            val previous = airPlayLatest
+            airPlayLatest = bitmap
+            if (previous != null && previous !== bitmap && !previous.isRecycled) previous.recycle()
+        } catch (_: Exception) {
+        } finally {
+            image.close()
+        }
+    }
+
+    private fun clearAirPlayAnalysis() {
+        try {
+            airPlayAnalysis?.clearAnalyzer()
+        } catch (_: Exception) {
+        }
+        airPlayAnalysis = null
+    }
+
+    private fun startAirPlayFrames(width: Int, height: Int) {
+        val draw = fan
+        if (draw != null) {
+            clearAirPlayAnalysis()
+            draw.attachCopy(width, height)
+        } else {
+            val info = active
+            if (info != null && previewUse != null && camera != null && airPlayAnalysis == null) {
+                bind(info, withVideo = false)
+            }
+        }
+        handler.removeCallbacks(airPlayPump)
+        handler.post(airPlayPump)
+    }
+
+    private fun stopAirPlayFrames() {
+        handler.removeCallbacks(airPlayPump)
+        try {
+            fan?.detachCopy()
+        } catch (_: Exception) {
+        }
+        val hadAnalysis = airPlayAnalysis != null
+        clearAirPlayAnalysis()
+        val latest = airPlayLatest
+        airPlayLatest = null
+        if (latest != null && !latest.isRecycled) latest.recycle()
+        val info = active
+        if (hadAnalysis && fan == null && info != null && previewUse != null && camera != null) {
+            bind(info, withVideo = false)
+        }
+    }
+
+    private fun pumpAirPlayFrame() {
+        if (airPlayPhoneCopyFromActivity) return
+        val draw = fan
+        val bitmap = if (draw != null) {
+            draw.copyLatest()
+        } else {
+            airPlayLatest
+        } ?: return
+        airPlay?.offer(bitmap)
+        if (draw != null && !bitmap.isRecycled) bitmap.recycle()
     }
 
     /** Closes the HDMI preview capture so the movie can open the same microphone. */
@@ -758,6 +920,7 @@ class SessionService : LifecycleService() {
             failOpen()
             return
         }
+        if (airPlayLive || airPlayId.isNotEmpty()) startAirPlayFrames(size.width, size.height)
         val id = if (direct) directId else if (usbOpen) usbId else cameraId(info!!)
         val missed = store.misses().contains(missKey(id, size.width, size.height))
         if (usbOpen) openUsbRecording(size)
@@ -1366,7 +1529,7 @@ class SessionService : LifecycleService() {
         switching = true
         try {
             cameraProvider.unbindAll()
-            camera = cameraProvider.bindToLifecycle(this, selector(info), preview)
+            camera = bindPreviewUseCases(cameraProvider, info, preview)
             active = info
             camera?.let { applyStoredZoom(it) }
             watchCamera(info)
@@ -1633,6 +1796,7 @@ class SessionService : LifecycleService() {
         } catch (_: Exception) {
         }
         fan = null
+        if (airPlayLive || airPlayId.isNotEmpty()) startAirPlayFrames(1280, 720)
     }
 
     private fun camera2Session(): Camera2Session {
@@ -1759,7 +1923,7 @@ class SessionService : LifecycleService() {
         armStoredZoom(info)
         try {
             cameraProvider.unbindAll()
-            camera = cameraProvider.bindToLifecycle(this, selector(info), preview)
+            camera = bindPreviewUseCases(cameraProvider, info, preview)
             active = info
             rememberSensor(cameraId(info))
             val bound = camera ?: return
@@ -2064,6 +2228,7 @@ class SessionService : LifecycleService() {
             return
         }
         fan = draw
+        if (airPlayLive || airPlayId.isNotEmpty()) startAirPlayFrames(size.width, size.height)
         val input = draw.openInput(size.width, size.height)
         if (input == null) {
             directOpenFailed()
@@ -3139,6 +3304,7 @@ class SessionService : LifecycleService() {
             fan = it
         }
         if (existing == null) fan = draw
+        if (airPlayLive || airPlayId.isNotEmpty()) startAirPlayFrames(size.width, size.height)
         draw.attachPreview(PreviewSink(surface, width, height))
         draw.setTurns(0, 0)
         usb.onPcm = null

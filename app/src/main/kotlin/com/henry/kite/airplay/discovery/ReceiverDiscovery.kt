@@ -57,24 +57,28 @@ class ReceiverDiscovery(private val context: Context) {
     // A network switch or reconnect leaves JmDNS bound to the old interface,
     // where it never hears anything again. Restarting the browse is the only
     // recovery, so it happens here automatically on Wi-Fi changes — there is
-    // deliberately no manual refresh button. The callback lives as long as the
-    // process (application-scoped singleton); there is nothing to unregister.
+    // deliberately no manual refresh button. close() unregisters the callback.
+    private val connectivity = context.applicationContext
+        .getSystemService(ConnectivityManager::class.java)
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = refresh()
+
+        override fun onLost(network: Network) = refresh()
+    }
+
     init {
-        val connectivity = context.applicationContext
-            .getSystemService(ConnectivityManager::class.java)
-        if (connectivity != null) {
+        val manager = connectivity
+        if (manager != null) {
             val wifi = NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .build()
-            connectivity.registerNetworkCallback(
-                wifi,
-                object : ConnectivityManager.NetworkCallback() {
-                    override fun onAvailable(network: Network) = refresh()
-
-                    override fun onLost(network: Network) = refresh()
-                },
-            )
+            runCatching { manager.registerNetworkCallback(wifi, networkCallback) }
         }
+    }
+
+    fun close() {
+        val manager = connectivity ?: return
+        runCatching { manager.unregisterNetworkCallback(networkCallback) }
     }
 
     /** Re-runs mDNS browsing and the BLE scan. */

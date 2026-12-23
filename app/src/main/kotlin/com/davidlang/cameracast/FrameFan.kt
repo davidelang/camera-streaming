@@ -1,7 +1,9 @@
 package com.davidlang.cameracast
 
 import android.graphics.Bitmap
+import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
+import android.media.ImageReader
 import android.opengl.EGL14
 import android.opengl.GLUtils
 import android.opengl.EGLConfig
@@ -31,6 +33,10 @@ class FrameFan {
     private var pbuffer: EGLSurface = EGL14.EGL_NO_SURFACE
     private var previewSurface: EGLSurface = EGL14.EGL_NO_SURFACE
     private var encoderSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var copySurface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var copyReader: ImageReader? = null
+    private var copyW = 0
+    private var copyH = 0
     private var textureId = 0
     private var surfaceTexture: SurfaceTexture? = null
     private var cameraSurface: Surface? = null
@@ -121,6 +127,59 @@ class FrameFan {
         postAndWait {
             destroyWindow(encoderSurface)
             encoderSurface = EGL14.EGL_NO_SURFACE
+        }
+    }
+
+    fun attachCopy(width: Int, height: Int) {
+        postAndWait {
+            val w = width.coerceAtLeast(2)
+            val h = height.coerceAtLeast(2)
+            if (copyReader != null && copyW == w && copyH == h && copySurface != EGL14.EGL_NO_SURFACE) {
+                return@postAndWait
+            }
+            releaseCopyLocked()
+            val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
+            copyReader = reader
+            copyW = w
+            copyH = h
+            copySurface = replaceWindow(copySurface, reader.surface)
+        }
+    }
+
+    fun detachCopy() {
+        postAndWait { releaseCopyLocked() }
+    }
+
+    fun copyLatest(): Bitmap? {
+        val reader = copyReader ?: return null
+        val image = try {
+            reader.acquireLatestImage()
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        return try {
+            val plane = image.planes[0]
+            val buffer = plane.buffer
+            val pixelStride = plane.pixelStride.coerceAtLeast(1)
+            val rowStride = plane.rowStride
+            val width = image.width
+            val height = image.height
+            val padded = if (pixelStride == 0) width else rowStride / pixelStride
+            val bitmap = Bitmap.createBitmap(padded.coerceAtLeast(width), height, Bitmap.Config.ARGB_8888)
+            bitmap.copyPixelsFromBuffer(buffer)
+            if (padded == width) bitmap
+            else {
+                val cropped = Bitmap.createBitmap(bitmap, 0, 0, width, height)
+                bitmap.recycle()
+                cropped
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            try {
+                image.close()
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -311,6 +370,9 @@ class FrameFan {
         if (encoder && encoderSurface != EGL14.EGL_NO_SURFACE) {
             draw2dTo(encoderSurface, encoderW, encoderH, encoderTurns)
         }
+        if (copySurface != EGL14.EGL_NO_SURFACE) {
+            draw2dTo(copySurface, copyW, copyH, previewTurns)
+        }
     }
 
     private fun draw2dTo(surface: EGLSurface, width: Int, height: Int, turns: Int) {
@@ -342,6 +404,9 @@ class FrameFan {
         }
         if (encoder && encoderSurface != EGL14.EGL_NO_SURFACE) {
             drawTo(encoderSurface, encoderW, encoderH, if (black) 0 else encoderTurns, black)
+        }
+        if (copySurface != EGL14.EGL_NO_SURFACE) {
+            drawTo(copySurface, copyW, copyH, if (black) 0 else previewTurns, black)
         }
     }
 
@@ -383,9 +448,22 @@ class FrameFan {
         EGL14.eglDestroySurface(display, surface)
     }
 
+    private fun releaseCopyLocked() {
+        destroyWindow(copySurface)
+        copySurface = EGL14.EGL_NO_SURFACE
+        try {
+            copyReader?.close()
+        } catch (_: Exception) {
+        }
+        copyReader = null
+        copyW = 0
+        copyH = 0
+    }
+
     private fun releaseGl() {
         destroyWindow(previewSurface)
         destroyWindow(encoderSurface)
+        releaseCopyLocked()
         previewSurface = EGL14.EGL_NO_SURFACE
         encoderSurface = EGL14.EGL_NO_SURFACE
         cameraSurface?.release()
