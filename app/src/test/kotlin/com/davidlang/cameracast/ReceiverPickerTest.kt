@@ -194,6 +194,73 @@ class ReceiverPickerTest {
     }
 
     @Test
+    fun airPlayScanWaitsForCameraPermission() {
+        assertFalse(
+            airPlayScanAskAllowed(
+                sdk = 29,
+                cameraGranted = false,
+                permissionRequestInFlight = false,
+                scanPermissionMissing = true,
+                scanAskAnswered = false,
+            ),
+        )
+        assertFalse(
+            airPlayScanAskAllowed(
+                sdk = 29,
+                cameraGranted = true,
+                permissionRequestInFlight = true,
+                scanPermissionMissing = true,
+                scanAskAnswered = false,
+            ),
+        )
+        assertTrue(
+            airPlayScanAskAllowed(
+                sdk = 29,
+                cameraGranted = true,
+                permissionRequestInFlight = false,
+                scanPermissionMissing = true,
+                scanAskAnswered = false,
+            ),
+        )
+        assertFalse(
+            airPlayScanAskAllowed(
+                sdk = 23,
+                cameraGranted = true,
+                permissionRequestInFlight = false,
+                scanPermissionMissing = true,
+                scanAskAnswered = false,
+            ),
+        )
+        assertFalse(
+            airPlayScanAskAllowed(
+                sdk = 28,
+                cameraGranted = true,
+                permissionRequestInFlight = false,
+                scanPermissionMissing = true,
+                scanAskAnswered = false,
+            ),
+        )
+        assertFalse(
+            airPlayScanAskAllowed(
+                sdk = 29,
+                cameraGranted = true,
+                permissionRequestInFlight = false,
+                scanPermissionMissing = true,
+                scanAskAnswered = true,
+            ),
+        )
+        assertFalse(
+            airPlayScanAskAllowed(
+                sdk = 29,
+                cameraGranted = true,
+                permissionRequestInFlight = false,
+                scanPermissionMissing = false,
+                scanAskAnswered = false,
+            ),
+        )
+    }
+
+    @Test
     fun openingTakeStopsAirPlayOwnCapture() {
         assertTrue(
             airPlayCaptureOwn(

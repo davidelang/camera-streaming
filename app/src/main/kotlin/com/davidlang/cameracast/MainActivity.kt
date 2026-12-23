@@ -108,6 +108,7 @@ class MainActivity : AppCompatActivity() {
     private var laidFrameH = -1
     private var dotPlaced = false
     private var awaitingCamera = false
+    private var cameraPermissionInFlight = false
     private var airPlayScanAsked = false
     private var storageWarned = false
     private var sessionAllowed = false
@@ -146,6 +147,7 @@ class MainActivity : AppCompatActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
+        cameraPermissionInFlight = false
         if (awaitingCamera) {
             awaitingCamera = false
             SettingsStore(this).cameraAsked = true
@@ -161,7 +163,13 @@ class MainActivity : AppCompatActivity() {
     }
     private val airPlayScanPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
+    ) { result ->
+        val needed = BleBeaconScanner.requiredPermissions()
+        if (needed.none { result.containsKey(it) }) {
+            airPlayScanAsked = false
+            requestAirPlayScanPermission()
+            return@registerForActivityResult
+        }
         if (airPlaySenderAvailable(Build.VERSION.SDK_INT) && BleBeaconScanner.hasPermission(this)) {
             airPlayFinder?.refresh()
         }
@@ -664,13 +672,19 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             awaitingCamera = true
+            cameraPermissionInFlight = true
             permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
             return
         }
         val missing = optionalPermissions().filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
-        if (missing.isEmpty()) onPermissions() else permissionLauncher.launch(missing.toTypedArray())
+        if (missing.isEmpty()) {
+            onPermissions()
+        } else {
+            cameraPermissionInFlight = true
+            permissionLauncher.launch(missing.toTypedArray())
+        }
     }
 
     private fun onPermissions() {
@@ -695,6 +709,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (!hasCamera()) {
             awaitingCamera = true
+            cameraPermissionInFlight = true
             permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
             return
         }
@@ -2057,10 +2072,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestAirPlayScanPermission() {
-        if (!airPlaySenderAvailable(Build.VERSION.SDK_INT)) return
-        if (!hasCamera() || awaitingCamera) return
-        if (BleBeaconScanner.hasPermission(this)) return
-        if (airPlayScanAsked) return
+        if (!airPlayScanAskAllowed(
+                sdk = Build.VERSION.SDK_INT,
+                cameraGranted = hasCamera(),
+                permissionRequestInFlight = cameraPermissionInFlight,
+                scanPermissionMissing = !BleBeaconScanner.hasPermission(this),
+                scanAskAnswered = airPlayScanAsked,
+            )
+        ) {
+            return
+        }
         airPlayScanAsked = true
         airPlayScanPermissionLauncher.launch(BleBeaconScanner.requiredPermissions())
     }

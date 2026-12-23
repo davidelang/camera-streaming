@@ -329,3 +329,9 @@
 
 - The manifest now declares BLUETOOTH_ADMIN through API 30, so BLE AirPlay scan can start after the fine-location grant on Android 10 and 11.
 - AirPlay discovery asks for the scan permission on its own launcher. Camera, microphone, and notification results stay on the existing launcher, and a scan grant still refreshes discovery.
+
+## 2026-12-23 - AirPlay BLE scan waits for the camera permission request
+
+- AirPlay discovery asks for the BLE scan permission only after the camera or optional-permission request has finished.
+- A cancelled scan ask leaves the ask unanswered so a later start can retry. A denied scan permission is not asked again on the next camera-screen start.
+- minSdk stays 23. On API 23 through 28 the app still does not start AirPlay discovery or ask for the Bluetooth scan permission.
