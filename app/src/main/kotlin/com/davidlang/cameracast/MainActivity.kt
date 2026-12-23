@@ -2021,7 +2021,11 @@ class MainActivity : AppCompatActivity() {
     private fun startAirPlayFinder() {
         if (!airPlaySenderAvailable(Build.VERSION.SDK_INT)) return
         if (airPlayFinder != null) return
-        val finder = AirPlayFinder(this)
+        val finder = try {
+            AirPlayFinder(this)
+        } catch (_: Exception) {
+            return
+        }
         airPlayFinder = finder
         finder.start { }
     }

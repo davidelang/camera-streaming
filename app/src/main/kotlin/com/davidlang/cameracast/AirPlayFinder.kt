@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 /** Discovers AirPlay receivers. Started only when the sender can load. */
 class AirPlayFinder(context: Context) {
-    private val discovery = ReceiverDiscovery(context.applicationContext)
+    private val discovery = sharedDiscovery(context.applicationContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
     @Volatile var receivers: List<AirPlayReceiver> = emptyList()
@@ -35,5 +35,20 @@ class AirPlayFinder(context: Context) {
         job?.cancel()
         job = null
         scope.cancel()
+    }
+
+    companion object {
+        // Pinned ReceiverDiscovery registers a Wi-Fi NetworkCallback in init and
+        // has no close(). One process instance keeps recreate from stacking callbacks.
+        @Volatile
+        private var shared: ReceiverDiscovery? = null
+
+        private fun sharedDiscovery(context: Context): ReceiverDiscovery {
+            shared?.let { return it }
+            synchronized(this) {
+                shared?.let { return it }
+                return ReceiverDiscovery(context.applicationContext).also { shared = it }
+            }
+        }
     }
 }
