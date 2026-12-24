@@ -374,3 +374,8 @@
 
 - AVTransport SetURI, Play, and Stop now share one lock, so a cancelled connect cannot replace the live URI after a newer Play on the same renderer.
 - A failed current DLNA play clears the current renderer, so a cancelled connect that finishes Play afterward still sends Stop.
+
+## 2026-12-24 - DLNA leave does not wait on SOAP
+
+- Leaving or switching DLNA now updates the session and returns without waiting for SetURI, Play, or Stop.
+- Those SOAP calls run on the IO scope. A Stop for the renderer being left is posted there after the halt, and still uses the stale-Stop rule so a newer Play on that same renderer is not halted.

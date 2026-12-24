@@ -27,6 +27,12 @@ fun dlnaFailedPlay(soapOk: Boolean, fetched: Boolean): Boolean = !soapOk || !fet
 fun dlnaStaleConnectMayStop(staleRendererId: String, currentRendererId: String): Boolean =
     currentRendererId != staleRendererId
 
+/**
+ * Main-thread DLNA start and stop return without waiting for SOAP.
+ * SetURI, Play, and Stop run on the IO scope after that halt has returned.
+ */
+fun dlnaHaltWaitsOnSoap(): Boolean = false
+
 /** Keep a discovered renderer only when its description shows it can play video. */
 fun dlnaKeepRenderer(playsVideo: Boolean): Boolean = playsVideo
 

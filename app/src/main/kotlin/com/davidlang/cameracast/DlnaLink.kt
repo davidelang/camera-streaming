@@ -159,7 +159,9 @@ class DlnaLink(private val context: Context) {
 
     private fun haltSession(nextRendererId: String) {
         val soapToStop: DlnaControl?
+        val leavingRendererId: String
         synchronized(sessionLock) {
+            leavingRendererId = currentRendererId
             generation += 1
             currentRendererId = nextRendererId
             live = false
@@ -170,7 +172,26 @@ class DlnaLink(private val context: Context) {
             soapToStop = takeControlLocked()
             stopMediaLocked()
         }
-        stopSoap(soapToStop)
+        postHaltStop(soapToStop, leavingRendererId)
+    }
+
+    private fun postHaltStop(soap: DlnaControl?, leavingRendererId: String) {
+        if (soap == null) return
+        if (dlnaHaltWaitsOnSoap()) {
+            stopPostedSoap(soap, leavingRendererId)
+            return
+        }
+        scope.launch { stopPostedSoap(soap, leavingRendererId) }
+    }
+
+    private fun stopPostedSoap(soap: DlnaControl, leavingRendererId: String) {
+        synchronized(soapLock) {
+            if (!dlnaStaleConnectMayStop(leavingRendererId, currentRendererId)) return
+            try {
+                soap.stop()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun claimServer(gen: Int, http: DlnaStreamServer): Boolean {

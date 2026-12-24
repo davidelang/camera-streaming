@@ -356,6 +356,11 @@ class ReceiverPickerTest {
     }
 
     @Test
+    fun dlnaHaltDoesNotWaitOnSoap() {
+        assertFalse(dlnaHaltWaitsOnSoap())
+    }
+
+    @Test
     fun dlnaFailedPlayLeavesSession() {
         assertTrue(dlnaFailedPlay(soapOk = false, fetched = true))
         assertTrue(dlnaFailedPlay(soapOk = true, fetched = false))
