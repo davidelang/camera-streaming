@@ -379,3 +379,8 @@
 
 - Leaving or switching DLNA now updates the session and returns without waiting for SetURI, Play, or Stop.
 - Those SOAP calls run on the IO scope. A Stop for the renderer being left is posted there after the halt, and still uses the stale-Stop rule so a newer Play on that same renderer is not halted.
+
+## 2026-12-24 - DLNA same-renderer halt still sends Stop
+
+- Re-picking the same DLNA renderer now posts a halt Stop that still reaches that renderer until the new connect claims SOAP control.
+- A stale connect still skips Stop when the current session is playing that same renderer, so a newer Play is not halted.
