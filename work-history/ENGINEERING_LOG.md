@@ -369,3 +369,8 @@
 
 - A cancelled DLNA connect that finishes Play after a newer session has started the same renderer no longer sends AVTransport Stop, so the new stream keeps playing.
 - Stopping DLNA, or choosing a different renderer, still sends Stop to the renderer being left.
+
+## 2026-12-24 - DLNA stale URI and failed-play Stop
+
+- AVTransport SetURI, Play, and Stop now share one lock, so a cancelled connect cannot replace the live URI after a newer Play on the same renderer.
+- A failed current DLNA play clears the current renderer, so a cancelled connect that finishes Play afterward still sends Stop.
