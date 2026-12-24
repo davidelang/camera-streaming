@@ -102,12 +102,12 @@ class DlnaFinder(context: Context) {
         val out = ArrayList<String>()
         var socket: DatagramSocket? = null
         try {
+            if (network == null) return out
             socket = DatagramSocket(null)
-            if (network != null) {
-                try {
-                    network.bindSocket(socket)
-                } catch (_: Exception) {
-                }
+            try {
+                network.bindSocket(socket)
+            } catch (_: Exception) {
+                return out
             }
             socket.reuseAddress = true
             socket.soTimeout = 250
@@ -242,6 +242,7 @@ internal fun dlnaMergeSearchRound(
 }
 
 private fun fetchRenderer(location: String, network: Network?): DetectedDlna? {
+    if (network == null) return null
     val url = dlnaParseUrl(location) ?: return null
     val reply = try {
         dlnaSocketHttp(url.host, url.port, "GET", url.path, network = network)
@@ -251,8 +252,12 @@ private fun fetchRenderer(location: String, network: Network?): DetectedDlna? {
     if (reply.status !in 200..299) return null
     val parsed = parseDlnaDescription(reply.body, location) ?: return null
     val xmlVideo = dlnaXmlPlaysVideo(reply.body)
-    val playsVideo = xmlVideo ?: connectionManagerPlaysVideo(reply.body, location, network) ?: true
-    if (!dlnaKeepRenderer(playsVideo)) return null
+    val sinkVideo = if (xmlVideo == null) {
+        connectionManagerPlaysVideo(reply.body, location, network)
+    } else {
+        null
+    }
+    if (!dlnaKeepRenderer(dlnaConfirmedVideo(xmlVideo, sinkVideo))) return null
     return parsed
 }
 

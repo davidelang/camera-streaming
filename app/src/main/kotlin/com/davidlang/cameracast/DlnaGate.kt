@@ -20,3 +20,7 @@ fun dlnaFailedPlay(soapOk: Boolean, fetched: Boolean): Boolean = !soapOk || !fet
 
 /** Keep a discovered renderer only when its description shows it can play video. */
 fun dlnaKeepRenderer(playsVideo: Boolean): Boolean = playsVideo
+
+/** Unknown video capability stays out. A renderer is kept only when video is confirmed. */
+fun dlnaConfirmedVideo(xmlVideo: Boolean?, sinkVideo: Boolean?): Boolean =
+    xmlVideo ?: sinkVideo ?: false

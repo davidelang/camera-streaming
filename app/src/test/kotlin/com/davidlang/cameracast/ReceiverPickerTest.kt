@@ -404,5 +404,10 @@ class ReceiverPickerTest {
     fun dlnaAudioOnlyRendererStaysOut() {
         assertFalse(dlnaKeepRenderer(false))
         assertTrue(dlnaKeepRenderer(true))
+        assertFalse(dlnaKeepRenderer(dlnaConfirmedVideo(null, null)))
+        assertFalse(dlnaKeepRenderer(dlnaConfirmedVideo(null, false)))
+        assertTrue(dlnaKeepRenderer(dlnaConfirmedVideo(null, true)))
+        assertTrue(dlnaKeepRenderer(dlnaConfirmedVideo(true, null)))
+        assertFalse(dlnaKeepRenderer(dlnaConfirmedVideo(false, true)))
     }
 }

@@ -69,20 +69,34 @@ class DlnaLink(private val context: Context) {
                     abandonConnect(http, encoder, sound)
                     return@launch
                 }
+                if (gen != generation) {
+                    abandonConnect(http, encoder, sound)
+                    return@launch
+                }
                 startedSound.start(recordAudio, movieDeviceId, captureOwn = false)
-                muxer = MpegTsMuxer()
-                spsPps = null
-                startedHttp.write(muxer.tables())
-                feed = scope.launch { feedLoop(gen, startedEncoder, startedSound, startedHttp) }
+                if (!beginFeed(gen, startedEncoder, startedSound, startedHttp)) {
+                    abandonConnect(http, encoder, sound)
+                    return@launch
+                }
                 val soap = DlnaControl(renderer, dlnaWifiNetwork(context))
                 if (!claimControl(gen, soap)) {
                     abandonConnect(http, encoder, sound)
                     return@launch
                 }
-                if (gen != generation) return@launch
-                val soapOk = soap.play(startedHttp.url)
+                if (gen != generation) {
+                    undoStalePlay(soap)
+                    return@launch
+                }
+                val soapOk = soap.play(startedHttp.url) { gen == generation }
+                if (gen != generation) {
+                    undoStalePlay(soap)
+                    return@launch
+                }
                 val fetched = waitForFetch(startedHttp, gen)
-                if (gen != generation) return@launch
+                if (gen != generation) {
+                    undoStalePlay(soap)
+                    return@launch
+                }
                 if (dlnaFailedPlay(soapOk, fetched)) {
                     synchronized(sessionLock) {
                         if (gen != generation) return@launch
@@ -170,6 +184,31 @@ class DlnaLink(private val context: Context) {
             if (gen != generation) return false
             control = soap
             return true
+        }
+    }
+
+    private fun beginFeed(
+        gen: Int,
+        encoder: AirPlayVideo,
+        sound: DlnaAudio,
+        http: DlnaStreamServer,
+    ): Boolean {
+        val tables: ByteArray
+        synchronized(sessionLock) {
+            if (gen != generation) return false
+            muxer = MpegTsMuxer()
+            spsPps = null
+            tables = muxer.tables()
+            feed = scope.launch { feedLoop(gen, encoder, sound, http) }
+        }
+        http.write(tables)
+        return gen == generation
+    }
+
+    private fun undoStalePlay(soap: DlnaControl) {
+        try {
+            soap.stop()
+        } catch (_: Exception) {
         }
     }
 
