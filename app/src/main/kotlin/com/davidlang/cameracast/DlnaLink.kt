@@ -21,6 +21,7 @@ class DlnaLink(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sessionLock = Any()
+    private val soapLock = Any()
     private var video: AirPlayVideo? = null
     private var audio: DlnaAudio? = null
     private var server: DlnaStreamServer? = null
@@ -88,11 +89,13 @@ class DlnaLink(private val context: Context) {
                     undoStalePlay(soap, renderer.id)
                     return@launch
                 }
-                val soapOk = soap.play(
-                    startedHttp.url,
-                    { gen == generation },
-                    { currentRendererIdNow() },
-                )
+                val soapOk = synchronized(soapLock) {
+                    soap.play(
+                        startedHttp.url,
+                        { gen == generation },
+                        { currentRendererId },
+                    )
+                }
                 if (gen != generation) {
                     undoStalePlay(soap, renderer.id)
                     return@launch
@@ -103,11 +106,12 @@ class DlnaLink(private val context: Context) {
                     return@launch
                 }
                 if (dlnaFailedPlay(soapOk, fetched)) {
+                    val soapToStop: DlnaControl?
                     synchronized(sessionLock) {
                         if (gen != generation) return@launch
-                        live = false
-                        stopLocked()
+                        soapToStop = giveUpLocked()
                     }
+                    stopSoap(soapToStop)
                     main.post { onFailed?.invoke() }
                     return@launch
                 }
@@ -121,14 +125,15 @@ class DlnaLink(private val context: Context) {
                     abandonConnect(http, encoder, sound)
                     return@launch
                 }
+                val soapToStop: DlnaControl?
                 synchronized(sessionLock) {
                     if (gen != generation) {
                         abandonConnect(http, encoder, sound)
                         return@launch
                     }
-                    live = false
-                    stopLocked()
+                    soapToStop = giveUpLocked()
                 }
+                stopSoap(soapToStop)
                 main.post { onFailed?.invoke() }
             }
         }
@@ -153,6 +158,7 @@ class DlnaLink(private val context: Context) {
     }
 
     private fun haltSession(nextRendererId: String) {
+        val soapToStop: DlnaControl?
         synchronized(sessionLock) {
             generation += 1
             currentRendererId = nextRendererId
@@ -161,11 +167,11 @@ class DlnaLink(private val context: Context) {
             feed = null
             connectJob?.cancel()
             connectJob = null
-            stopLocked()
+            soapToStop = takeControlLocked()
+            stopMediaLocked()
         }
+        stopSoap(soapToStop)
     }
-
-    private fun currentRendererIdNow(): String = synchronized(sessionLock) { currentRendererId }
 
     private fun claimServer(gen: Int, http: DlnaStreamServer): Boolean {
         synchronized(sessionLock) {
@@ -218,11 +224,37 @@ class DlnaLink(private val context: Context) {
     }
 
     private fun undoStalePlay(soap: DlnaControl, staleRendererId: String) {
-        if (!dlnaStaleConnectMayStop(staleRendererId, currentRendererIdNow())) return
-        try {
-            soap.stop()
-        } catch (_: Exception) {
+        synchronized(soapLock) {
+            if (!dlnaStaleConnectMayStop(staleRendererId, currentRendererId)) return
+            try {
+                soap.stop()
+            } catch (_: Exception) {
+            }
         }
+    }
+
+    private fun stopSoap(soap: DlnaControl?) {
+        if (soap == null) return
+        synchronized(soapLock) {
+            try {
+                soap.stop()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun giveUpLocked(): DlnaControl? {
+        live = false
+        currentRendererId = ""
+        val soap = takeControlLocked()
+        stopMediaLocked()
+        return soap
+    }
+
+    private fun takeControlLocked(): DlnaControl? {
+        val soap = control
+        control = null
+        return soap
     }
 
     fun release() {
@@ -288,12 +320,7 @@ class DlnaLink(private val context: Context) {
         }
     }
 
-    private fun stopLocked() {
-        try {
-            control?.stop()
-        } catch (_: Exception) {
-        }
-        control = null
+    private fun stopMediaLocked() {
         try {
             audio?.stop()
         } catch (_: Exception) {

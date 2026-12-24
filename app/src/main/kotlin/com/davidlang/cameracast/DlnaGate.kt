@@ -21,7 +21,8 @@ fun dlnaFailedPlay(soapOk: Boolean, fetched: Boolean): Boolean = !soapOk || !fet
 /**
  * A stale connect sends AVTransport Stop only when the current session is not
  * starting or playing that same renderer. The current session's own stop still
- * sends Stop when the person leaves that renderer.
+ * sends Stop when the person leaves that renderer. A failed play clears the
+ * current renderer, so a later stale Play may Stop.
  */
 fun dlnaStaleConnectMayStop(staleRendererId: String, currentRendererId: String): Boolean =
     currentRendererId != staleRendererId
