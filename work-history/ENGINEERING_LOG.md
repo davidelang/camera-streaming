@@ -350,3 +350,10 @@
 - The AAC encoder keeps a PCM frame until an input buffer is free, and each queued frame advances its own timestamp.
 - Split H.264 codec-config buffers keep both SPS and PPS for the MPEG-TS stream.
 - Chunked device descriptions are decoded by byte length, so a UTF-8 renderer name still parses.
+
+## 2026-12-23 - DLNA Wi-Fi URL, search bind, renderer merge, and session stop
+
+- The live DLNA URL now uses the Wi-Fi LAN IPv4. SSDP M-SEARCH and the device-description fetch bind to that same Wi-Fi network when mobile data is the default.
+- Each SSDP round merges into the renderer set, so one missed reply does not drop a TV from the picker. Audio-only renderers stay out.
+- Choosing another DLNA renderer stops the previous session first. A cancelled connect cannot overwrite the new stream server or SOAP the old TV.
+- DLNA AAC start, stop, and nextAdts share one lock. Leaving the camera screen shuts down the finder IO executor.

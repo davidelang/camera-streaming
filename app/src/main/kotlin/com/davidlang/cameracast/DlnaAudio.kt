@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
  * Record audio off feeds silence. The chirp is never mixed in.
  */
 class DlnaAudio(private val context: Context) {
+    private val codecLock = Any()
     private var codec: MediaCodec? = null
     private val queue = ArrayBlockingQueue<ShortArray>(8)
     @Volatile private var running = false
@@ -27,17 +28,19 @@ class DlnaAudio(private val context: Context) {
     private var heldPcm: ByteArray? = null
 
     fun start(microphoneOn: Boolean, movieDeviceId: Int, captureOwn: Boolean = microphoneOn) {
-        if (running && this.microphoneOn == microphoneOn && deviceId == movieDeviceId && this.captureOwn == captureOwn) {
-            return
-        }
-        stop()
-        this.microphoneOn = microphoneOn
-        this.captureOwn = captureOwn
-        deviceId = movieDeviceId
-        running = true
-        openEncoder()
-        if (microphoneOn && captureOwn) {
-            capture = Thread({ captureLoop() }, "CameraCastDlnaMic").also { it.start() }
+        synchronized(codecLock) {
+            if (running && this.microphoneOn == microphoneOn && deviceId == movieDeviceId && this.captureOwn == captureOwn) {
+                return
+            }
+            stopLocked()
+            this.microphoneOn = microphoneOn
+            this.captureOwn = captureOwn
+            deviceId = movieDeviceId
+            running = true
+            openEncoder()
+            if (microphoneOn && captureOwn) {
+                capture = Thread({ captureLoop() }, "CameraCastDlnaMic").also { it.start() }
+            }
         }
     }
 
@@ -49,52 +52,60 @@ class DlnaAudio(private val context: Context) {
     }
 
     fun nextAdts(): Pair<ByteArray, Long>? {
-        if (!running) return null
-        val encoder = codec ?: return null
-        try {
-            if (heldPcm == null) {
-                heldPcm = nextStereo48()
-            }
-            val pcm = heldPcm
-            if (pcm != null) {
-                val inIndex = encoder.dequeueInputBuffer(8_000)
-                if (inIndex >= 0) {
-                    val input = encoder.getInputBuffer(inIndex)
-                    if (input != null) {
-                        input.clear()
-                        input.put(pcm)
-                        encoder.queueInputBuffer(inIndex, 0, pcm.size, ptsUs, 0)
-                        ptsUs += 1024L * 1_000_000L / SAMPLE_RATE
-                        heldPcm = null
+        synchronized(codecLock) {
+            if (!running) return null
+            val encoder = codec ?: return null
+            try {
+                if (heldPcm == null) {
+                    heldPcm = nextStereo48()
+                }
+                val pcm = heldPcm
+                if (pcm != null) {
+                    val inIndex = encoder.dequeueInputBuffer(8_000)
+                    if (inIndex >= 0) {
+                        val input = encoder.getInputBuffer(inIndex)
+                        if (input != null) {
+                            input.clear()
+                            input.put(pcm)
+                            encoder.queueInputBuffer(inIndex, 0, pcm.size, ptsUs, 0)
+                            ptsUs += 1024L * 1_000_000L / SAMPLE_RATE
+                            heldPcm = null
+                        }
                     }
                 }
-            }
-            val info = MediaCodec.BufferInfo()
-            val outIndex = encoder.dequeueOutputBuffer(info, 8_000)
-            if (outIndex >= 0) {
-                val output = encoder.getOutputBuffer(outIndex)
-                val bytes = if (output != null && info.size > 0 &&
-                    info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0
-                ) {
-                    val raw = ByteArray(info.size)
-                    output.position(info.offset)
-                    output.get(raw)
-                    raw
-                } else {
-                    null
+                val info = MediaCodec.BufferInfo()
+                val outIndex = encoder.dequeueOutputBuffer(info, 8_000)
+                if (outIndex >= 0) {
+                    val output = encoder.getOutputBuffer(outIndex)
+                    val bytes = if (output != null && info.size > 0 &&
+                        info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0
+                    ) {
+                        val raw = ByteArray(info.size)
+                        output.position(info.offset)
+                        output.get(raw)
+                        raw
+                    } else {
+                        null
+                    }
+                    encoder.releaseOutputBuffer(outIndex, false)
+                    if (bytes != null) {
+                        return adtsFrame(bytes, SAMPLE_RATE, 2) to info.presentationTimeUs
+                    }
                 }
-                encoder.releaseOutputBuffer(outIndex, false)
-                if (bytes != null) {
-                    return adtsFrame(bytes, SAMPLE_RATE, 2) to info.presentationTimeUs
-                }
+            } catch (_: Exception) {
+                return null
             }
-        } catch (_: Exception) {
             return null
         }
-        return null
     }
 
     fun stop() {
+        synchronized(codecLock) {
+            stopLocked()
+        }
+    }
+
+    private fun stopLocked() {
         running = false
         capture?.interrupt()
         try {

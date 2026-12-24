@@ -1,5 +1,6 @@
 package com.davidlang.cameracast
 
+import android.net.Network
 import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -25,8 +26,9 @@ internal fun dlnaSocketHttp(
     body: String? = null,
     headers: Map<String, String> = emptyMap(),
     timeoutMs: Int = 8000,
+    network: Network? = null,
 ): DlnaHttpReply {
-    val socket = Socket()
+    val socket = if (network != null) network.socketFactory.createSocket() else Socket()
     socket.soTimeout = timeoutMs
     socket.connect(InetSocketAddress(host, port), 4000)
     val payload = body ?: ""

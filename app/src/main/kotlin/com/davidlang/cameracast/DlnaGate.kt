@@ -18,5 +18,5 @@ fun dlnaCaptureOwn(
 /** SOAP failed, or the renderer never fetched the stream. Recording stays up. */
 fun dlnaFailedPlay(soapOk: Boolean, fetched: Boolean): Boolean = !soapOk || !fetched
 
-/** Keep a discovered renderer only when its description exposes AVTransport. */
-fun dlnaKeepRenderer(hasAvTransport: Boolean): Boolean = hasAvTransport
+/** Keep a discovered renderer only when its description shows it can play video. */
+fun dlnaKeepRenderer(playsVideo: Boolean): Boolean = playsVideo

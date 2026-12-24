@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 class DlnaLink(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sessionLock = Any()
     private var video: AirPlayVideo? = null
     private var audio: DlnaAudio? = null
     private var server: DlnaStreamServer? = null
@@ -27,7 +28,7 @@ class DlnaLink(private val context: Context) {
     private var muxer = MpegTsMuxer()
     private var feed: Job? = null
     private var connectJob: Job? = null
-    private var generation = 0
+    @Volatile private var generation = 0
     private var spsPps: ByteArray? = null
     @Volatile var live = false
         private set
@@ -44,37 +45,71 @@ class DlnaLink(private val context: Context) {
         stop()
         val gen = generation
         connectJob = scope.launch {
+            var http: DlnaStreamServer? = null
+            var encoder: AirPlayVideo? = null
+            var sound: DlnaAudio? = null
             try {
-                val http = DlnaStreamServer()
-                if (!http.start()) throw IllegalStateException("no stream")
-                server = http
+                val startedHttp = DlnaStreamServer()
+                http = startedHttp
+                if (!startedHttp.start(context)) throw IllegalStateException("no stream")
+                if (!claimServer(gen, startedHttp)) {
+                    abandonConnect(http, encoder, sound)
+                    return@launch
+                }
                 val size = airPlayEncodeSize(width, height)
-                val encoder = AirPlayVideo(size.first, size.second)
-                video = encoder
-                val sound = DlnaAudio(context)
-                audio = sound
-                sound.start(recordAudio, movieDeviceId, captureOwn = false)
+                val startedEncoder = AirPlayVideo(size.first, size.second)
+                encoder = startedEncoder
+                if (!claimVideo(gen, startedEncoder)) {
+                    abandonConnect(http, encoder, sound)
+                    return@launch
+                }
+                val startedSound = DlnaAudio(context)
+                sound = startedSound
+                if (!claimAudio(gen, startedSound)) {
+                    abandonConnect(http, encoder, sound)
+                    return@launch
+                }
+                startedSound.start(recordAudio, movieDeviceId, captureOwn = false)
                 muxer = MpegTsMuxer()
                 spsPps = null
-                http.write(muxer.tables())
-                feed = scope.launch { feedLoop(gen, encoder, sound, http) }
-                val soap = DlnaControl(renderer)
-                control = soap
-                val soapOk = soap.play(http.url)
-                val fetched = waitForFetch(http, gen)
+                startedHttp.write(muxer.tables())
+                feed = scope.launch { feedLoop(gen, startedEncoder, startedSound, startedHttp) }
+                val soap = DlnaControl(renderer, dlnaWifiNetwork(context))
+                if (!claimControl(gen, soap)) {
+                    abandonConnect(http, encoder, sound)
+                    return@launch
+                }
+                if (gen != generation) return@launch
+                val soapOk = soap.play(startedHttp.url)
+                val fetched = waitForFetch(startedHttp, gen)
                 if (gen != generation) return@launch
                 if (dlnaFailedPlay(soapOk, fetched)) {
-                    live = false
-                    stopLocked()
+                    synchronized(sessionLock) {
+                        if (gen != generation) return@launch
+                        live = false
+                        stopLocked()
+                    }
                     main.post { onFailed?.invoke() }
                     return@launch
                 }
-                live = true
+                synchronized(sessionLock) {
+                    if (gen != generation) return@launch
+                    live = true
+                }
                 main.post { onLive?.invoke() }
             } catch (_: Exception) {
-                if (gen != generation) return@launch
-                live = false
-                stopLocked()
+                if (gen != generation) {
+                    abandonConnect(http, encoder, sound)
+                    return@launch
+                }
+                synchronized(sessionLock) {
+                    if (gen != generation) {
+                        abandonConnect(http, encoder, sound)
+                        return@launch
+                    }
+                    live = false
+                    stopLocked()
+                }
                 main.post { onFailed?.invoke() }
             }
         }
@@ -95,13 +130,47 @@ class DlnaLink(private val context: Context) {
     fun streamUrl(): String = server?.url.orEmpty()
 
     fun stop() {
-        generation += 1
-        live = false
-        feed?.cancel()
-        feed = null
-        connectJob?.cancel()
-        connectJob = null
-        stopLocked()
+        synchronized(sessionLock) {
+            generation += 1
+            live = false
+            feed?.cancel()
+            feed = null
+            connectJob?.cancel()
+            connectJob = null
+            stopLocked()
+        }
+    }
+
+    private fun claimServer(gen: Int, http: DlnaStreamServer): Boolean {
+        synchronized(sessionLock) {
+            if (gen != generation) return false
+            server = http
+            return true
+        }
+    }
+
+    private fun claimVideo(gen: Int, encoder: AirPlayVideo): Boolean {
+        synchronized(sessionLock) {
+            if (gen != generation) return false
+            video = encoder
+            return true
+        }
+    }
+
+    private fun claimAudio(gen: Int, sound: DlnaAudio): Boolean {
+        synchronized(sessionLock) {
+            if (gen != generation) return false
+            audio = sound
+            return true
+        }
+    }
+
+    private fun claimControl(gen: Int, soap: DlnaControl): Boolean {
+        synchronized(sessionLock) {
+            if (gen != generation) return false
+            control = soap
+            return true
+        }
     }
 
     fun release() {
@@ -145,6 +214,25 @@ class DlnaLink(private val context: Context) {
             val aac = sound.nextAdts()
             if (aac != null) http.write(muxer.audio(aac.first, aac.second))
             delay(8)
+        }
+    }
+
+    private fun abandonConnect(
+        http: DlnaStreamServer?,
+        encoder: AirPlayVideo?,
+        sound: DlnaAudio?,
+    ) {
+        try {
+            sound?.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            encoder?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            http?.stop()
+        } catch (_: Exception) {
         }
     }
 

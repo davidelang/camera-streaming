@@ -1,8 +1,11 @@
 package com.davidlang.cameracast
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import java.io.OutputStream
 import java.net.Inet4Address
-import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
@@ -18,14 +21,14 @@ internal class DlnaStreamServer {
         private set
     @Volatile private var running = false
 
-    fun start(): Boolean {
+    fun start(context: Context): Boolean {
         stop()
         val socket = try {
             ServerSocket(0)
         } catch (_: Exception) {
             return false
         }
-        val host = lanIpv4() ?: return false.also { socket.close() }
+        val host = lanIpv4(context) ?: return false.also { socket.close() }
         server = socket
         running = true
         fetched = false
@@ -134,21 +137,43 @@ internal class DlnaStreamServer {
     }
 }
 
-internal fun lanIpv4(): String? {
+/** True when this IPv4 is on the Wi-Fi LAN the TV can fetch. */
+internal fun dlnaWifiLanAddress(
+    onWifiNetwork: Boolean,
+    ipv4: Boolean,
+    loopback: Boolean,
+    up: Boolean,
+): Boolean = onWifiNetwork && ipv4 && !loopback && up
+
+internal fun dlnaWifiNetwork(context: Context): Network? {
     return try {
-        val ifaces = NetworkInterface.getNetworkInterfaces() ?: return null
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        for (network in connectivity.allNetworks) {
+            val caps = connectivity.getNetworkCapabilities(network) ?: continue
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return network
+        }
+        null
+    } catch (_: Exception) {
+        null
+    }
+}
+
+internal fun lanIpv4(context: Context): String? {
+    return try {
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = dlnaWifiNetwork(context) ?: return null
+        val link = connectivity.getLinkProperties(network) ?: return null
         var fallback: String? = null
-        while (ifaces.hasMoreElements()) {
-            val iface = ifaces.nextElement()
-            if (!iface.isUp || iface.isLoopback) continue
-            val addrs = iface.inetAddresses
-            while (addrs.hasMoreElements()) {
-                val addr = addrs.nextElement()
-                if (addr !is Inet4Address || addr.isLoopbackAddress) continue
-                val host = addr.hostAddress ?: continue
-                if (addr.isSiteLocalAddress) return host
-                if (fallback == null) fallback = host
+        for (linkAddress in link.linkAddresses) {
+            val addr = linkAddress.address
+            val ipv4 = addr is Inet4Address
+            val loopback = addr.isLoopbackAddress
+            if (!dlnaWifiLanAddress(onWifiNetwork = true, ipv4 = ipv4, loopback = loopback, up = true)) {
+                continue
             }
+            val host = addr.hostAddress ?: continue
+            if (addr.isSiteLocalAddress) return host
+            if (fallback == null) fallback = host
         }
         fallback
     } catch (_: Exception) {

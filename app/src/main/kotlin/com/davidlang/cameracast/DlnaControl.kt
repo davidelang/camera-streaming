@@ -1,7 +1,10 @@
 package com.davidlang.cameracast
 
 /** AVTransport SOAP to the one chosen renderer. */
-internal class DlnaControl(private val renderer: DetectedDlna) {
+internal class DlnaControl(
+    private val renderer: DetectedDlna,
+    private val network: android.net.Network? = null,
+) {
     fun play(streamUrl: String): Boolean {
         if (!setUri(streamUrl)) return false
         return soap(
@@ -44,6 +47,7 @@ internal class DlnaControl(private val renderer: DetectedDlna) {
                     "Content-Type" to "text/xml; charset=\"utf-8\"",
                     "SOAPACTION" to "\"urn:schemas-upnp-org:service:AVTransport:1#$action\"",
                 ),
+                network = network,
             )
         } catch (_: Exception) {
             return false

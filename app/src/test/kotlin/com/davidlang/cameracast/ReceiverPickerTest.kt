@@ -355,4 +355,54 @@ class ReceiverPickerTest {
         assertTrue(sessionStaysUp(Phase.Recording, recording))
         assertFalse(outputKeepsCamera(recording))
     }
+
+    @Test
+    fun dlnaLanUrlUsesWifiIpv4() {
+        assertTrue(
+            dlnaWifiLanAddress(
+                onWifiNetwork = true,
+                ipv4 = true,
+                loopback = false,
+                up = true,
+            ),
+        )
+        assertFalse(
+            dlnaWifiLanAddress(
+                onWifiNetwork = false,
+                ipv4 = true,
+                loopback = false,
+                up = true,
+            ),
+        )
+        assertFalse(
+            dlnaWifiLanAddress(
+                onWifiNetwork = true,
+                ipv4 = true,
+                loopback = true,
+                up = true,
+            ),
+        )
+    }
+
+    @Test
+    fun dlnaMissedSearchKeepsRenderer() {
+        val tv = DetectedDlna(
+            "http://10.0.0.9:1400/ctl/AVTransport",
+            "Living Room TV",
+            "http://10.0.0.9:1400/ctl/AVTransport",
+            "10.0.0.9",
+        )
+        val first = dlnaMergeSearchRound(emptyMap(), emptyMap(), mapOf(tv.id to tv))
+        assertEquals(tv, first.first[tv.id])
+        val afterMiss = dlnaMergeSearchRound(first.first, first.second, emptyMap())
+        assertEquals(tv, afterMiss.first[tv.id])
+        val afterStayAbsent = dlnaMergeSearchRound(afterMiss.first, afterMiss.second, emptyMap())
+        assertEquals(null, afterStayAbsent.first[tv.id])
+    }
+
+    @Test
+    fun dlnaAudioOnlyRendererStaysOut() {
+        assertFalse(dlnaKeepRenderer(false))
+        assertTrue(dlnaKeepRenderer(true))
+    }
 }

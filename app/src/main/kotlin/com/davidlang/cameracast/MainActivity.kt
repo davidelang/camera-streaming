@@ -2088,8 +2088,9 @@ class MainActivity : AppCompatActivity() {
             service?.stopAirPlay()
             stopAirPlayPump()
         }
-        val leavingDlna = next.kind != ReceiverKind.Dlna &&
-            (previous.kind == ReceiverKind.Dlna || service?.dlnaActive() == true)
+        val previousDlna = previous.kind == ReceiverKind.Dlna || service?.dlnaActive() == true
+        val switchingDlna = next.kind == ReceiverKind.Dlna && previousDlna && previous.id != next.id
+        val leavingDlna = previousDlna && (next.kind != ReceiverKind.Dlna || switchingDlna)
         if (leavingDlna) {
             pendingDlnaId = null
             service?.stopDlna()

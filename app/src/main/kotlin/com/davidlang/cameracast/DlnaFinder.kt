@@ -1,6 +1,7 @@
 package com.davidlang.cameracast
 
 import android.content.Context
+import android.net.Network
 import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
@@ -8,6 +9,7 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 data class DetectedDlna(
@@ -17,13 +19,18 @@ data class DetectedDlna(
     val host: String,
 )
 
-/** Discovers UPnP MediaRenderer devices that expose AVTransport. */
+/** One missed SSDP round keeps the renderer; a second consecutive miss drops it. */
+internal const val DLNA_RENDERER_MISS_LIMIT = 2
+
+/** Discovers UPnP MediaRenderer devices that expose AVTransport and can play video. */
 class DlnaFinder(context: Context) {
-    private val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+    private val app = context.applicationContext
+    private val wifi = app.getSystemService(Context.WIFI_SERVICE) as WifiManager
     private val lock = wifi.createMulticastLock("cameracast-dlna").apply { setReferenceCounted(false) }
     private val main = Handler(Looper.getMainLooper())
-    private val io = Executors.newSingleThreadExecutor()
+    private var io: ExecutorService? = Executors.newSingleThreadExecutor()
     private val found = LinkedHashMap<String, DetectedDlna>()
+    private val misses = HashMap<String, Int>()
     @Volatile var renderers: List<DetectedDlna> = emptyList()
         private set
     @Volatile private var running = false
@@ -31,13 +38,14 @@ class DlnaFinder(context: Context) {
     private val tick = object : Runnable {
         override fun run() {
             if (!running) return
-            io.execute { searchOnce() }
+            io?.execute { searchOnce() }
             main.postDelayed(this, 4_000L)
         }
     }
 
     fun start(onUpdate: (List<DetectedDlna>) -> Unit) {
         stop()
+        io = Executors.newSingleThreadExecutor()
         this.onUpdate = onUpdate
         running = true
         try {
@@ -59,21 +67,30 @@ class DlnaFinder(context: Context) {
             } catch (_: Exception) {
             }
         }
+        try {
+            io?.shutdownNow()
+        } catch (_: Exception) {
+        }
+        io = null
     }
 
     private fun searchOnce() {
         if (!running) return
+        val network = dlnaWifiNetwork(app)
         val locations = LinkedHashSet<String>()
-        locations.addAll(ssdpSearch("urn:schemas-upnp-org:device:MediaRenderer:1"))
-        locations.addAll(ssdpSearch("urn:schemas-upnp-org:service:AVTransport:1"))
+        locations.addAll(ssdpSearch("urn:schemas-upnp-org:device:MediaRenderer:1", network))
+        locations.addAll(ssdpSearch("urn:schemas-upnp-org:service:AVTransport:1", network))
         val next = LinkedHashMap<String, DetectedDlna>()
         for (location in locations) {
-            val renderer = fetchRenderer(location) ?: continue
+            val renderer = fetchRenderer(location, network) ?: continue
             next[renderer.id] = renderer
         }
         synchronized(found) {
+            val merged = dlnaMergeSearchRound(found, misses, next)
             found.clear()
-            found.putAll(next)
+            found.putAll(merged.first)
+            misses.clear()
+            misses.putAll(merged.second)
             renderers = found.values.toList()
         }
         val snapshot = renderers
@@ -81,11 +98,17 @@ class DlnaFinder(context: Context) {
         if (callback != null) main.post { callback(snapshot) }
     }
 
-    private fun ssdpSearch(st: String): List<String> {
+    private fun ssdpSearch(st: String, network: Network?): List<String> {
         val out = ArrayList<String>()
         var socket: DatagramSocket? = null
         try {
             socket = DatagramSocket(null)
+            if (network != null) {
+                try {
+                    network.bindSocket(socket)
+                } catch (_: Exception) {
+                }
+            }
             socket.reuseAddress = true
             socket.soTimeout = 250
             socket.bind(InetSocketAddress(0))
@@ -142,7 +165,9 @@ internal fun parseDlnaDescription(xml: String, location: String): DetectedDlna? 
         xml.contains("AVTransport", ignoreCase = true)
     if (!renderer) return null
     val service = avTransportService(xml) ?: return null
-    if (!dlnaKeepRenderer(true)) return null
+    val xmlVideo = dlnaXmlPlaysVideo(xml)
+    if (xmlVideo == false) return null
+    if (!dlnaKeepRenderer(xmlVideo != false)) return null
     val control = dlnaResolveUrl(location, service)
     val parsed = dlnaParseUrl(control) ?: return null
     val name = dlnaXmlTag(xml, "friendlyName")?.ifEmpty { null } ?: parsed.host
@@ -164,13 +189,105 @@ internal fun avTransportService(xml: String): String? {
     return null
 }
 
-private fun fetchRenderer(location: String): DetectedDlna? {
+internal fun connectionManagerService(xml: String): String? {
+    val blocks = Regex(
+        "<service(?:\\s[^>]*)?>[\\s\\S]*?</service>",
+        RegexOption.IGNORE_CASE,
+    ).findAll(xml)
+    for (block in blocks) {
+        val text = block.value
+        val type = dlnaXmlTag(text, "serviceType").orEmpty()
+        if (!type.contains("ConnectionManager", ignoreCase = true)) continue
+        val control = dlnaXmlTag(text, "controlURL") ?: continue
+        if (control.isNotEmpty()) return control
+    }
+    return null
+}
+
+/** True when video is named, false when only audio is named, null when the XML is silent. */
+internal fun dlnaXmlPlaysVideo(xml: String): Boolean? {
+    val lower = xml.lowercase()
+    val video = Regex("""video/[a-z0-9.+*-]+""").containsMatchIn(lower) ||
+        lower.contains("object.item.videoitem")
+    val audio = Regex("""audio/[a-z0-9.+*-]+""").containsMatchIn(lower)
+    if (video) return true
+    if (audio) return false
+    return null
+}
+
+internal fun dlnaSinkPlaysVideo(sink: String): Boolean? {
+    return dlnaXmlPlaysVideo(sink)
+}
+
+internal fun dlnaMergeSearchRound(
+    held: Map<String, DetectedDlna>,
+    misses: Map<String, Int>,
+    round: Map<String, DetectedDlna>,
+): Pair<LinkedHashMap<String, DetectedDlna>, HashMap<String, Int>> {
+    val next = LinkedHashMap<String, DetectedDlna>()
+    val nextMisses = HashMap<String, Int>()
+    for ((id, renderer) in round) {
+        next[id] = renderer
+        nextMisses[id] = 0
+    }
+    for ((id, renderer) in held) {
+        if (id in next) continue
+        val miss = (misses[id] ?: 0) + 1
+        if (miss < DLNA_RENDERER_MISS_LIMIT) {
+            next[id] = renderer
+            nextMisses[id] = miss
+        }
+    }
+    return next to nextMisses
+}
+
+private fun fetchRenderer(location: String, network: Network?): DetectedDlna? {
     val url = dlnaParseUrl(location) ?: return null
     val reply = try {
-        dlnaSocketHttp(url.host, url.port, "GET", url.path)
+        dlnaSocketHttp(url.host, url.port, "GET", url.path, network = network)
     } catch (_: Exception) {
         return null
     }
     if (reply.status !in 200..299) return null
-    return parseDlnaDescription(reply.body, location)
+    val parsed = parseDlnaDescription(reply.body, location) ?: return null
+    val xmlVideo = dlnaXmlPlaysVideo(reply.body)
+    val playsVideo = xmlVideo ?: connectionManagerPlaysVideo(reply.body, location, network) ?: true
+    if (!dlnaKeepRenderer(playsVideo)) return null
+    return parsed
+}
+
+private fun connectionManagerPlaysVideo(
+    xml: String,
+    location: String,
+    network: Network?,
+): Boolean? {
+    val control = connectionManagerService(xml) ?: return null
+    val resolved = dlnaResolveUrl(location, control)
+    val url = dlnaParseUrl(resolved) ?: return null
+    val envelope = "<?xml version=\"1.0\" encoding=\"utf-8\"?>" +
+        "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" " +
+        "s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\">" +
+        "<s:Body>" +
+        "<u:GetProtocolInfo xmlns:u=\"urn:schemas-upnp-org:service:ConnectionManager:1\">" +
+        "</u:GetProtocolInfo>" +
+        "</s:Body></s:Envelope>"
+    val reply = try {
+        dlnaSocketHttp(
+            url.host,
+            url.port,
+            "POST",
+            url.path,
+            envelope,
+            mapOf(
+                "Content-Type" to "text/xml; charset=\"utf-8\"",
+                "SOAPACTION" to "\"urn:schemas-upnp-org:service:ConnectionManager:1#GetProtocolInfo\"",
+            ),
+            network = network,
+        )
+    } catch (_: Exception) {
+        return null
+    }
+    if (reply.status !in 200..299) return null
+    val sink = dlnaXmlTag(reply.body, "Sink") ?: reply.body
+    return dlnaSinkPlaysVideo(sink)
 }
