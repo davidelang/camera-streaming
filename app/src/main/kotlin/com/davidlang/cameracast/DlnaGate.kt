@@ -28,6 +28,18 @@ fun dlnaStaleConnectMayStop(staleRendererId: String, currentRendererId: String):
     currentRendererId != staleRendererId
 
 /**
+ * A halt Stop reaches the renderer being left unless the current session has
+ * already claimed SOAP control of that same renderer. Re-picking that renderer
+ * still Stops when the new connect has not claimed control, so a failed
+ * reconnect cannot leave the old stream playing.
+ */
+fun dlnaHaltMayStop(
+    leavingRendererId: String,
+    currentRendererId: String,
+    currentSessionHasControl: Boolean,
+): Boolean = currentRendererId != leavingRendererId || !currentSessionHasControl
+
+/**
  * Main-thread DLNA start and stop return without waiting for SOAP.
  * SetURI, Play, and Stop run on the IO scope after that halt has returned.
  */

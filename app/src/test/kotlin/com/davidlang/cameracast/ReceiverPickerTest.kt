@@ -361,6 +361,16 @@ class ReceiverPickerTest {
     }
 
     @Test
+    fun dlnaHaltStopReachesSameRendererUntilClaimed() {
+        val tv = "http://10.0.0.9:1400/ctl/AVTransport"
+        val other = "http://10.0.0.8:1400/ctl/AVTransport"
+        assertTrue(dlnaHaltMayStop(tv, tv, currentSessionHasControl = false))
+        assertFalse(dlnaHaltMayStop(tv, tv, currentSessionHasControl = true))
+        assertTrue(dlnaHaltMayStop(tv, other, currentSessionHasControl = true))
+        assertTrue(dlnaHaltMayStop(tv, "", currentSessionHasControl = false))
+    }
+
+    @Test
     fun dlnaFailedPlayLeavesSession() {
         assertTrue(dlnaFailedPlay(soapOk = false, fetched = true))
         assertTrue(dlnaFailedPlay(soapOk = true, fetched = false))

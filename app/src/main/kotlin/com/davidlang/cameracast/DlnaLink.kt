@@ -25,7 +25,7 @@ class DlnaLink(private val context: Context) {
     private var video: AirPlayVideo? = null
     private var audio: DlnaAudio? = null
     private var server: DlnaStreamServer? = null
-    private var control: DlnaControl? = null
+    @Volatile private var control: DlnaControl? = null
     private var muxer = MpegTsMuxer()
     private var feed: Job? = null
     private var connectJob: Job? = null
@@ -186,7 +186,7 @@ class DlnaLink(private val context: Context) {
 
     private fun stopPostedSoap(soap: DlnaControl, leavingRendererId: String) {
         synchronized(soapLock) {
-            if (!dlnaStaleConnectMayStop(leavingRendererId, currentRendererId)) return
+            if (!dlnaHaltMayStop(leavingRendererId, currentRendererId, control != null)) return
             try {
                 soap.stop()
             } catch (_: Exception) {
