@@ -357,3 +357,10 @@
 - Each SSDP round merges into the renderer set, so one missed reply does not drop a TV from the picker. Audio-only renderers stay out.
 - Choosing another DLNA renderer stops the previous session first. A cancelled connect cannot overwrite the new stream server or SOAP the old TV.
 - DLNA AAC start, stop, and nextAdts share one lock. Leaving the camera screen shuts down the finder IO executor.
+
+## 2026-12-23 - DLNA cancelled connect, unknown video, and Wi-Fi SSDP bind
+
+- A cancelled DLNA connect now checks the session generation around SOAP Play and stops the previous renderer if that Play still ran. Job cancel does not interrupt the blocking SOAP call.
+- After audio is claimed, muxer, parameter sets, and the feed job are written only while that connect generation is still current, so a stale connect cannot reset a newer DLNA session.
+- A renderer stays in the picker only when video play is confirmed. Unknown capability no longer counts as video, so an audio-only renderer stays out.
+- SSDP M-SEARCH is sent only after a successful Wi-Fi bind. A failed bind or a missing Wi-Fi network skips the search, so it does not leave Wi-Fi when mobile data is the default network.
