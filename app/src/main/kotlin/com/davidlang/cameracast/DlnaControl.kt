@@ -5,11 +5,15 @@ internal class DlnaControl(
     private val renderer: DetectedDlna,
     private val network: android.net.Network? = null,
 ) {
-    fun play(streamUrl: String, stillWanted: () -> Boolean = { true }): Boolean {
+    fun play(
+        streamUrl: String,
+        stillWanted: () -> Boolean = { true },
+        currentRendererId: () -> String = { "" },
+    ): Boolean {
         if (!stillWanted()) return false
         if (!setUri(streamUrl)) return false
         if (!stillWanted()) {
-            stop()
+            stopIfStaleAllowed(currentRendererId)
             return false
         }
         val played = soap(
@@ -17,10 +21,14 @@ internal class DlnaControl(
             "<InstanceID>0</InstanceID><Speed>1</Speed>",
         )
         if (!stillWanted()) {
-            stop()
+            stopIfStaleAllowed(currentRendererId)
             return false
         }
         return played
+    }
+
+    private fun stopIfStaleAllowed(currentRendererId: () -> String) {
+        if (dlnaStaleConnectMayStop(renderer.id, currentRendererId())) stop()
     }
 
     fun stop() {

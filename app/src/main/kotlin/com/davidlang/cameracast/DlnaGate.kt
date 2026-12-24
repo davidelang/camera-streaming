@@ -18,6 +18,14 @@ fun dlnaCaptureOwn(
 /** SOAP failed, or the renderer never fetched the stream. Recording stays up. */
 fun dlnaFailedPlay(soapOk: Boolean, fetched: Boolean): Boolean = !soapOk || !fetched
 
+/**
+ * A stale connect sends AVTransport Stop only when the current session is not
+ * starting or playing that same renderer. The current session's own stop still
+ * sends Stop when the person leaves that renderer.
+ */
+fun dlnaStaleConnectMayStop(staleRendererId: String, currentRendererId: String): Boolean =
+    currentRendererId != staleRendererId
+
 /** Keep a discovered renderer only when its description shows it can play video. */
 fun dlnaKeepRenderer(playsVideo: Boolean): Boolean = playsVideo
 

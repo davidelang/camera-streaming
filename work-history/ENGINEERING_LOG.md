@@ -364,3 +364,8 @@
 - After audio is claimed, muxer, parameter sets, and the feed job are written only while that connect generation is still current, so a stale connect cannot reset a newer DLNA session.
 - A renderer stays in the picker only when video play is confirmed. Unknown capability no longer counts as video, so an audio-only renderer stays out.
 - SSDP M-SEARCH is sent only after a successful Wi-Fi bind. A failed bind or a missing Wi-Fi network skips the search, so it does not leave Wi-Fi when mobile data is the default network.
+
+## 2026-12-24 - DLNA stale connect does not stop a newer stream
+
+- A cancelled DLNA connect that finishes Play after a newer session has started the same renderer no longer sends AVTransport Stop, so the new stream keeps playing.
+- Stopping DLNA, or choosing a different renderer, still sends Stop to the renderer being left.

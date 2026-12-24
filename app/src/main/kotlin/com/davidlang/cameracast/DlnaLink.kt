@@ -29,6 +29,7 @@ class DlnaLink(private val context: Context) {
     private var feed: Job? = null
     private var connectJob: Job? = null
     @Volatile private var generation = 0
+    @Volatile private var currentRendererId = ""
     private var spsPps: ByteArray? = null
     @Volatile var live = false
         private set
@@ -42,7 +43,7 @@ class DlnaLink(private val context: Context) {
         recordAudio: Boolean,
         movieDeviceId: Int,
     ) {
-        stop()
+        haltSession(renderer.id)
         val gen = generation
         connectJob = scope.launch {
             var http: DlnaStreamServer? = null
@@ -84,17 +85,21 @@ class DlnaLink(private val context: Context) {
                     return@launch
                 }
                 if (gen != generation) {
-                    undoStalePlay(soap)
+                    undoStalePlay(soap, renderer.id)
                     return@launch
                 }
-                val soapOk = soap.play(startedHttp.url) { gen == generation }
+                val soapOk = soap.play(
+                    startedHttp.url,
+                    { gen == generation },
+                    { currentRendererIdNow() },
+                )
                 if (gen != generation) {
-                    undoStalePlay(soap)
+                    undoStalePlay(soap, renderer.id)
                     return@launch
                 }
                 val fetched = waitForFetch(startedHttp, gen)
                 if (gen != generation) {
-                    undoStalePlay(soap)
+                    undoStalePlay(soap, renderer.id)
                     return@launch
                 }
                 if (dlnaFailedPlay(soapOk, fetched)) {
@@ -144,8 +149,13 @@ class DlnaLink(private val context: Context) {
     fun streamUrl(): String = server?.url.orEmpty()
 
     fun stop() {
+        haltSession("")
+    }
+
+    private fun haltSession(nextRendererId: String) {
         synchronized(sessionLock) {
             generation += 1
+            currentRendererId = nextRendererId
             live = false
             feed?.cancel()
             feed = null
@@ -154,6 +164,8 @@ class DlnaLink(private val context: Context) {
             stopLocked()
         }
     }
+
+    private fun currentRendererIdNow(): String = synchronized(sessionLock) { currentRendererId }
 
     private fun claimServer(gen: Int, http: DlnaStreamServer): Boolean {
         synchronized(sessionLock) {
@@ -205,7 +217,8 @@ class DlnaLink(private val context: Context) {
         return gen == generation
     }
 
-    private fun undoStalePlay(soap: DlnaControl) {
+    private fun undoStalePlay(soap: DlnaControl, staleRendererId: String) {
+        if (!dlnaStaleConnectMayStop(staleRendererId, currentRendererIdNow())) return
         try {
             soap.stop()
         } catch (_: Exception) {

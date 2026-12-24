@@ -347,6 +347,15 @@ class ReceiverPickerTest {
     }
 
     @Test
+    fun dlnaStaleConnectDoesNotStopNewerPlay() {
+        val tv = "http://10.0.0.9:1400/ctl/AVTransport"
+        val other = "http://10.0.0.8:1400/ctl/AVTransport"
+        assertFalse(dlnaStaleConnectMayStop(tv, tv))
+        assertTrue(dlnaStaleConnectMayStop(tv, other))
+        assertTrue(dlnaStaleConnectMayStop(tv, ""))
+    }
+
+    @Test
     fun dlnaFailedPlayLeavesSession() {
         assertTrue(dlnaFailedPlay(soapOk = false, fetched = true))
         assertTrue(dlnaFailedPlay(soapOk = true, fetched = false))
